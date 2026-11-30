@@ -11,13 +11,17 @@
             c (columns of text in the frame), hs (the title's size in pt, when set), nx (the frame the article goes on in)
      cont   where an article goes on: of (the article), c, nx (the next one). Its words are the article's: the text runs
             from frame to frame, and each says on which page it goes on ("המשך בעמוד")
-     pic    src, cap (the words under it), fit ('cover' | 'contain')
+     pic    src, cap (the words under it), fit ('cover' | 'contain'), credit (the photographer), flt ('bw' | 'sepia'),
+            pos (which part shows: t b s e), ov (the caption over the picture)
+     gal    a gallery: ims [{ src }] (2 to 4), cap, credit, flt
      quote  text, who        box  head, body        rule  (a line)
      wx     the weather: city, days [{ d, i (sun part cloud rain storm snow wind), hi, lo }]
      cx     a crossword: head, cw, ch (squares across and down), ws [{ a (answer), c (clue), r, k (row and square from where a
             line starts), d ('a' across | 'd' down) }], sol (show the answers)
      strip  a comic strip: head, pn [{ src, text }]
      ad     an advertisement: head, body, price, src, v (1..3, its border)
+   An article can also have al, fs, lh, dc, cr (its text) and hc, ha, ks (its title). Any frame but a line can have st (its
+   border, background, corners, shadow, padding), and any frame lk (locked). README "עיתון" has what each one means
    Pages are laid out in HTML (columns, text and right to left come from the browser) and drawn to pictures for PDF, printing,
    pictures and the list through an SVG with the fonts inside (pageCanvas).
    It works with the app's own helpers from index.html (h, T, N_, toast, modal, markDirty, S, PREFS...) */
@@ -47,6 +51,7 @@ const KINDS = {
   art: { n: N_('כתבה'), ic: 'article', w: 3, h: 90 },
   cont: { n: N_('המשך כתבה'), ic: 'link' },
   pic: { n: N_('תמונה'), ic: 'image', w: 2, h: 56 },
+  gal: { n: N_('גלריה'), ic: 'photo_library', w: 4, h: 62 },
   quote: { n: N_('ציטוט'), ic: 'format_quote', w: 2, h: 40 },
   box: { n: N_('תיבה'), ic: 'sticky_note_2', w: 2, h: 56 },
   rule: { n: N_('קו'), ic: 'horizontal_rule', w: 6, h: 4 },
@@ -60,6 +65,24 @@ const ICON_N = { sun: N_('שמש'), part: N_('מעונן חלקית'), cloud: N_
 const MAX_PAGES = 40, MAX_FRAMES = 60, MAX_TEXT = 60000, MIN_H = 8, SNAP = 2;
 const PT = 25.4 / 72;   // millimetres in a point
 
+/* how a frame itself looks (st): bd its border, bg its background, rd round corners, sh a shadow, pd its padding in mm.
+   Kinds with padding of their own (PADDED) keep it unless pd is set; the others get some once they have a border or a background */
+const BORDERS = ['none', 'thin', 'thick', 'double', 'dashed'];
+const BORDER_N = { none: N_('בלי@border'), thin: N_('דקה@border'), thick: N_('עבה@border'), double: N_('כפולה@border'), dashed: N_('מקווקו@border') };
+const PADDED = new Set(['box', 'wx', 'ad', 'quote']);
+const BG_COLORS = ['#fff8e1', '#fff3e0', '#fce4ec', '#f3e5f5', '#e3f2fd', '#e0f7fa', '#e8f5e9', '#eceff1', '#212529'];
+const HEAD_COLORS = ['#c62828', '#d9480f', '#2b8a3e', '#1864ab', '#5f3dc4', '#a61e4d', '#495057'];
+const okColor = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
+const isDark = c => { const v = parseInt(c.slice(1), 16); return ((v >> 16) * 299 + ((v >> 8) & 255) * 587 + (v & 255) * 114) / 1000 < 120; };
+/* an article's text (al, fs, lh, cr: the lines between its columns), its title (hc color, ha 'c' centered, ks the label's
+   style) and a big first letter (dc) */
+const ALIGNS = { j: 'justify', s: 'start', c: 'center' };
+const SPACING = [[1.15, N_('צפוף')], [1.32, N_('רגיל@spacing')], [1.6, N_('מרווח')]];
+const KICKS = [['', N_('רגיל@kicker')], ['pill', N_('תווית')], ['bar', N_('פס בצד')], ['line', N_('קו מתחת')]];
+const BODY_PT = 9.5, READ_WPM = 180;   // the text's size, and the words read in a minute (for the reading time)
+/* a picture's place in its frame (pos) as object-position: s and e are the sides where lines start and end */
+const POS_KEYS = ['c', 't', 'b', 's', 'e'];
+const objPos = (p, dir) => ({ t: 'center top', b: 'center bottom', s: (dir === 'rtl' ? 'right' : 'left') + ' center', e: (dir === 'rtl' ? 'left' : 'right') + ' center' })[p] || 'center';
 const num = (v, lo, hi, d) => { v = +v; return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
 const str = (v, max = 400) => (typeof v === 'string' ? v : v == null ? '' : String(v)).slice(0, max);
 const snapH = v => Math.round(v / SNAP) * SNAP;
@@ -191,8 +214,9 @@ function cxLetters(F) {
 const okId = (v, ids) => { let id = typeof v === 'string' && /^[\w-]{1,40}$/.test(v) && !ids.has(v) ? v : uid(); ids.add(id); return id; };
 const okSrc = v => (typeof v === 'string' && /^data:image\/(png|jpe?g|webp|gif);base64,/.test(v) && v.length < 9e6 ? v : '');
 const textCols = (c, w) => Math.round(num(c, 1, 4, Math.max(1, Math.min(3, Math.ceil(w / 2)))));
-const INLINE = new Set(['B', 'STRONG', 'I', 'EM', 'U', 'S', 'SUB', 'SUP', 'BR']);
-/* an article's text as plain paragraphs: bold, italic, underline and line breaks stay, everything else becomes its words */
+const INLINE = new Set(['B', 'STRONG', 'I', 'EM', 'U', 'S', 'SUB', 'SUP', 'BR', 'MARK']);
+/* an article's text as paragraphs and subheadings (h3): bold, italic, underline, the highlighter and line breaks stay,
+   everything else becomes its words */
 function cleanHtml(html, max = MAX_TEXT) {
   const src = h('div');
   src.innerHTML = typeof html === 'string' ? html.slice(0, max * 3) : '';
@@ -200,10 +224,29 @@ function cleanHtml(html, max = MAX_TEXT) {
   let p = null;
   const para = () => { if (!p) { p = h('p'); out.append(p); } return p; };
   const end = () => { p = null; };
+  // a span that the browser styled (bold, slanted, underlined, crossed out, colored behind) becomes those tags
+  const styled = n => {
+    if (n.tagName !== 'SPAN') return null;
+    const s = n.style, t = [], d = s.textDecorationLine || s.textDecoration || '', bg = s.backgroundColor;
+    if (/^(bold|bolder|[6-9]00)$/.test(s.fontWeight)) t.push('b');
+    if (/^(italic|oblique)/.test(s.fontStyle)) t.push('i');
+    if (/underline/.test(d)) t.push('u');
+    if (/line-through/.test(d)) t.push('s');
+    if (bg && bg !== 'transparent' && !/^rgba\(.*,\s*0\)$/.test(bg)) t.push('mark');
+    return t.length ? t : null;
+  };
   const walk = (node, into) => {
     for (const n of [...node.childNodes]) {
       if (n.nodeType === 3) { if (n.data) (into || para()).append(n.data); continue; }
       if (n.nodeType !== 1) continue;
+      const tags = styled(n);
+      if (tags) {
+        let outer = null, inner = null;
+        for (const t of tags) { const e = document.createElement(t); if (inner) inner.append(e); else outer = e; inner = e; }
+        walk(n, inner);
+        (into || para()).append(outer);
+        continue;
+      }
       const tag = n.tagName;
       if (INLINE.has(tag)) {
         if (tag === 'BR') { (into || para()).append(h('br')); continue; }
@@ -213,7 +256,8 @@ function cleanHtml(html, max = MAX_TEXT) {
         continue;
       }
       if (into) { walk(n, into); continue; }
-      if (/^(P|DIV|LI|H[1-6]|BLOCKQUOTE|PRE|TR|SECTION|ARTICLE)$/.test(tag)) { end(); walk(n, null); end(); }
+      if (/^H[1-6]$/.test(tag)) { end(); const s = h('h3'); out.append(s); walk(n, s); end(); }
+      else if (/^(P|DIV|LI|BLOCKQUOTE|PRE|TR|SECTION|ARTICLE)$/.test(tag)) { end(); walk(n, null); end(); }
       else walk(n, null);
     }
   };
@@ -247,9 +291,26 @@ function normFrame(f, N, ids) {
       F.body = cleanHtml(f.body); F.c = textCols(f.c, F.w);
       if (f.hs != null && +f.hs > 0) F.hs = num(f.hs, 8, 120, 24);
       if (f.nx) F.nx = str(f.nx, 40);
+      if (ALIGNS[f.al] && f.al !== 'j') F.al = f.al;
+      if (f.fs != null && +f.fs > 0) F.fs = num(f.fs, 6, 16, BODY_PT);
+      if (f.lh != null && +f.lh > 0) F.lh = num(f.lh, 1, 2.2, 1.32);
+      if (f.dc) F.dc = true;
+      if (okColor(f.hc)) F.hc = f.hc.toLowerCase();
+      if (f.ha === 'c') F.ha = 'c';
+      if (f.ks && KICKS.some(k => k[0] === f.ks)) F.ks = f.ks;
+      if (f.cr === false) F.cr = false;
       break;
     case 'cont': F.of = str(f.of, 40); F.c = textCols(f.c, F.w); if (f.nx) F.nx = str(f.nx, 40); break;
-    case 'pic': F.src = okSrc(f.src); F.cap = str(f.cap, 400); F.fit = f.fit === 'contain' ? 'contain' : 'cover'; break;
+    case 'pic':
+      F.src = okSrc(f.src); F.cap = str(f.cap, 400); F.fit = f.fit === 'contain' ? 'contain' : 'cover'; picLook(F, f);
+      if (POS_KEYS.includes(f.pos) && f.pos !== 'c') F.pos = f.pos;
+      if (f.ov) F.ov = true;
+      break;
+    case 'gal':
+      F.ims = (Array.isArray(f.ims) ? f.ims : []).slice(0, 4).map(p => ({ src: okSrc(p && p.src) }));
+      while (F.ims.length < 2) F.ims.push({ src: '' });
+      F.cap = str(f.cap, 400); picLook(F, f);
+      break;
     case 'quote': F.text = str(f.text, 600); F.who = str(f.who, 120); break;
     case 'box': F.head = str(f.head, 200); F.body = cleanHtml(f.body, 4000); break;
     case 'wx':
@@ -281,7 +342,25 @@ function normFrame(f, N, ids) {
       break;
     case 'ad': F.head = str(f.head, 120); F.body = str(f.body, 600); F.price = str(f.price, 40); F.src = okSrc(f.src); F.v = Math.round(num(f.v, 1, 3, 1)); break;
   }
+  const st = f.t !== 'rule' && normSt(f.st);
+  if (st) F.st = st;
+  if (f.lk) F.lk = true;   // locked: it can't be moved, sized or taken away until it is unlocked (its words can still be written)
   return F;
+}
+/* what pictures and galleries share: the photographer's name and black and white or sepia */
+function picLook(F, f) {
+  F.credit = str(f.credit, 120);
+  if (f.flt === 'bw' || f.flt === 'sepia') F.flt = f.flt;
+}
+function normSt(s) {
+  if (!s || typeof s !== 'object') return null;
+  const o = {};
+  if (BORDERS.includes(s.bd)) o.bd = s.bd;
+  if (okColor(s.bg)) o.bg = s.bg.toLowerCase();
+  if (s.rd) o.rd = true;
+  if (s.sh) o.sh = true;
+  if (s.pd != null && s.pd !== '' && Number.isFinite(+s.pd)) o.pd = Math.round(num(s.pd, 0, 8, 2));
+  return Object.keys(o).length ? o : null;
 }
 function norm(raw) {
   let o = raw;
@@ -354,15 +433,15 @@ const TEMPLATES = [
   { k: 'sport', look: 'sport', n: N_('ספורט'), name: N_('שער ספורט'), tag: N_('כל התוצאות, כל המשחקים'), kicks: [N_('כדורגל'), N_('כדורסל'), N_('ג׳ודו'), N_('אתלטיקה')] },
   { k: 'science', look: 'science', n: N_('מדע וטבע'), name: N_('גלילאו הצעיר'), tag: N_('עיתון המדע והטבע'), kicks: [N_('חלל'), N_('בעלי חיים'), N_('המצאות'), N_('כדור הארץ')] },
   { k: 'kids', look: 'kids', n: N_('עיתון ילדים'), name: N_('עיתון הילדים'), tag: N_('חדשות, חידות וצחוקים'), kicks: [N_('חדשות'), N_('חידון'), N_('טבע'), N_('יצירה')] },
-  { k: 'magazine', look: 'magazine', n: N_('מגזין'), name: N_('המגזין'), tag: N_('סיפורים, אנשים ורעיונות'), kicks: [N_('כתבת שער'), N_('אנשים'), N_('עיצוב'), N_('מוזיקה')] },
+  { k: 'magazine', look: 'magazine', n: N_('מגזין'), name: N_('המגזין'), tag: N_('סיפורים, אנשים ורעיונות'), kicks: [N_('כתבת שער'), N_('אנשים'), N_('עיצוב@kicker'), N_('מוזיקה')] },
   { k: 'blank', look: 'classic', n: N_('ריק'), name: N_('שם העיתון'), tag: '' },
 ];
 const P1 = N_('זו כתבה לדוגמה. לוחצים על הטקסט וכותבים במקומו את הכתבה שלכם.');
 const P2 = N_('אפשר לגרור את המסגרת למקום אחר בעמוד, לשנות את הגודל שלה מהידיות, ולבחור כמה עמודות טקסט יהיו בה.');
 const P3 = N_('כשכתבה ארוכה מהמסגרת שלה, היא ממשיכה למסגרת אחרת או לעמוד הבא, והעיתון כותב לבד באיזה עמוד היא ממשיכה.');
 const sample = n => Array.from({ length: n }, (_, i) => '<p>' + esc(T([P1, P2, P3][i % 3])) + '</p>').join('');
-const CX_WORDS = [[N_('עיתון'), N_('יוצא לאור כל יום או כל שבוע')], [N_('כתבה'), N_('מה שהכתב כותב')], [N_('כותרת'), N_('השורה הגדולה מעל הכתבה')],
-  [N_('תמונה'), N_('שווה אלף מילים')], [N_('עמוד'), N_('בעיתון יש כמה כאלה')], [N_('ראיון'), N_('שאלות ותשובות עם מישהו')], [N_('מערכת'), N_('האנשים שעושים את העיתון')]];
+const CX_WORDS = [[N_('עיתון'), N_('יוצא לאור כל יום או כל שבוע')], [N_('כתבה'), N_('מה שהכתב כותב')], [N_('כותרת@cx'), N_('השורה הגדולה מעל הכתבה')],
+  [N_('תמונה@cx'), N_('שווה אלף מילים')], [N_('עמוד@cx'), N_('בעיתון יש כמה כאלה')], [N_('ראיון'), N_('שאלות ותשובות עם מישהו')], [N_('מערכת'), N_('האנשים שעושים את העיתון')]];
 function newsDate() {
   try { return new Intl.DateTimeFormat(I18N_LANG(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date()); } catch { return new Date().toLocaleDateString(); }
 }
@@ -423,13 +502,17 @@ const CSS = `
 /* an article */
 .np-art,.np-cont{padding-top:1.6mm;border-top:.3mm solid #222}
 .np-kick{font:700 7.5pt/1.2 var(--np-kickf),sans-serif;color:var(--np-ac);margin-bottom:.8mm}
-.np-head{font-family:var(--np-headf),serif;font-weight:var(--np-hw);font-size:var(--hs,16pt);line-height:var(--np-hl,1.08);margin:0 0 1.3mm;color:#111}
+.np-head{font-family:var(--np-headf),serif;font-weight:var(--np-hw);font-size:var(--hs,16pt);line-height:var(--np-hl,1.08);margin:0 0 1.3mm;color:var(--np-hc,#111)}
 .np-sub{font-size:10pt;line-height:1.3;color:#333;margin-bottom:1.3mm}
 .np-by{font:600 7.5pt/1.2 var(--np-kickf),sans-serif;color:#555;margin-bottom:1.6mm}
 .np-txt{flex:1 1 0;min-height:4mm;column-fill:auto;column-gap:3.6mm;column-rule:.2mm solid #d7d7d7;text-align:justify;overflow:hidden;hyphens:auto;orphans:2;widows:2}
 .np-txt p{margin:0}
 .np-txt p+p{text-indent:1.1em}
 .np-txt p.np-cp{text-indent:0}
+.np-txt h3,.np-bb h3{font-family:var(--np-headf),serif;font-weight:var(--np-hw);font-size:1.2em;line-height:1.15;margin:1.6mm 0 .8mm;color:var(--np-hc,#111);text-align:start;text-indent:0;break-after:avoid}
+.np-txt h3:first-child,.np-txt h3.np-cp,.np-bb h3:first-child{margin-top:0}
+.np-txt mark,.np-bb mark{background:#ffe066;color:#111;padding:0 .3mm;border-radius:.4mm}
+.np-dc>p:first-child::first-letter{float:inline-start;font-family:var(--np-headf),serif;font-weight:700;font-size:3.3em;line-height:.8;margin-block-start:.08em;margin-inline-end:.1em;color:var(--np-ac)}
 .np-jump,.np-from{font:italic 600 7.5pt/1.3 var(--np-kickf),sans-serif;color:var(--np-ac)}
 .np-jump{text-align:end;margin-top:1mm;flex:none}
 .np-from{margin-bottom:1.2mm}
@@ -439,8 +522,21 @@ const CSS = `
 .np-img{flex:1 1 0;min-height:0;position:relative;background:#e9ebef;overflow:hidden}
 .np-img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .np-img.np-contain img{object-fit:contain}
-.np-img .np-ph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1mm;color:#7a808c;font:600 8pt/1.2 var(--np-kickf),sans-serif;text-align:center;padding:2mm}
+.np-img .np-ph,.np-gi .np-ph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1mm;color:#7a808c;font:600 8pt/1.2 var(--np-kickf),sans-serif;text-align:center;padding:2mm}
 .np-cap{font:italic 7.5pt/1.3 var(--np-kickf),sans-serif;color:#444;flex:none}
+.np-credit{font:600 6.2pt/1.2 var(--np-kickf),sans-serif;color:#666;text-align:end;flex:none}
+.np-page:not(.np-ed) .np-credit:has(.np-ce:empty),.np-ed .np-f:not(.np-sel) .np-credit:has(.np-ce:empty){display:none}
+.np-img .np-cap{position:absolute;inset-inline:0;bottom:0;z-index:1;padding:5mm 2.2mm 1.8mm;background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.78));color:#fff;font-style:normal}
+.np-img .np-credit{position:absolute;top:1.4mm;inset-inline-end:1.8mm;z-index:1;color:#fff;text-shadow:0 0 1.2mm #000}
+.np-bw img{filter:grayscale(1)}
+.np-sepia img{filter:sepia(.9) contrast(1.05)}
+/* a gallery: 2 pictures side by side, 3 with a big one, 4 in a square */
+.np-gg{flex:1 1 0;min-height:0;display:grid;gap:1.2mm;grid-template-columns:1fr 1fr;grid-template-rows:1fr}
+.np-g3{grid-template-columns:2fr 1fr;grid-template-rows:1fr 1fr}
+.np-g3>.np-gi:first-child{grid-row:span 2}
+.np-g4{grid-template-rows:1fr 1fr}
+.np-gi{position:relative;min-width:0;min-height:0;background:#e9ebef;overflow:hidden}
+.np-gi img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 /* a quote, a box, a line */
 .np-quote{justify-content:center;padding:2mm 1mm;border-top:.6mm solid var(--np-ac);border-bottom:.6mm solid var(--np-ac)}
 .np-qt{font-family:var(--np-headf),serif;font-weight:var(--np-hw);font-size:13pt;line-height:1.2;color:#111}
@@ -516,9 +612,26 @@ const CSS = `
 .np-l-kids .np-mname{color:var(--np-ac)}
 .np-l-kids .np-mbar{border:.5mm dashed var(--np-ac);border-radius:2mm;padding:1.2mm 2mm}
 .np-l-kids .np-art,.np-l-kids .np-cont{border-top:.7mm dotted var(--np-ac)}
-.np-l-kids .np-box,.np-l-kids .np-wx,.np-l-kids .np-pan,.np-l-kids .np-img{border-radius:2.4mm}
+.np-l-kids .np-box,.np-l-kids .np-wx,.np-l-kids .np-pan,.np-l-kids .np-img,.np-l-kids .np-gi{border-radius:2.4mm}
 .np-l-magazine .np-mname{letter-spacing:.06em}
 .np-l-magazine .np-head{font-style:italic}
+/* a frame's own look (st) and its title's, over the kind's and the style's */
+.np-page .np-f.np-bd-none{border:0}
+.np-page .np-f.np-bd-thin{border:.3mm solid var(--np-ink)}
+.np-page .np-f.np-bd-thick{border:1.1mm solid var(--np-ac)}
+.np-page .np-f.np-bd-double{border:1.3mm double var(--np-ink)}
+.np-page .np-f.np-bd-dashed{border:.45mm dashed var(--np-ink)}
+.np-page .np-f.np-rd{border-radius:2.6mm}
+.np-page .np-f.np-sh{box-shadow:.6mm .9mm 1.8mm rgba(0,0,0,.32)}
+.np-page .np-f.np-dark{--np-ink:#fff;--np-hc:#fff;color:#f1f3f5}
+.np-f.np-dark :is(.np-qt,.np-adh,.np-sub,.np-by,.np-qw,.np-cap,.np-bb,.np-day .np-ic,.np-day .np-lo,.np-credit,.np-cxl){color:#fff}
+.np-f.np-dark .np-txt{column-rule-color:rgba(255,255,255,.3)}
+.np-page .np-f:is(.np-ks-pill,.np-ks-bar,.np-ks-line) .np-kick{background:none;color:var(--np-ac);border:0;border-radius:0;padding:0;text-transform:none;font-style:normal}
+.np-page .np-f.np-ks-pill .np-kick{display:inline-block;align-self:flex-start;background:var(--np-ac);color:#fff;border-radius:1mm;padding:.4mm 1.5mm}
+.np-page .np-f.np-ks-bar .np-kick{border-inline-start:1.2mm solid var(--np-ac);padding-inline-start:1.5mm}
+.np-page .np-f.np-ks-line .np-kick{display:inline-block;align-self:flex-start;border-bottom:.5mm solid var(--np-ac);padding-bottom:.5mm}
+.np-page .np-f.np-hac :is(.np-kick,.np-head,.np-sub,.np-by){text-align:center}
+.np-page .np-f.np-hac .np-kick{align-self:center}
 `;
 let cssDone = false;
 function ensureCss() {
@@ -539,27 +652,52 @@ const headSize = (F, N) => F.hs || [0, 13, 16, 20, 24, 28, 32, 34, 36][Math.min(
    pages in HTML. ed: the editor's page (words can be written in, empty fields show what goes there)
    ========================================================= */
 function frameHtml(N, F, ed) {
-  const g = grid(N), z = g.z;
-  const st = `inset-inline-start:${g.at(F.x).toFixed(2)}mm;top:${(z.mt + F.y).toFixed(2)}mm;width:${g.span(F.w).toFixed(2)}mm;height:${F.h.toFixed(2)}mm`;
+  const g = grid(N), z = g.z, St = F.st || {};
+  let st = `inset-inline-start:${g.at(F.x).toFixed(2)}mm;top:${(z.mt + F.y).toFixed(2)}mm;width:${g.span(F.w).toFixed(2)}mm;height:${F.h.toFixed(2)}mm`;
+  if (St.bg) st += `;background-color:${St.bg}`;
+  if (St.pd != null) st += `;padding:${St.pd}mm`;
+  else if (((St.bd && St.bd !== 'none') || St.bg) && !PADDED.has(F.t)) st += ';padding:2.4mm';
+  const fcls = (St.bd ? ' np-bd-' + St.bd : '') + (St.rd ? ' np-rd' : '') + (St.sh ? ' np-sh' : '') + (St.bg && isDark(St.bg) ? ' np-dark' : '');
   // a field that is written in place: its words (plain, or the HTML of a text with paragraphs)
   const ce = (field, ph, cls, val, o = {}) => {
     const tag = o.tag || 'div', inner = o.html ? val : esc(val);
     return `<${tag} class="${cls} np-ce"${ed ? ` contenteditable="true" spellcheck="true" data-f="${field}"${ph ? ` data-ph="${esc(T(ph))}"` : ''}${o.multi ? ' data-multi="1"' : ''}` : ''}>${inner || ''}</${tag}>`;
   };
-  const open = (cls, extra = '') => `<div class="np-f ${cls}" data-id="${F.id}" data-t="${F.t}" style="${st}${extra}">`;
+  const open = (cls, extra = '') => `<div class="np-f ${cls}${fcls}" data-id="${F.id}" data-t="${F.t}" style="${st}${extra}">`;
+  // an article's words, in its first frame or in one it goes on in: they look the same in all of them (A is the article)
+  const txt = (A, first) => {
+    let s = `column-count:${F.c}`;
+    if (A && A.al) s += `;text-align:${ALIGNS[A.al]}`;
+    if (A && A.fs) s += `;font-size:${A.fs}pt`;
+    if (A && A.lh) s += `;line-height:${A.lh}`;
+    if (A && A.cr === false) s += ';column-rule-style:none';
+    return `<div class="np-txt np-ce${first && A && A.dc ? ' np-dc' : ''}" style="${s}"`;
+  };
+  const hc = A => A && A.hc ? `;--np-hc:${A.hc}` : '';
+  const credit = () => `<div class="np-credit"><span>${esc(T('צילום:'))}</span> ${ce('credit', N_('שם הצלם'), 'np-crn', F.credit, { tag: 'span' })}</div>`;
+  const ph = () => ed ? `<div class="np-ph">${esc(T('לחיצה כפולה להוספת תמונה'))}</div>` : '';
   switch (F.t) {
     case 'mast':
       return open('np-mast') + ce('name', N_('שם העיתון'), 'np-mname', N.name) +
-        `<div class="np-mbar">${ce('issue', N_('גיליון'), 'np-missue', N.issue)}${ce('tag', N_('שורה מתחת לשם'), 'np-mtag', N.tag)}${ce('date', N_('תאריך'), 'np-mdate', N.date)}</div></div>`;
+        `<div class="np-mbar">${ce('issue', N_('גיליון@issue'), 'np-missue', N.issue)}${ce('tag', N_('שורה מתחת לשם'), 'np-mtag', N.tag)}${ce('date', N_('תאריך'), 'np-mdate', N.date)}</div></div>`;
     case 'art':
-      return open('np-art', `;--hs:${headSize(F, N)}pt`) + ce('kick', N_('נושא (לא חובה)'), 'np-kick np-opt', F.kick) + ce('head', N_('כותרת'), 'np-head', F.head, { tag: 'h2' }) +
+      return open('np-art' + (F.ha ? ' np-hac' : '') + (F.ks ? ' np-ks-' + F.ks : ''), `;--hs:${headSize(F, N)}pt` + hc(F)) + ce('kick', N_('נושא (לא חובה)'), 'np-kick np-opt', F.kick) + ce('head', N_('כותרת'), 'np-head', F.head, { tag: 'h2' }) +
         ce('sub', N_('שורת משנה (לא חובה)'), 'np-sub np-opt', F.sub) + ce('by', N_('מי כתב (לא חובה)'), 'np-by np-opt', F.by) +
-        `<div class="np-txt np-ce" style="column-count:${F.c}"${ed ? ` contenteditable="true" spellcheck="true" data-f="body" data-ph="${esc(T('כאן כותבים את הכתבה'))}"` : ''}></div><div class="np-jump" hidden></div></div>`;
-    case 'cont':
-      return open('np-cont') + `<div class="np-from" hidden></div><div class="np-txt np-ce" style="column-count:${F.c}"${ed ? ' contenteditable="true" spellcheck="true" data-f="body"' : ''}></div><div class="np-jump" hidden></div></div>`;
-    case 'pic':
-      return open('np-pic') + `<div class="np-img${F.fit === 'contain' ? ' np-contain' : ''}">${F.src ? `<img src="${F.src}" alt="">` : ed ? `<div class="np-ph">${esc(T('לחיצה כפולה להוספת תמונה'))}</div>` : ''}</div>` +
-        ce('cap', N_('מה רואים בתמונה (לא חובה)'), 'np-cap np-opt', F.cap) + '</div>';
+        txt(F, true) + `${ed ? ` contenteditable="true" spellcheck="true" data-f="body" data-ph="${esc(T('כאן כותבים את הכתבה'))}"` : ''}></div><div class="np-jump" hidden></div></div>`;
+    case 'cont': {
+      const A = N.pages.flatMap(P => P.fr).find(G => G.id === F.of);
+      return open('np-cont', hc(A)) + '<div class="np-from" hidden></div>' + txt(A, false) + `${ed ? ' contenteditable="true" spellcheck="true" data-f="body"' : ''}></div><div class="np-jump" hidden></div></div>`;
+    }
+    case 'pic': {
+      const cap = ce('cap', N_('מה רואים בתמונה (לא חובה)'), 'np-cap np-opt', F.cap);
+      const img = F.src ? `<img src="${F.src}" alt=""${F.pos ? ` style="object-position:${objPos(F.pos, N.dir)}"` : ''}>` : ph();
+      // the caption and the photographer's name go under the picture, or over its bottom and its corner
+      return open('np-pic') + `<div class="np-img${F.fit === 'contain' ? ' np-contain' : ''}${F.flt ? ' np-' + F.flt : ''}">${img}${F.ov ? credit() + cap : ''}</div>` + (F.ov ? '' : credit() + cap) + '</div>';
+    }
+    case 'gal':
+      return open('np-pic np-gal') + `<div class="np-gg np-g${F.ims.length}${F.flt ? ' np-' + F.flt : ''}">` +
+        F.ims.map((p, i) => `<div class="np-gi" data-gi="${i}">${p.src ? `<img src="${p.src}" alt="">` : ph()}</div>`).join('') + '</div>' +
+        credit() + ce('cap', N_('מה רואים בתמונות (לא חובה)'), 'np-cap np-opt', F.cap) + '</div>';
     case 'quote':
       return open('np-quote') + ce('text', N_('הציטוט'), 'np-qt', F.text) + ce('who', N_('מי אמר (לא חובה)'), 'np-qw np-opt', F.who) + '</div>';
     case 'box':
@@ -593,7 +731,7 @@ function cxHtml(N, F, ed, ce) {
     cells += `<i style="grid-row:${r + 1};grid-column:${k + 1}">${n ? `<b>${n}</b>` : ''}${F.sol ? esc(ch) : ''}</i>`;
   }
   const list = d => F.ws.map((w, i) => ({ w, i, n: nums.get(w.r * 1000 + w.k) })).filter(o => o.w.d === d).sort((p, q) => p.n - q.n)
-    .map(o => `<li><b>${o.n}</b>${ce('ws.' + o.i + '.c', N_('הגדרה'), '', o.w.c, { tag: 'span' })} <span class="np-len">(${o.w.a.length})</span></li>`).join('');
+    .map(o => `<li><b>${o.n}</b>${ce('ws.' + o.i + '.c', N_('הגדרה@cx'), '', o.w.c, { tag: 'span' })} <span class="np-len">(${o.w.a.length})</span></li>`).join('');
   return `<div class="np-cxm${wide ? '' : ' np-tall'}"><div class="np-cxg" style="--cell:${cell.toFixed(2)}mm;grid-template-columns:repeat(${F.cw},${cell.toFixed(2)}mm);grid-auto-rows:${cell.toFixed(2)}mm">${cells}</div>` +
     `<div class="np-cxl"><h4>${esc(T('מאוזן'))}</h4><ol>${list('a')}</ol><h4>${esc(T('מאונך'))}</h4><ol>${list('d')}</ol></div></div>`;
 }
@@ -635,7 +773,7 @@ function findCut(area) {
   let lo = 0, hi = words.length;   // the first word outside: words run in order, so once one is out, all after it are
   while (lo < hi) { const mid = (lo + hi) >> 1; if (out(mid)) hi = mid; else lo = mid + 1; }
   if (lo >= words.length) return null;
-  const [n, a] = words[lo], p = n.parentElement && n.parentElement.closest('p');
+  const [n, a] = words[lo], p = n.parentElement && n.parentElement.closest('p,h3');
   let mid = false;
   if (p) { const r = document.createRange(); r.setStart(p, 0); r.setEnd(n, a); mid = r.toString().trim() !== ''; }
   return { node: n, off: a, mid };
@@ -650,10 +788,10 @@ function fillArea(area, frag) {
   r.setEnd(area, area.childNodes.length);
   const rest = r.extractContents();
   const first = rest.firstElementChild;
-  if (first && first.tagName === 'P' && cut.mid) first.classList.add('np-cp');
+  if (first && (first.tagName === 'P' || first.tagName === 'H3') && cut.mid) first.classList.add('np-cp');
   // what stays: no empty paragraph at the end, no space after the last word
   let last = area.lastElementChild;
-  while (last && last.tagName === 'P' && !last.textContent.trim()) { last.remove(); last = area.lastElementChild; }
+  while (last && (last.tagName === 'P' || last.tagName === 'H3') && !last.textContent.trim()) { last.remove(); last = area.lastElementChild; }
   if (last) { const t = last.lastChild; if (t && t.nodeType === 3) t.data = t.data.replace(/\s+$/, ''); }
   return rest.textContent.trim() ? rest : null;
 }
@@ -697,7 +835,7 @@ function flowChain(root, N, art, m) {
   return !!rest;
 }
 const LEFT = new Map();   // an article's id -> the HTML of its words that didn't fit in its frames (in the editor)
-/* text that was cut in two goes back together: the paragraph that goes on (np-cp) joins the one before it */
+/* text that was cut in two goes back together: the paragraph or subheading that goes on (np-cp) joins the one before it */
 function joinParts(parts) {
   const out = document.createDocumentFragment();
   for (const part of parts) {
@@ -705,7 +843,7 @@ function joinParts(parts) {
     const kids = [...part.childNodes];
     kids.forEach((k, i) => {
       const prev = out.lastChild;
-      if (i === 0 && k.nodeType === 1 && k.classList.contains('np-cp') && prev && prev.nodeType === 1 && prev.tagName === 'P') {
+      if (i === 0 && k.nodeType === 1 && k.classList.contains('np-cp') && prev && prev.nodeType === 1 && prev.tagName === k.tagName) {
         const t = prev.lastChild;
         if (!(t && t.nodeType === 3 && /\s$/.test(t.data))) prev.append(' ');
         while (k.firstChild) prev.append(k.firstChild);
@@ -865,9 +1003,10 @@ function selUI() {
   const it = SEL && at(SEL), el = it && frameEl(SEL);
   if (!el) { SEL = null; toolsUI(); return; }
   el.classList.add('np-sel');
-  const sb = h('div', { class: 'nw-selbox nw-k-' + it.F.t, 'aria-hidden': 'true' },
-    h('div', { class: 'nw-grip', title: T('גרירה מזיזה את המסגרת') }, icon('open_with')));
-  if (it.F.t !== 'mast') for (const k of ['n', 's', 'is', 'ie', 'n-is', 'n-ie', 's-is', 's-ie']) sb.append(h('div', { class: 'nw-h nw-h-' + k, 'data-h': k }));
+  const lk = !!it.F.lk;   // a locked frame shows a lock and no handles
+  const sb = h('div', { class: 'nw-selbox nw-k-' + it.F.t + (lk ? ' nw-lkd' : ''), 'aria-hidden': 'true' },
+    h('div', { class: 'nw-grip', title: lk ? T('המסגרת נעולה') : T('גרירה מזיזה את המסגרת') }, icon(lk ? 'lock' : 'open_with')));
+  if (it.F.t !== 'mast' && !lk) for (const k of ['n', 's', 'is', 'ie', 'n-is', 'n-ie', 's-is', 's-ie']) sb.append(h('div', { class: 'nw-h nw-h-' + k, 'data-h': k }));
   placeBox(sb, it.F);
   el.parentElement.append(sb);
   toolsUI();
@@ -879,27 +1018,41 @@ function placeBox(el, F) {
   el.style.width = g.span(F.w).toFixed(2) + 'mm';
   el.style.height = F.h.toFixed(2) + 'mm';
 }
-const tb = (ic, label, run, o = {}) => h('button', { class: 'nw-tb' + (o.on ? ' on' : ''), type: 'button', title: label, 'aria-label': label, disabled: o.off || null, onclick: e => { e.preventDefault(); run(); } }, typeof ic === 'string' ? icon(ic) : ic, o.text ? h('span', { text: o.text }) : null);
+const tb = (ic, label, run, o = {}) => h('button', { class: 'nw-tb' + (o.on ? ' on' : ''), type: 'button', title: label, 'aria-label': label, disabled: o.off || null,
+  onmousedown: e => e.preventDefault(),   // the words being written keep the caret, and what is marked in them
+  onclick: e => { e.preventDefault(); run(); } }, typeof ic === 'string' ? icon(ic) : ic, o.text ? h('span', { text: o.text }) : null);
+const fb = (cmd, ic, label) => { const b = tb(ic, label, () => fmt(cmd)); b.dataset.fmt = cmd; return b; };
+/* the article a frame shows the words of: its own, or the one it goes on (a 'cont') */
+const artOfFrame = F => F.t === 'art' ? F : F.t === 'cont' ? ((at(F.of) || {}).F || null) : null;
+const lastOf = art => { const ch = chainOf(N, art); return ch[ch.length - 1]; };
+/* how many words an article has, and about how long it takes to read */
+function wcText(art) {
+  const w = countWords(htmlText(art.body));
+  return w ? wordsLabel(w) + ' · ' + TN('{n} דקות קריאה', Math.max(1, Math.round(w / READ_WPM))) : wordsLabel(0);
+}
+function wcUI(art) { const el = V.tools && V.tools.querySelector('.nw-wc'); if (el && art) el.textContent = wcText(art); }
 function toolsUI() {
   const t = V.tools;
   if (!t) return;
   const it = SEL && at(SEL);
-  if (!it || ACT) { t.hidden = true; return; }
-  const F = it.F, kids = [];
+  if (!it || ACT) { t.hidden = true; popUI(); return; }
+  const F = it.F, kids = [], art = artOfFrame(F);
   const sep = () => h('i', { class: 'nw-sep' });
-  if (F.t === 'art' || F.t === 'cont') {
+  if (art) kids.push(h('span', { class: 'nw-tl nw-wc', text: wcText(art) }), sep());
+  if (art || F.t === 'box') {
+    kids.push(fb('bold', 'format_bold', T('מודגש (Ctrl+B)')), fb('italic', 'format_italic', T('נטוי (Ctrl+I)')), fb('underline', 'format_underlined', T('קו תחתון (Ctrl+U)')),
+      fb('mark', 'ink_highlighter', T('מרקר צהוב: מסמנים מילים ולוחצים')));
+    if (art) kids.push(fb('h3', 'title', T('כותרת משנה בתוך הכתבה')));
+    kids.push(sep());
+  }
+  if (art) {
     kids.push(tb('remove', T('פחות עמודות טקסט'), () => edit(() => { F.c = Math.max(1, F.c - 1); }), { off: F.c <= 1 }),
       h('span', { class: 'nw-tl', text: TN('{n} עמודות', F.c) }),
       tb('add', T('יותר עמודות טקסט'), () => edit(() => { F.c = Math.min(4, F.c + 1); }), { off: F.c >= 4 }), sep());
-    if (F.t === 'art') kids.push(tb('text_decrease', T('כותרת קטנה יותר'), () => edit(() => { F.hs = Math.max(8, Math.round(headSize(F, N) - 2)); })),
-      tb('text_increase', T('כותרת גדולה יותר'), () => edit(() => { F.hs = Math.min(120, Math.round(headSize(F, N) + 2)); })), sep());
-    const art = F.t === 'art' ? F : at(F.of) && at(F.of).F;
-    if (art) {
-      kids.push(tb('insert_page_break', T('המשך הכתבה בעמוד הבא'), () => contArticle(art.id), { text: T('המשך') }));
-      if (chainOf(N, art).length > 1) kids.push(tb('link_off', T('ביטול ההמשך: כל הכתבה חוזרת למסגרת הראשונה'), () => unlinkArticle(art.id)));
-      if (F.t === 'cont') kids.push(tb('arrow_upward', T('לתחילת הכתבה'), () => goFrame(art.id)));
-      kids.push(sep());
-    }
+    kids.push(tb('insert_page_break', T('המשך הכתבה בעמוד הבא'), () => contArticle(art.id), { text: T('המשך@news') }));
+    if (chainOf(N, art).length > 1) kids.push(tb('link_off', T('ביטול ההמשך: כל הכתבה חוזרת למסגרת הראשונה'), () => unlinkArticle(art.id)));
+    if (F.t === 'cont') kids.push(tb('arrow_upward', T('לתחילת הכתבה'), () => goFrame(art.id)));
+    kids.push(sep());
   }
   if (F.t === 'pic' || F.t === 'ad') {
     kids.push(tb('add_photo_alternate', F.src ? T('החלפת התמונה') : T('הוספת תמונה'), () => pickImage(F.id)));
@@ -907,33 +1060,184 @@ function toolsUI() {
       tb('broken_image', T('הסרת התמונה'), () => edit(() => { F.src = ''; })));
     kids.push(sep());
   }
+  if (F.t === 'gal') kids.push(tb('add_photo_alternate', T('הוספת תמונות'), () => pickImage(F.id)),
+    tb('remove', T('תמונה אחת פחות'), () => edit(() => { F.ims.pop(); }), { off: F.ims.length <= 2 }), h('span', { class: 'nw-tl', text: TN('{n} תמונות', F.ims.length) }),
+    tb('add', T('עוד תמונה'), () => edit(() => { F.ims.push({ src: '' }); }), { off: F.ims.length >= 4 }), sep());
   if (F.t === 'ad') kids.push(tb('border_style', T('סגנון המסגרת'), () => edit(() => { F.v = F.v % 3 + 1; })), sep());
-  if (F.t === 'cx') kids.push(tb('edit_note', T('המילים וההגדרות'), () => cxDialog(F.id), { text: T('מילים') }), tb(F.sol ? 'visibility_off' : 'visibility', F.sol ? T('הסתרת הפתרון') : T('הצגת הפתרון'), () => edit(() => { F.sol = !F.sol; }), { on: F.sol }), sep());
+  if (F.t === 'cx') kids.push(tb('edit_note', T('המילים וההגדרות'), () => cxDialog(F.id), { text: T('מילים@cx') }), tb(F.sol ? 'visibility_off' : 'visibility', F.sol ? T('הסתרת הפתרון') : T('הצגת הפתרון'), () => edit(() => { F.sol = !F.sol; }), { on: F.sol }), sep());
   if (F.t === 'strip') kids.push(tb('remove', T('משבצת אחת פחות'), () => edit(() => { F.pn.pop(); }), { off: F.pn.length <= 2 }), h('span', { class: 'nw-tl', text: TN('{n} משבצות', F.pn.length) }),
     tb('add', T('עוד משבצת'), () => edit(() => { F.pn.push({ src: '', text: '' }); }), { off: F.pn.length >= 6 }), sep());
   if (F.t === 'wx') kids.push(tb('remove', T('יום אחד פחות'), () => edit(() => { F.days.pop(); }), { off: F.days.length <= 1 }),
     tb('add', T('עוד יום'), () => edit(() => { const d = defDays(new Date(Date.now() + F.days.length * 864e5))[0]; F.days.push(d); }), { off: F.days.length >= 7 }), sep());
+  if (F.t !== 'rule') kids.push(tb('palette', T('עיצוב: קו, רקע, טקסט, כותרת ותמונה'), () => { POP = !POP; toolsUI(); }, { on: POP, text: T('עיצוב@news') }));
+  kids.push(tb(F.lk ? 'lock' : 'lock_open', F.lk ? T('שחרור המסגרת') : T('נעילה: אי אפשר להזיז את המסגרת, לשנות את הגודל שלה או למחוק אותה'), () => edit(() => { if (F.lk) delete F.lk; else F.lk = true; }), { on: !!F.lk }));
   kids.push(tb('flip_to_front', T('הבאה קדימה'), () => orderFrame(F.id, 1)), tb('flip_to_back', T('שליחה אחורה'), () => orderFrame(F.id, -1)));
   if (F.t !== 'mast' && F.t !== 'cont') kids.push(tb('content_copy', T('שכפול (Ctrl+D)'), () => dupFrame(F.id)));
-  kids.push(tb('delete', T('מחיקה (Delete)'), () => delFrame(F.id)));
+  kids.push(tb('delete', T('מחיקה (Delete)'), () => delFrame(F.id), { off: !!F.lk }));
   t.replaceChildren(h('span', { class: 'nw-tn' }, icon(KINDS[F.t].ic), T(KINDS[F.t].n)), ...kids);
   t.hidden = false;
   placeTools();
+  fmtUI();
+  popUI();
 }
 function placeTools() {
   const t = V.tools, sb = V.pages && V.pages.querySelector('.nw-selbox');
-  if (!t || !sb || !SEL || ACT) { if (t) t.hidden = true; return; }
+  if (!t || !sb || !SEL || ACT) { if (t) t.hidden = true; placePop(); return; }
   const r = sb.getBoundingClientRect(), m = V.main.getBoundingClientRect();
   const off = r.bottom < m.top + 40 || r.top > m.bottom - 40;
   t.hidden = off;
-  if (off) return;
+  if (off) { placePop(); return; }
   let top = r.top - m.top - t.offsetHeight - 34;
   if (top < 6) top = Math.min(m.height - t.offsetHeight - 50, r.bottom - m.top + 10);
   let left = UI_DIR === 'rtl' ? r.right - m.left - t.offsetWidth : r.left - m.left;
   left = clamp(left, 6, Math.max(6, m.width - t.offsetWidth - 6));
   t.style.top = Math.max(6, top) + 'px';
   t.style.left = left + 'px';
+  placePop();
 }
+
+/* =========================================================
+   the design window ("עיצוב") of the chosen frame: its title, its text, its pictures, its border and background, its
+   height. It stays open as other frames are chosen, and every change in it is one step that can be undone
+   ========================================================= */
+let POP = false;
+const psec = (title, ...rows) => h('section', { class: 'nw-psec' }, h('h5', { text: title }), ...rows);
+const prow = (label, ...kids) => h('div', { class: 'nw-prow' }, label ? h('span', { class: 'nw-pl', text: label }) : null, ...kids);
+const noFocus = e => e.preventDefault();
+const pseg = (items, cur, set) => h('div', { class: 'nw-pseg', role: 'radiogroup' }, items.map(([v, ic, label]) =>
+  h('button', { type: 'button', role: 'radio', 'aria-checked': String(cur === v), title: label, 'aria-label': label, onmousedown: noFocus, onclick: () => { if (cur !== v) set(v); } }, ic ? icon(ic) : h('span', { text: label }))));
+const pchk = (label, on, set) => h('button', { type: 'button', class: 'nw-pchk', role: 'switch', 'aria-checked': String(!!on), onmousedown: noFocus, onclick: () => set(!on) }, h('i', { 'aria-hidden': 'true' }), h('span', { text: label }));
+const pstep = (text, dec, inc, o = {}) => h('div', { class: 'nw-pstep' }, tb('remove', o.less, dec, { off: o.min }), h('span', { class: 'nw-tl', text }), tb('add', o.more, inc, { off: o.max }));
+const pswatch = (colors, cur, set, none) => h('div', { class: 'nw-psw', role: 'radiogroup' },
+  h('button', { type: 'button', class: 'nw-sw nw-sw0', role: 'radio', 'aria-checked': String(!cur), title: none, 'aria-label': none, onmousedown: noFocus, onclick: () => { if (cur) set(''); } }),
+  colors.map(c => h('button', { type: 'button', class: 'nw-sw', role: 'radio', 'aria-checked': String(cur === c), title: c, 'aria-label': c, style: { background: c }, onmousedown: noFocus, onclick: () => { if (cur !== c) set(c); } })));
+const FITS = ['art', 'cont', 'box', 'quote'];
+function popParts(F) {
+  const out = [], A = artOfFrame(F), set = fn => edit(fn);
+  if (F.t === 'art') {
+    const hs = Math.round(headSize(F, N)), ac = (LOOKS[N.look] || LOOKS.classic).ac;
+    out.push(psec(T('כותרת'),
+      prow(T('גודל'), pstep(hs + ' pt', () => set(() => { F.hs = Math.max(8, hs - 2); }), () => set(() => { F.hs = Math.min(120, hs + 2); }), { min: hs <= 8, max: hs >= 120, less: T('כותרת קטנה יותר'), more: T('כותרת גדולה יותר') })),
+      prow(T('צבע'), pswatch([ac, ...HEAD_COLORS.filter(c => c !== ac)], F.hc || '', v => set(() => { if (v) F.hc = v; else delete F.hc; }), T('שחור, כמו בסגנון'))),
+      prow(T('הנושא מעליה'), pseg(KICKS.map(([v, n]) => [v, null, T(n)]), F.ks || '', v => set(() => { if (v) F.ks = v; else delete F.ks; }))),
+      prow('', pchk(T('כותרת במרכז'), F.ha === 'c', v => set(() => { if (v) F.ha = 'c'; else delete F.ha; })))));
+  }
+  if (A) {
+    const fs = A.fs || BODY_PT, lh = A.lh || 1.32;
+    const near = SPACING.reduce((b, s) => Math.abs(s[0] - lh) < Math.abs(b[0] - lh) ? s : b)[0];
+    const size = v => set(() => { if (v === BODY_PT) delete A.fs; else A.fs = v; });
+    out.push(psec(T('טקסט'),
+      prow(T('יישור'), pseg([['j', 'format_align_justify', T('לשני הצדדים')], ['s', N.dir === 'rtl' ? 'format_align_right' : 'format_align_left', T('לתחילת השורה')], ['c', 'format_align_center', T('למרכז')]],
+        A.al || 'j', v => set(() => { if (v === 'j') delete A.al; else A.al = v; }))),
+      prow(T('גודל'), pstep(fs + ' pt', () => size(Math.max(6, fs - 0.5)), () => size(Math.min(16, fs + 0.5)), { min: fs <= 6, max: fs >= 16, less: T('טקסט קטן יותר'), more: T('טקסט גדול יותר') })),
+      prow(T('ריווח שורות'), pseg(SPACING.map(([v, n]) => [v, null, T(n)]), near, v => set(() => { if (v === 1.32) delete A.lh; else A.lh = v; }))),
+      F.t === 'art' ? prow('', pchk(T('אות ראשונה גדולה'), !!A.dc, v => set(() => { if (v) A.dc = true; else delete A.dc; }))) : null,
+      prow('', pchk(T('קווים בין העמודות'), A.cr !== false, v => set(() => { if (v) delete A.cr; else A.cr = false; })))));
+  }
+  if (F.t === 'pic' || F.t === 'gal') {
+    const side = k => (k === 's') === (N.dir === 'rtl') ? T('ימין') : T('שמאל');
+    out.push(psec(F.t === 'gal' ? T('התמונות') : T('התמונה'),
+      prow(T('צבעים'), pseg([['', null, T('בצבע')], ['bw', null, T('שחור-לבן')], ['sepia', null, T('חום של פעם')]], F.flt || '', v => set(() => { if (v) F.flt = v; else delete F.flt; }))),
+      F.t === 'pic' ? prow(T('מה רואים'), pseg([['c', null, T('מרכז')], ['t', null, T('למעלה@pos')], ['b', null, T('למטה@pos')], ['s', null, side('s')], ['e', null, side('e')]],
+        F.pos || 'c', v => set(() => { if (v === 'c') delete F.pos; else F.pos = v; }))) : null,
+      F.t === 'pic' ? prow('', pchk(T('הכיתוב על התמונה'), !!F.ov, v => set(() => { if (v) F.ov = true; else delete F.ov; }))) : null));
+  }
+  const St = F.st || {}, pd = St.pd;
+  const setSt = (k, v) => set(() => { const s = { ...(F.st || {}) }; if (v === '' || v == null || v === false) delete s[k]; else s[k] = v; if (Object.keys(s).length) F.st = s; else delete F.st; });
+  out.push(psec(T('מסגרת'),
+    prow(T('קו'), pseg([['', null, T('רגיל@border')], ...BORDERS.map(b => [b, null, T(BORDER_N[b])])], St.bd || '', v => setSt('bd', v))),
+    prow(T('רקע'), pswatch(BG_COLORS, St.bg || '', v => setSt('bg', v), T('בלי רקע'))),
+    prow('', pchk(T('פינות עגולות'), !!St.rd, v => setSt('rd', v)), pchk(T('צל'), !!St.sh, v => setSt('sh', v))),
+    prow(T('ריווח פנימי'), pstep(pd == null ? T('אוטומטי') : T('{0} מ״מ', pd), () => setSt('pd', pd == null ? 1 : Math.max(0, pd - 1)), () => setSt('pd', pd == null ? 3 : Math.min(8, pd + 1)), { min: pd === 0, max: pd >= 8, less: T('פחות ריווח פנימי'), more: T('יותר ריווח פנימי') }))));
+  if (F.t !== 'mast') {
+    const fit = FITS.includes(F.t) && (!A || lastOf(A) === F);
+    out.push(psec(T('גובה'), prow('',
+      fit ? tb('unfold_more', T('הגובה של המסגרת כגובה הטקסט שבה'), () => fitText(F.id), { text: T('לפי הטקסט'), off: !!F.lk }) : null,
+      tb('vertical_align_bottom', T('המסגרת יורדת עד המסגרת שמתחתיה, או עד סוף העמוד'), () => fillDown(F.id), { text: T('עד למטה'), off: !!F.lk }))));
+  }
+  return out;
+}
+function popUI() {
+  const p = V.pop;
+  if (!p) return;
+  const it = SEL && at(SEL);
+  if (!it || it.F.t === 'rule') POP = false;
+  if (!POP || !it) { p.hidden = true; p.textContent = ''; return; }
+  const sc = p.scrollTop;
+  p.replaceChildren(...popParts(it.F));
+  p.scrollTop = sc;
+  placePop();
+}
+/* beside the frame, on the side with room; when there is none, at the edge of the window away from the frame. Never over
+   the frame's bar: under it when they would meet, and only as tall as the room left below */
+function placePop() {
+  const p = V.pop;
+  if (!p) return;
+  const sb = V.pages && V.pages.querySelector('.nw-selbox');
+  p.hidden = !POP || !sb || !!ACT || !V.tools || V.tools.hidden || !p.firstChild;
+  if (p.hidden) return;
+  p.style.maxHeight = '';
+  const r = sb.getBoundingClientRect(), m = V.main.getBoundingClientRect(), t = V.tools.getBoundingClientRect(), pw = p.offsetWidth, ph = p.offsetHeight;
+  let left;
+  if (m.right - r.right >= pw + 24) left = r.right - m.left + 12;
+  else if (r.left - m.left >= pw + 24) left = r.left - m.left - pw - 12;
+  else left = (r.left + r.right) / 2 - m.left < m.width / 2 ? m.width - pw - 8 : 8;
+  let top = clamp(r.top - m.top, 8, Math.max(8, m.height - ph - 56));
+  if (left + m.left < t.right + 6 && t.left - 6 < left + m.left + pw && top + m.top < t.bottom + 6) top = t.bottom - m.top + 8;
+  p.style.left = left + 'px';
+  p.style.top = top + 'px';
+  p.style.maxHeight = Math.max(140, m.height - top - 56) + 'px';
+}
+
+/* =========================================================
+   bold, slanted, underlined, the yellow marker and subheadings, in an article's text or a box's
+   ========================================================= */
+function txtField() { const a = document.activeElement; return a && V.pages && V.pages.contains(a) && a.matches('.np-txt,.np-bb') ? a : null; }
+const selEl = () => { const s = getSelection(), n = s.rangeCount ? s.anchorNode : null; return n ? (n.nodeType === 1 ? n : n.parentElement) : null; };
+const blockAt = () => { const e = selEl(); return e && e.closest('p,h3'); };
+const markAt = () => { const e = selEl(); return e && e.closest('mark'); };
+function fmt(cmd) {
+  const el = txtField();
+  if (!el) { toast(T('קודם לוחצים בתוך הטקסט ומסמנים מילים')); return; }
+  if (cmd === 'mark') marker(el);
+  else if (cmd === 'h3') { const b = blockAt(); exec('formatBlock', b && b.tagName === 'H3' ? 'p' : 'h3'); }
+  else exec(cmd);
+  fmtUI();
+}
+/* the document editor leaves the browser writing styles (spans) instead of <b>, <i> and <u>; here it writes the tags,
+   so taking bold off takes the <b> away */
+function exec(cmd, v) {
+  let css = false;
+  try { css = document.queryCommandState('styleWithCSS'); } catch {}
+  document.execCommand('styleWithCSS', false, false);
+  document.execCommand(cmd, false, v);
+  if (css) document.execCommand('styleWithCSS', false, true);
+}
+/* the marker goes on what is marked, or comes off the marked words that the caret or the marking touches */
+function marker(el) {
+  const sel = getSelection();
+  if (!sel.rangeCount) return;
+  const r = sel.getRangeAt(0), on = new Set([...el.querySelectorAll('mark')].filter(m => r.intersectsNode(m)));
+  const m0 = markAt();
+  if (m0) on.add(m0);
+  if (on.size) {
+    for (const m of on) m.replaceWith(...m.childNodes);
+    el.dispatchEvent(new InputEvent('input', { bubbles: true }));
+  } else if (!sel.isCollapsed) document.execCommand('hiliteColor', false, '#ffe066');   // a colored span, which cleanHtml keeps as <mark>
+  else toast(T('קודם מסמנים מילים, ואז לוחצים על המרקר'));
+}
+function fmtUI() {
+  const bs = V.tools ? V.tools.querySelectorAll('[data-fmt]') : [];
+  if (!bs.length) return;
+  const el = txtField();
+  for (const b of bs) {
+    const c = b.dataset.fmt;
+    let on = false;
+    if (el) try { on = c === 'mark' ? !!markAt() : c === 'h3' ? !!(blockAt() && blockAt().tagName === 'H3') : document.queryCommandState(c); } catch {}
+    b.classList.toggle('on', !!on);
+  }
+}
+const fmtSoon = (() => { let q = false; return () => { if (q) return; q = true; requestAnimationFrame(() => { q = false; fmtUI(); }); }; })();
 function goFrame(id) {
   select(id);
   const el = frameEl(id);
@@ -955,7 +1259,12 @@ function onDown(e) {
   const hd = e.target.closest('.nw-h'), grip = e.target.closest('.nw-grip');
   const fr = e.target.closest('.np-f'), pg = e.target.closest('.np-page');
   if (pg) PG = +pg.dataset.pg;
-  if (hd || grip) { e.preventDefault(); startAct(e, grip ? 'move' : 'size', hd && hd.dataset.h); return; }
+  if (hd || grip) {
+    e.preventDefault();
+    if (SEL && at(SEL) && at(SEL).F.lk) { toast(T('המסגרת נעולה. המנעול שבסרגל משחרר אותה')); return; }
+    startAct(e, grip ? 'move' : 'size', hd && hd.dataset.h);
+    return;
+  }
   if (e.target.closest('.np-over,.np-ic[data-ic]')) return;
   if (!fr) { blurField(); select(null); return; }
   const id = fr.dataset.id;
@@ -963,6 +1272,7 @@ function onDown(e) {
   if (e.target.closest('.np-ce')) return;   // writing: the caret goes where the click was
   e.preventDefault();
   blurField();
+  if (at(id) && at(id).F.lk) return;   // chosen, but it stays where it is
   startAct(e, 'move', null, true);
 }
 function blurField() { const a = document.activeElement; if (a && V.pages && V.pages.contains(a) && a.blur) a.blur(); }
@@ -972,13 +1282,19 @@ function startAct(e, k, hk, pending = false) {
   endTyping();
   const el = frameEl(SEL), r = el.getBoundingClientRect(), k2 = kScale();
   ACT = { k, hk, id: SEL, x0: e.clientX, y0: e.clientY, gy: (e.clientY - r.top) / (MM * k2), o: { x: it.F.x, w: it.F.w, y: it.F.y, h: it.F.h }, pi: it.pi, pending, before: clone(N), moved: false, pid: e.pointerId };
-  try { V.pages.setPointerCapture(e.pointerId); } catch {}
+  // a press that may only be a click takes the pointer once it moves: taken now, the click and the double click would go
+  // to the pages instead of the frame (a double click adds a picture, opens a crossword's words)
+  if (!pending) try { V.pages.setPointerCapture(e.pointerId); } catch {}
   V.tools.hidden = true;
+  if (V.pop) V.pop.hidden = true;
 }
 function onMove(e) {
   if (!ACT || e.pointerId !== ACT.pid) return;
   const dx = e.clientX - ACT.x0, dy = e.clientY - ACT.y0;
-  if (ACT.pending && Math.hypot(dx, dy) < 5) return;
+  if (ACT.pending) {
+    if (Math.hypot(dx, dy) < 5) return;
+    try { V.pages.setPointerCapture(ACT.pid); } catch {}
+  }
   ACT.pending = false;
   ACT.moved = true;
   const it = at(ACT.id);
@@ -1046,9 +1362,10 @@ function onDbl(e) {
   if (!fr || e.target.closest('.np-ce')) return;
   const it = at(fr.dataset.id);
   if (!it) return;
-  const pan = e.target.closest('.np-pan');
+  const pan = e.target.closest('.np-pan'), gi = e.target.closest('.np-gi');
   if (it.F.t === 'pic' || it.F.t === 'ad') pickImage(it.F.id);
   else if (it.F.t === 'strip' && pan) pickImage(it.F.id, +pan.dataset.pn);
+  else if (it.F.t === 'gal') pickImage(it.F.id, gi ? +gi.dataset.gi : undefined);
   else if (it.F.t === 'cx') cxDialog(it.F.id);
 }
 
@@ -1080,6 +1397,7 @@ function reflowChain(id) {
   art.body = cleanHtml(div.innerHTML);
   flowChain(V.pages, N, art, index(N));
   if (off != null) caretAt(chainAreas(art), off);
+  wcUI(art);
 }
 function caretAt(areas, s) {
   const p = posAt(areas, s);
@@ -1107,6 +1425,7 @@ function storyDelete(art, a, b) {
   art.body = cleanHtml(div.innerHTML);
   flowChain(V.pages, N, art, index(N));
   caretAt(chainAreas(art), a);
+  wcUI(art);
   changed();
 }
 function onInput(e) {
@@ -1150,6 +1469,11 @@ function onFocusOut(e) {
 /* keys while writing: Enter ends a one-line field, and Backspace or Delete at the edge of a frame reach the next */
 function fieldKey(e, el) {
   const multi = el.classList.contains('np-txt') || el.dataset.multi;
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && /^Key[BIU]$/.test(e.code)) {
+    e.preventDefault();   // the same as the bar's buttons in a text; a one-line field stays plain
+    if (el.matches('.np-txt,.np-bb')) fmt({ KeyB: 'bold', KeyI: 'italic', KeyU: 'underline' }[e.code]);
+    return true;
+  }
   if (e.key === 'Enter' && !multi) { e.preventDefault(); el.blur(); return true; }
   if (e.key === 'Escape') { e.preventDefault(); el.blur(); return true; }
   if (!el.classList.contains('np-txt') || (e.key !== 'Backspace' && e.key !== 'Delete') || e.ctrlKey || e.metaKey || e.altKey) return false;
@@ -1200,7 +1524,7 @@ function findPlace(w, hh, pi = PG, n = N) {
 function newFrame(t, rest = {}) {
   const K = KINDS[t], g = grid(N);
   const w = Math.min(N.cols, rest.w || K.w || 2), hh = Math.min(g.H, rest.h || K.h || 40);
-  const base = { t, w, h: hh, x: 0, y: 0, ...(t === 'wx' ? { days: defDays() } : {}), ...(t === 'strip' ? { pn: [{}, {}, {}] } : {}), ...rest };
+  const base = { t, w, h: hh, x: 0, y: 0, ...(t === 'wx' ? { days: defDays() } : {}), ...(t === 'strip' ? { pn: [{}, {}, {}] } : {}), ...(t === 'gal' ? { ims: [{}, {}, {}] } : {}), ...rest };
   return normFrame(base, N, allIds());
 }
 function addFrame(t, o = {}) {
@@ -1223,6 +1547,7 @@ function addFrame(t, o = {}) {
 function delFrame(id) {
   const it = at(id);
   if (!it) return;
+  if (it.F.lk) { toast(T('המסגרת נעולה. המנעול שבסרגל משחרר אותה')); return; }
   edit(() => {
     const F = it.F, m = index(N);
     if (F.t === 'art') for (const C of chainOf(N, F, m).slice(1)) { const c = m.get(C.id); c.P.fr = c.P.fr.filter(x => x !== C); }
@@ -1237,7 +1562,7 @@ function dupFrame(id) {
   let C = null;
   edit(() => {
     C = clone(it.F);
-    delete C.id; delete C.nx;
+    delete C.id; delete C.nx; delete C.lk;
     C = normFrame(C, N, allIds());
     const p = freeSpot(it.P, C.w, C.h);
     if (p) Object.assign(C, p); else C.y = Math.min(grid(N).H - C.h, C.y + 6);
@@ -1255,6 +1580,7 @@ function orderFrame(id, d) {
 function nudge(key, big) {
   const it = SEL && at(SEL);
   if (!it || it.F.t === 'mast') return;
+  if (it.F.lk) { toast(T('המסגרת נעולה. המנעול שבסרגל משחרר אותה')); return; }
   const F = it.F, g = grid(N), dy = big ? 10 : SNAP;
   const side = (key === 'ArrowRight') === (N.dir === 'rtl') ? -1 : 1;
   edit(() => {
@@ -1262,6 +1588,47 @@ function nudge(key, big) {
     else if (key === 'ArrowDown') F.y = Math.min(g.H - F.h, F.y + dy);
     else F.x = clamp(F.x + side, 0, N.cols - F.w);
   });
+}
+/* how far down a frame may reach: the top of the next frame under it (in any of its columns), or the page's end */
+function roomBelow(P, F) {
+  let lim = grid(N).H;
+  for (const G of P.fr) if (G !== F && G.x < F.x + F.w && F.x < G.x + G.w && G.y >= F.y + F.h - 0.01) lim = Math.min(lim, G.y - SNAP);
+  return Math.max(F.y + minH(F), lim);
+}
+function fillDown(id) {
+  const it = at(id);
+  if (!it || it.F.lk || it.F.t === 'mast') return;
+  const hh = roomBelow(it.P, it.F) - it.F.y;
+  if (Math.abs(hh - it.F.h) < 0.01) { toast(T('המסגרת כבר מגיעה עד למטה')); return; }
+  edit(() => { it.F.h = hh; });
+}
+/* the frame as tall as its words: the smallest height (in steps of SNAP) that holds them all, as far as it has room to grow.
+   An article fits in its last frame, so only that one can do it */
+/* do the frame's words all fit when it is hh tall (it is drawn that tall to see) */
+function fitsAt(F, el, hh, m) {
+  el.style.height = hh + 'mm';
+  const art = artOfFrame(F);
+  if (art) return !flowChain(V.pages, N, art, m);
+  return [el, ...el.querySelectorAll('.np-bb')].every(e => e.scrollHeight <= e.clientHeight + 1);
+}
+function fitText(id) {
+  const it = at(id), el = frameEl(id);
+  if (!it || !el || it.F.lk || !FITS.includes(it.F.t)) return;
+  flushText();
+  const F = it.F, art = artOfFrame(F), m = index(N), max = roomBelow(it.P, F) - F.y;
+  if (art && lastOf(art) !== F) return;
+  const fits = hh => fitsAt(F, el, hh, m);
+  let best = max;
+  const roomy = fits(max);
+  if (roomy) {
+    let lo = Math.ceil(minH(F) / SNAP), hi = Math.floor(max / SNAP);
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (fits(mid * SNAP)) hi = mid; else lo = mid + 1; }
+    if (lo * SNAP <= max && fits(lo * SNAP)) best = lo * SNAP;
+  }
+  el.style.height = F.h.toFixed(2) + 'mm';
+  if (art) flowChain(V.pages, N, art, m);
+  if (Math.abs(best - F.h) > 0.01) edit(() => { F.h = best; });
+  if (!roomy) toast(art ? T('הכתבה ארוכה גם מהמסגרת הכי גבוהה שיש לה מקום. אפשר להמשיך אותה בעמוד הבא.') : T('הטקסט ארוך גם מהמסגרת הכי גבוהה שיש לה מקום'), { ms: 6000 });
 }
 /* an article goes on in a new frame on the next page (a new page when there is none, or no room) */
 function contArticle(id, o = {}) {
@@ -1345,28 +1712,48 @@ function readImage(f) {
     im.src = url;
   });
 }
+/* a gallery takes several pictures at once (pn: the one square of a strip or a gallery the picture goes in) */
 function pickImage(id, pn) {
-  const inp = h('input', { type: 'file', accept: 'image/*', hidden: true });
-  inp.addEventListener('change', () => { const f = inp.files && inp.files[0]; inp.remove(); if (f) putImage(f, id, pn); });
+  const it = at(id), multi = !!it && it.F.t === 'gal' && pn == null;
+  const inp = h('input', { type: 'file', accept: 'image/*', hidden: true, multiple: multi || null });
+  inp.addEventListener('change', () => { const fs = [...(inp.files || [])]; inp.remove(); if (!fs.length) return; if (multi) putImages(fs, id); else putImage(fs[0], id, pn); });
   document.body.append(inp);
   inp.click();
 }
+const PICTURED = ['pic', 'ad', 'strip', 'gal'];
 async function putImage(f, id, pn) {
   let src;
   try { src = await readImage(f); } catch { toast(T('לא הצלחתי לפתוח את התמונה')); return; }
   const it = at(id);
   if (!it || !live()) return;
   edit(() => {
-    const F = it.F;
-    if (F.t === 'strip') { const i = pn != null ? pn : Math.max(0, F.pn.findIndex(p => !p.src)); if (F.pn[i]) F.pn[i].src = src; }
+    const F = it.F, list = F.t === 'strip' ? F.pn : F.t === 'gal' ? F.ims : null;
+    if (list) { const i = pn != null ? pn : Math.max(0, list.findIndex(p => !p.src)); if (list[i]) list[i].src = src; }
     else F.src = src;
   });
 }
-/* a picture dropped on the window or pasted: into the chosen picture, ad or strip, or a new picture frame */
+/* pictures into a gallery: its empty squares first, then new ones, up to four */
+async function putImages(files, id) {
+  const srcs = [];
+  for (const f of files.slice(0, 4)) { try { srcs.push(await readImage(f)); } catch {} }
+  if (!srcs.length) { toast(T('לא הצלחתי לפתוח את התמונה')); return; }
+  const it = at(id);
+  if (!it || !live() || it.F.t !== 'gal') return;
+  edit(() => {
+    const F = it.F;
+    for (const src of srcs) {
+      let i = F.ims.findIndex(p => !p.src);
+      if (i < 0 && F.ims.length < 4) { F.ims.push({ src: '' }); i = F.ims.length - 1; }
+      if (i < 0) break;
+      F.ims[i].src = src;
+    }
+  });
+}
+/* a picture dropped on the window or pasted: into the chosen picture, ad, strip or gallery, or a new picture frame */
 function image(f) {
   if (!live() || !f) return;
   const it = SEL && at(SEL);
-  if (it && (it.F.t === 'pic' || it.F.t === 'ad' || it.F.t === 'strip')) { putImage(f, it.F.id); return; }
+  if (it && PICTURED.includes(it.F.t)) { putImage(f, it.F.id); return; }
   const F = addFrame('pic');
   if (F) putImage(f, F.id);
 }
@@ -1381,7 +1768,7 @@ function cxDialog(id) {
   const row = (a = '', c = '') => {
     const r = h('div', { class: 'nw-cxrow' },
       h('input', { class: 'field', type: 'text', value: a, placeholder: T('מילה'), 'aria-label': T('מילה'), maxlength: '13' }),
-      h('input', { class: 'field', type: 'text', value: c, placeholder: T('הגדרה'), 'aria-label': T('הגדרה'), maxlength: '200' }),
+      h('input', { class: 'field', type: 'text', value: c, placeholder: T('הגדרה@cx'), 'aria-label': T('הגדרה@cx'), maxlength: '200' }),
       h('button', { class: 'icon-btn', type: 'button', title: T('מחיקת השורה'), 'aria-label': T('מחיקת השורה'), onclick: () => r.remove() }, icon('close')));
     rows.append(r);
   };
@@ -1428,6 +1815,7 @@ function onEsc() {
   if (!live()) return false;
   const a = document.activeElement;
   if (a && V.pages && V.pages.contains(a) && a.closest('.np-ce')) { a.blur(); return true; }
+  if (POP) { POP = false; toolsUI(); return true; }
   if (SEL) { select(null); return true; }
   return false;
 }
@@ -1445,6 +1833,7 @@ function ribbonPanels() {
     undoGrp(),
     group(T('הוספה'), '', rbtn('nwAdd', 'article', T('כתבה'), { big: true, arg: 'art', title: T('כתבה עם כותרת וטקסט בעמודות') }),
       rbtn('nwAdd', 'image', T('תמונה'), { big: true, arg: 'pic', title: T('תמונה מהמחשב, עם שורה מתחתיה') }),
+      rbtn('nwAdd', 'photo_library', T('גלריה'), { big: true, arg: 'gal', title: T('שתיים עד ארבע תמונות במסגרת אחת') }),
       h('div', { class: 'nw-col' }, rbtn('nwAdd', 'format_quote', T('ציטוט'), { arg: 'quote', text: T('ציטוט'), cls: 'txt', title: T('משפט גדול שמישהו אמר') }),
         rbtn('nwAdd', 'sticky_note_2', T('תיבה'), { arg: 'box', text: T('תיבה'), cls: 'txt', title: T('תיבה צבועה, למשל "הידעת?"') }),
         rbtn('nwAdd', 'horizontal_rule', T('קו'), { arg: 'rule', text: T('קו'), cls: 'txt', title: T('קו שמפריד בין כתבות') }))),
@@ -1530,6 +1919,29 @@ const EDCSS = `
 .nw-cxrows{display:grid;gap:6px;max-height:46vh;overflow:auto;padding:2px}
 .nw-cxrow{display:grid;grid-template-columns:minmax(90px,1fr) minmax(160px,2.4fr) auto;gap:6px;align-items:center}
 .nw-cxd>.btn{margin-top:8px}
+.nw-lkd{box-shadow:0 0 0 calc(1.6px*var(--iz)) #868e96}
+.nw-lkd .nw-grip{background:#868e96;cursor:default}
+.nw-wc{font-variant-numeric:tabular-nums}
+.nw-pop{position:absolute;z-index:31;width:312px;max-height:calc(100% - 64px);overflow:auto;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:12px;box-shadow:var(--pop);padding:4px 12px 10px;font-size:13px}
+.nw-psec{padding:7px 0 4px;border-top:1px solid var(--line)}
+.nw-psec:first-child{border-top:0}
+.nw-psec h5{margin:2px 0 6px;font-size:12px;font-weight:700;color:var(--text-2)}
+.nw-prow{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;margin:5px 0}
+.nw-pl{min-width:70px;color:var(--text-2);font-size:12.5px}
+.nw-pseg{display:inline-flex;flex-wrap:wrap;gap:2px;background:var(--surface-3);border-radius:8px;padding:2px}
+.nw-pseg button{border:0;background:none;color:inherit;font:inherit;font-size:12.5px;padding:4px 7px;border-radius:6px;cursor:pointer;display:inline-flex;align-items:center}
+.nw-pseg button .ms{font-size:18px}
+.nw-pseg button[aria-checked="true"]{background:var(--surface);color:var(--accent);box-shadow:0 1px 2px rgba(0,0,0,.18);font-weight:600}
+.nw-pchk{display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:inherit;font:inherit;font-size:13px;padding:3px 2px;cursor:pointer}
+.nw-pchk i{width:16px;height:16px;border:2px solid var(--text-3);border-radius:4px;display:inline-flex;align-items:center;justify-content:center;flex:none;box-sizing:border-box}
+.nw-pchk[aria-checked="true"] i{background:var(--accent);border-color:var(--accent)}
+.nw-pchk[aria-checked="true"] i::after{content:"";width:4px;height:8px;border:solid #fff;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}
+.nw-pstep{display:inline-flex;align-items:center;gap:2px}
+.nw-pstep .nw-tl{min-width:58px;text-align:center}
+.nw-psw{display:inline-flex;flex-wrap:wrap;gap:6px}
+.nw-sw{width:22px;height:22px;border-radius:50%;border:1px solid rgba(0,0,0,.22);cursor:pointer;padding:0;background:#fff}
+.nw-sw[aria-checked="true"]{outline:2px solid var(--accent);outline-offset:2px}
+.nw-sw0{background:linear-gradient(135deg,#fff 44%,#e03131 44%,#e03131 56%,#fff 56%)}
 `;
 let edDone = false;
 function edCss() { if (edDone) return; edDone = true; document.head.append(h('style', { id: 'news-ed-css', text: EDCSS })); }
@@ -1540,7 +1952,7 @@ const COMMANDS = {
     if (!KINDS[a] || a === 'cont') return;
     const F = addFrame(a);
     if (!F) return;
-    if (a === 'pic') pickImage(F.id);
+    if (a === 'pic' || a === 'gal') pickImage(F.id);
     else if (a === 'cx') cxDialog(F.id);
     else setTimeout(() => { const el = frameEl(F.id), f = el && el.querySelector('.np-ce'); if (f) f.focus(); }, 30);
   },
@@ -1566,7 +1978,8 @@ function mount() {
   V.zp = h('button', { class: 'rb', type: 'button', 'data-cmd': 'nwZoom', 'data-arg': 'fit', title: T('כל רוחב הדף') }, '100%');
   V.bar = h('div', { class: 'nw-bar' }, rbtn('nwPageAdd', 'note_add', T('עמוד חדש'), { text: T('עמוד חדש') }), h('i', { class: 'grow' }),
     rbtn('nwZoom', 'remove', T('הקטנה'), { arg: 'out' }), V.zp, rbtn('nwZoom', 'add', T('הגדלה@zoom'), { arg: 'in' }));
-  V.main = h('div', { class: 'nw-main' }, V.vp, V.tools, V.bar);
+  V.pop = h('div', { class: 'nw-pop', role: 'dialog', 'aria-label': T('עיצוב המסגרת'), hidden: true });
+  V.main = h('div', { class: 'nw-main' }, V.vp, V.tools, V.pop, V.bar);
   view.append(V.main);
   document.body.append(V.print = h('div', { id: 'newsPrint', 'aria-hidden': 'true' }));
   const pg = V.pages;
@@ -1588,10 +2001,11 @@ function mount() {
     const f = [...(e.dataTransfer.files || [])].find(x => /^image\//.test(x.type));
     if (!f || !N) return;
     e.preventDefault(); e.stopPropagation();
-    const fr = e.target.closest && e.target.closest('.np-f'), it = fr && at(fr.dataset.id), pan = e.target.closest && e.target.closest('.np-pan');
-    if (it && (it.F.t === 'pic' || it.F.t === 'ad' || it.F.t === 'strip')) putImage(f, it.F.id, pan ? +pan.dataset.pn : undefined);
+    const fr = e.target.closest && e.target.closest('.np-f'), it = fr && at(fr.dataset.id), cell = e.target.closest && e.target.closest('.np-pan,.np-gi');
+    if (it && PICTURED.includes(it.F.t)) putImage(f, it.F.id, cell ? +(cell.dataset.pn != null ? cell.dataset.pn : cell.dataset.gi) : undefined);
     else image(f);
   });
+  document.addEventListener('selectionchange', () => { if (N && V.pages.contains(document.activeElement)) fmtSoon(); });
   if (window.ResizeObserver) new ResizeObserver(() => { if (N && !ZOOM) { layoutZoom(); placeTools(); } }).observe(V.vp);
   if (document.fonts) document.fonts.addEventListener('loadingdone', () => { if (N && !ACT && !(V.pages.contains(document.activeElement))) { flowAll(V.pages, N); selUI(); } });
   try { document.execCommand('defaultParagraphSeparator', false, 'p'); } catch {}
@@ -1608,7 +2022,7 @@ const htmlText = s => { const d = h('div'); d.innerHTML = s || ''; return [...d.
 function textOf(n) {
   const out = [n.name, n.tag];
   for (const P of n.pages) for (const F of P.fr) {
-    out.push(F.kick, F.head, F.sub, F.by, F.cap, F.text, F.who, F.city, F.price);
+    out.push(F.kick, F.head, F.sub, F.by, F.cap, F.credit, F.text, F.who, F.city, F.price);
     if (F.t === 'art' || F.t === 'box') out.push(htmlText(F.body));
     else if (F.t === 'ad') out.push(F.body);
     if (F.ws) out.push(...F.ws.map(w => w.c));
@@ -1622,10 +2036,11 @@ function textOf(n) {
    ========================================================= */
 function reset() {
   reflowSoon.cancel(); typingIdle.cancel();
-  N = null; LOADED = null; SEL = null; ACT = null; CHAIN = null; TYPING = null;
+  N = null; LOADED = null; SEL = null; ACT = null; CHAIN = null; TYPING = null; POP = false;
   UNDO = []; REDO = [];
   if (V.pages) V.pages.textContent = '';
   if (V.tools) V.tools.hidden = true;
+  if (V.pop) { V.pop.hidden = true; V.pop.textContent = ''; }
 }
 async function load(html, cur) {
   mount();
@@ -1822,7 +2237,7 @@ function chooser(box, close) {
 /* =========================================================
    Claude (README "עיתון", "קלוד"): a whole newspaper from its articles, reading it, and changing it in steps
    ========================================================= */
-const AI_KINDS = { mast: 'masthead', art: 'article', cont: 'continuation', pic: 'picture', quote: 'quote', box: 'box', rule: 'line', wx: 'weather', cx: 'crossword', strip: 'comic_strip', ad: 'ad' };
+const AI_KINDS = { mast: 'masthead', art: 'article', cont: 'continuation', pic: 'picture', gal: 'gallery', quote: 'quote', box: 'box', rule: 'line', wx: 'weather', cx: 'crossword', strip: 'comic_strip', ad: 'ad' };
 const FROM_AI = Object.fromEntries(Object.entries(AI_KINDS).map(([k, v]) => [v, k]));
 const ICON_AI = { sun: 'sun', sunny: 'sun', clear: 'sun', partly_cloudy: 'part', part: 'part', cloud: 'cloud', cloudy: 'cloud', rain: 'rain', rainy: 'rain', storm: 'storm', thunder: 'storm', snow: 'snow', wind: 'wind', windy: 'wind' };
 const ICON_NAME = { sun: 'sunny', part: 'partly_cloudy', cloud: 'cloudy', rain: 'rain', storm: 'storm', snow: 'snow', wind: 'windy' };
@@ -1942,13 +2357,15 @@ function aiInfo() {
       const o = { id: F.id, kind: AI_KINDS[F.t], column: F.x + 1, width_columns: F.w, top_mm: Math.round(F.y), height_mm: Math.round(F.h) };
       if (F.t === 'art') Object.assign(o, { kicker: F.kick, headline: F.head, subheadline: F.sub, byline: F.by, text: htmlText(F.body), text_columns: F.c, continues_in: F.nx, too_long: over.has(F.id) || undefined });
       else if (F.t === 'cont') Object.assign(o, { continues_article: F.of, text_columns: F.c, continues_in: F.nx });
-      else if (F.t === 'pic') Object.assign(o, { caption: F.cap, has_picture: !!F.src });
+      else if (F.t === 'pic') Object.assign(o, { caption: F.cap, credit: F.credit, has_picture: !!F.src });
+      else if (F.t === 'gal') Object.assign(o, { caption: F.cap, credit: F.credit, pictures: F.ims.length, with_picture: F.ims.filter(p => p.src).length });
       else if (F.t === 'quote') Object.assign(o, { text: F.text, by: F.who });
       else if (F.t === 'box') Object.assign(o, { title: F.head, text: htmlText(F.body) });
       else if (F.t === 'wx') Object.assign(o, { city: F.city, days: F.days.map(d => ({ day: d.d, icon: ICON_NAME[d.i], high: d.hi, low: d.lo })) });
       else if (F.t === 'cx') Object.assign(o, { title: F.head, words: F.ws.map(w => ({ answer: w.a, clue: w.c, direction: w.d === 'a' ? 'across' : 'down' })), show_answers: F.sol });
       else if (F.t === 'strip') Object.assign(o, { title: F.head, panels: F.pn.map(p => ({ text: p.text, has_picture: !!p.src })) });
       else if (F.t === 'ad') Object.assign(o, { title: F.head, text: F.body, price: F.price, has_picture: !!F.src });
+      if (F.lk) o.locked = true;
       return noEmpty(o);
     }) })) };
 }
@@ -1976,7 +2393,7 @@ function aiFill(F, x) {
       if (has('kicker')) F.kick = s('kicker', 80); if (has('headline')) F.head = s('headline', 300); if (has('subheadline')) F.sub = s('subheadline', 400);
       if (has('byline')) F.by = s('byline', 120); if (has('text')) F.body = textToHtml(x.text); if (has('headline_size')) F.hs = num(x.headline_size, 8, 120, headSize(F, N));
       break;
-    case 'pic': if (has('caption')) F.cap = s('caption', 400); break;
+    case 'pic': case 'gal': if (has('caption')) F.cap = s('caption', 400); if (has('credit')) F.credit = s('credit', 120); break;
     case 'quote': if (has('text')) F.text = s('text', 600); if (has('by')) F.who = s('by', 120); break;
     case 'box': if (has('title')) F.head = s('title', 200); if (has('text')) F.body = textToHtml(x.text); break;
     case 'wx':
@@ -2107,7 +2524,9 @@ window.INK_NEWS = {
   // what is on screen, read only (for checking it from outside)
   peek: () => N && { sel: SEL, pg: PG, undo: UNDO.length, redo: REDO.length, typing: !!TYPING, over: V.pages ? [...V.pages.querySelectorAll('.np-over')].map(e => e.dataset.over) : [], n: JSON.parse(JSON.stringify(N)) },
   ai: { blank: aiBlank, info: () => aiInfo(), edit: aiEdit, look: aiLook, settle },
-  _t: { cxBuild, cxNorm, norm, fromTemplate, cleanHtml, textToHtml, joinParts, storyOffset, posAt, pageCanvas, offscreen },
+  _t: { cxBuild, cxNorm, norm, fromTemplate, cleanHtml, textToHtml, joinParts, storyOffset, posAt, pageCanvas, offscreen,
+    // would the frame's words fit at height hh (it goes back to its own height after)
+    fitsAt: (id, hh) => { const it = at(id), el = frameEl(id); if (!it || !el) return null; const r = fitsAt(it.F, el, hh, index(N)); fitsAt(it.F, el, it.F.h, index(N)); return r; } },
 };
 
 // ==NEWS-END==
