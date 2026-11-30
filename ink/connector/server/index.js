@@ -14,7 +14,7 @@ const readline = require('readline');
 const crypto = require('crypto');
 
 const PORT = Number(process.env.FLOATING_INK_PORT) || 47821;   // another port is only for testing
-const VERSION = '1.18.0';
+const VERSION = '1.19.0';
 const PROTOCOLS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 const log = (...a) => process.stderr.write('[floating-ink] ' + a.join(' ') + '\n');   // stdout is only for MCP
 
@@ -38,6 +38,9 @@ const INSTRUCTIONS = 'Floating Ink is a word processor open in the user\'s brows
   'A comic keeps its characters: list them once (with what they look like), name who is in each panel and who says each bubble, and the user draws each character once for every place it appears. ' +
   'A comic can also be a webtoon (one long strip read by scrolling on a phone), and can move while it is read (motion on the bubbles and characters, a camera in the panels, page turns). ' +
   'edit_comic changes the pages, the panels, the words, the characters and the motion, and read_document reads a comic panel by panel with a picture of a page. ' +
+  'It also makes newspapers: create_newspaper lays out a whole newspaper on A4 pages (a masthead, articles in columns, a picture frame for the lead story, a quote, a fact box, ' +
+  'the weather, a crossword built from words and clues, a comic strip and an ad), and an article too long for its frame goes on in a frame on a later page. ' +
+  'edit_newspaper changes its frames and pages, and read_document reads a newspaper frame by frame with a picture of a page. Picture frames start empty: the user adds the pictures. ' +
   'The chat panel inside Floating Ink is shared: send_message leaves a note there, and read_messages shows ' +
   'what the user or another connected assistant wrote. The user often keeps writing to you from that panel instead of ' +
   'switching back to this window, so when they may still be talking to you there, call wait_for_message: it comes back ' +
@@ -54,6 +57,17 @@ const INSTRUCTIONS = 'Floating Ink is a word processor open in the user\'s brows
   'Tell the user once that from now on they can simply write to you in Floating Ink while that document is open.';
 
 const DOC_ID = { type: 'string', description: 'Document id from list_documents. Leave out to use the document open on screen.' };
+const NEWS_STYLE = { type: 'string', enum: ['classic', 'school', 'sport', 'science', 'kids', 'magazine'],
+  description: 'The look: classic (a serious newspaper, black and white), school (a class or school newspaper), sport, science (science and nature), kids, magazine. classic by default.' };
+const NEWS_DAYS = { type: 'array', description: 'Up to 7 days.', items: { type: 'object', properties: { day: { type: 'string', description: 'As printed, like "Sun" or "ראשון".' },
+  icon: { type: 'string', enum: ['sunny', 'partly_cloudy', 'cloudy', 'rain', 'storm', 'snow', 'windy'] }, high: { type: 'string' }, low: { type: 'string' } } } };
+const NEWS_WORDS = { type: 'array', description: 'The crossword\'s words, each 2 to 13 letters (spaces and marks are dropped); it is built so they cross. 6 to 12 words make a good one.',
+  items: { type: 'object', properties: { answer: { type: 'string' }, clue: { type: 'string' } }, required: ['answer', 'clue'] } };
+const NEWS_ARTICLES = { type: 'array', description: 'The articles, the lead one first.', items: { type: 'object', properties: {
+  headline: { type: 'string' }, text: { type: 'string', description: 'Its paragraphs, one per line; **bold** and *italic* work.' },
+  kicker: { type: 'string', description: 'A small label over the headline: its section, like "Sport".' }, subheadline: { type: 'string' }, byline: { type: 'string', description: 'Like "By Noa".' },
+  importance: { type: 'string', enum: ['lead', 'major', 'minor'], description: 'lead: the main story, first and biggest, with a picture frame. major: 3 columns wide. minor: 2.' },
+  picture_caption: { type: 'string', description: 'Gives the article a picture frame (the user adds the picture) with this caption.' } }, required: ['headline', 'text'] } };
 const THEME = { type: 'string', enum: ['ink', 'night', 'sand', 'forest', 'sunset', 'chalk', 'plain', 'notebook', 'science', 'business', 'gaming', 'history',
   'space', 'nature', 'books', 'party', 'sports', 'music', 'minimal', 'travel', 'food', 'math', 'tech', 'creator', 'art'],
   description: 'Design theme; pick one that fits the topic. ink (blue on white, the default), night (dark blue), sand (warm orange), forest (green), ' +
@@ -221,11 +235,11 @@ const FILTERS = 'hsl (hue -180..180, sat -100..100, light -100..100, col: true c
   'half (halftone dots: cell 3..60, mono), glitch (amt 0..100, seed), chroma (amt 0..100, c [x, y]), vig (vignette: amt 0..100, size 0..100, col color, c [x, y]), edges (line art: amt 0..100, soft 0..10, white), ' +
   'emboss (amt 0..300, ht 1..10, ang -180..180, col), outline (w 1..64 px, col color), shadow (dist 0..200, ang -180..180, soft 0..100, see transparency 0..100, col color)';
 const TOOLS = [
-  { name: 'list_documents', description: 'List the documents, presentations, spreadsheets, drawings and comics in Floating Ink: id, title, kind, word count, last change, and which one is open on screen.',
+  { name: 'list_documents', description: 'List the documents, presentations, spreadsheets, drawings, comics and newspapers in Floating Ink: id, title, kind, word count, last change, and which one is open on screen.',
     inputSchema: { type: 'object', properties: {} }, annotations: { readOnlyHint: true } },
-  { name: 'read_document', description: 'Read a document as Markdown, a presentation slide by slide, a spreadsheet\'s cells, a drawing (its layers and frames, and a picture of it), or a comic (its pages, each panel in reading order with its note and its words, and a picture of a page). Without an id, reads the one open on screen; for a document, also returns the text the user has selected in it.',
+  { name: 'read_document', description: 'Read a document as Markdown, a presentation slide by slide, a spreadsheet\'s cells, a drawing (its layers and frames, and a picture of it), a comic (its pages, each panel in reading order with its note and its words, and a picture of a page), or a newspaper (its pages, each frame with its id, kind, place and words, and a picture of a page). Without an id, reads the one open on screen; for a document, also returns the text the user has selected in it.',
     inputSchema: { type: 'object', properties: { id: DOC_ID, frame: { type: 'number', description: 'For a drawing that is an animation: the frame to see, 1 for the first (the one on screen by default).' },
-      page: { type: 'number', description: 'For a comic: the page to see as a picture, 1 for the first (the one on screen by default).' } } }, annotations: { readOnlyHint: true } },
+      page: { type: 'number', description: 'For a comic or a newspaper: the page to see as a picture, 1 for the first (the one on screen by default).' } } }, annotations: { readOnlyHint: true } },
   { name: 'create_drawing', description: 'Create a new drawing, like a paint program, and open it on the user\'s screen. For an animation give it frames, then draw on each one (draw with frame). ' +
       'items draws on it straight away (the same items as draw). Returns its id, its layers, and a picture of it.',
     inputSchema: { type: 'object', properties: { title: { type: 'string' },
@@ -298,6 +312,50 @@ const TOOLS = [
       kind: COMIC_KIND, text: { type: 'string', description: 'add_bubble, add_sound, set_text: the words.' },
       effect: COMIC_EFFECT, item: { type: 'string', description: 'set_text, delete_item, set_speaker, set_motion: the id of a bubble, a sound word, an effect or a character in a panel, from read_document.' },
       direction: { type: 'string', enum: ['rtl', 'ltr'] } }, required: ['action'] } }, look_page: { type: 'number', description: 'The page whose picture comes back (default: the one on screen).' } },
+      required: ['actions'] } },
+  { name: 'create_newspaper', description: 'Create a new newspaper and open it on the user\'s screen: a masthead with its name, issue and date, articles laid out in columns on A4 (or A3) pages, ' +
+      'and the sections you give: a quote, a fact box, the weather, a crossword (built from its words and clues), a comic strip and an advertisement. The layout is automatic: ' +
+      'the lead article goes first and biggest, with a picture frame, the others under it, and an article too long for its frame goes on in a frame on a later page ("continued on page"). ' +
+      'Picture frames start empty: the user adds the pictures. Write in the newspaper\'s language (a Hebrew newspaper reads right to left). Returns the newspaper as read_document reads it, and a picture of its first page.',
+    inputSchema: { type: 'object', properties: {
+      title: { type: 'string', description: 'The document\'s name in the list (the newspaper\'s name by default).' },
+      name: { type: 'string', description: 'The newspaper\'s name, big across the top.' }, tagline: { type: 'string', description: 'A short line under the name.' },
+      issue: { type: 'string', description: 'Like "Issue 3".' }, date: { type: 'string', description: 'As it should be printed; today by default.' },
+      style: NEWS_STYLE, size: { type: 'string', enum: ['a4', 'a3'], description: 'a4 (the default) or a3.' },
+      direction: { type: 'string', enum: ['rtl', 'ltr'], description: 'rtl for Hebrew or Arabic, ltr for the rest. By default, the app\'s language.' },
+      articles: NEWS_ARTICLES,
+      quote: { type: 'object', properties: { text: { type: 'string' }, by: { type: 'string' } }, required: ['text'] },
+      fact_box: { type: 'object', description: 'A tinted box, like "Did you know?".', properties: { title: { type: 'string' }, text: { type: 'string' } } },
+      weather: { type: 'object', properties: { city: { type: 'string' }, days: NEWS_DAYS } },
+      crossword: { type: 'object', properties: { title: { type: 'string' }, words: NEWS_WORDS } },
+      comic_strip: { type: 'object', description: 'A row of 2 to 6 panels: the user draws them, and the words go in a bubble in each.', properties: { title: { type: 'string' }, panels: { type: 'array', items: { type: 'object', properties: { text: { type: 'string' } } } } } },
+      ad: { type: 'object', properties: { title: { type: 'string' }, text: { type: 'string' }, price: { type: 'string' } } } },
+      required: ['name', 'articles'] } },
+  { name: 'edit_newspaper', description: 'Change a newspaper: its masthead, style, size or direction; add articles and other frames (placed automatically, or where you say); change what a frame says; ' +
+      'move, size or delete frames; continue a long article in a frame on a later page; add or delete pages; and set a crossword\'s words. read_document shows every page\'s frames with their ids, ' +
+      'kinds and places (a page is a grid of columns, 6 by default, and millimetres from its top margin), and marks an article too long for its frames (too_long). ' +
+      'The actions run in order, all or none, as one step the user can undo with Ctrl+Z; afterwards any article still too long goes on in a frame on a later page.',
+    inputSchema: { type: 'object', properties: { id: DOC_ID, actions: { type: 'array', items: { type: 'object', properties: {
+      action: { type: 'string', enum: ['set_masthead', 'set_style', 'add_article', 'add_frame', 'edit_frame', 'move_frame', 'delete_frame', 'continue_article', 'add_page', 'delete_page', 'set_crossword'],
+        description: 'set_masthead (name, tagline, issue, date), set_style (style, size, direction), add_article (headline, text, kicker, subheadline, byline, and a place), ' +
+          'add_frame (kind and what it says, and a place), edit_frame (id and what changes), move_frame (id and the new place), delete_frame (id; an article takes its continuations with it), ' +
+          'continue_article (id of an article, and a place for the new frame), add_page (after), delete_page (page), set_crossword (id, words, title).' },
+      id: { type: 'string', description: 'The frame, from read_document.' },
+      kind: { type: 'string', enum: ['picture', 'quote', 'box', 'line', 'weather', 'crossword', 'comic_strip', 'ad', 'article', 'masthead'], description: 'add_frame: what kind of frame.' },
+      page: { type: 'number', description: 'The page, 1 for the first: where a frame goes (add_*, move_frame, continue_article), or the page to delete.' },
+      column: { type: 'number', description: 'The column a frame starts at, 1 for the first (from the right in a Hebrew newspaper).' },
+      width_columns: { type: 'number' }, top_mm: { type: 'number', description: 'Millimetres from the top margin.' }, height_mm: { type: 'number' },
+      after: { type: 'number', description: 'add_page: the page it comes after (0 puts it first; at the end by default).' },
+      name: { type: 'string' }, tagline: { type: 'string' }, issue: { type: 'string' }, date: { type: 'string' },
+      style: NEWS_STYLE, size: { type: 'string', enum: ['a4', 'a3'] }, direction: { type: 'string', enum: ['rtl', 'ltr'] },
+      headline: { type: 'string' }, kicker: { type: 'string', description: 'A small label over the headline: its section, like "Sport".' }, subheadline: { type: 'string' }, byline: { type: 'string' },
+      text: { type: 'string', description: 'The words of an article, box, quote or ad. In an article and a box each line is a paragraph, and **bold** and *italic* work.' },
+      text_columns: { type: 'number', description: 'An article\'s columns of text, 1 to 4.' }, headline_size: { type: 'number', description: 'An article\'s headline size in points.' },
+      caption: { type: 'string', description: 'A picture\'s caption.' }, by: { type: 'string', description: 'A quote: who said it.' },
+      title: { type: 'string', description: 'The title of a box, crossword, comic strip or ad.' }, price: { type: 'string' }, city: { type: 'string' }, days: NEWS_DAYS,
+      words: NEWS_WORDS, show_answers: { type: 'boolean', description: 'A crossword: print the answers in its squares.' },
+      panels: { type: 'array', description: 'A comic strip\'s panels: the words in each one\'s bubble.', items: { type: 'object', properties: { text: { type: 'string' } } } } },
+      required: ['action'] } }, look_page: { type: 'number', description: 'The page whose picture comes back (default: the one on screen).' } },
       required: ['actions'] } },
   { name: 'create_presentation', description: 'Create a new presentation and open it on the user\'s screen, where they watch the slides come in one by one. ' +
       'Start with a "title" slide; keep each slide to a title and a few short points. The user adds the pictures themselves. Returns its id.',

@@ -1,0 +1,2114 @@
+/* Floating Ink: newspapers. This file loads only when a newspaper is opened or made (loadNewsKit in index.html).
+   A newspaper is a document in the same list, store, versions, trash and backup, whose meta.kind is 'news' and whose
+   body is JSON (README "עיתון"):
+   { v: 1, dir: 'rtl' | 'ltr', size: 'a4' | 'a3', look (fonts, colors and rules: LOOKS), cols (the grid: columns across a page),
+     name, tag (a line under the name), issue, date (all as written),
+     pages: [{ id, fr: [frames, back to front] }] }
+   A frame: { id, t, x, w (grid columns, counted from where a line starts: the right in Hebrew), y, h (millimetres from the
+   top margin), ...what each kind has }
+     mast   the newspaper's name across the top (its words are the newspaper's own: name, tag, issue, date)
+     art    an article: kick (a small label over the title), head, sub (a line under it), by (who wrote it), body (HTML <p>s),
+            c (columns of text in the frame), hs (the title's size in pt, when set), nx (the frame the article goes on in)
+     cont   where an article goes on: of (the article), c, nx (the next one). Its words are the article's: the text runs
+            from frame to frame, and each says on which page it goes on ("המשך בעמוד")
+     pic    src, cap (the words under it), fit ('cover' | 'contain')
+     quote  text, who        box  head, body        rule  (a line)
+     wx     the weather: city, days [{ d, i (sun part cloud rain storm snow wind), hi, lo }]
+     cx     a crossword: head, cw, ch (squares across and down), ws [{ a (answer), c (clue), r, k (row and square from where a
+            line starts), d ('a' across | 'd' down) }], sol (show the answers)
+     strip  a comic strip: head, pn [{ src, text }]
+     ad     an advertisement: head, body, price, src, v (1..3, its border)
+   Pages are laid out in HTML (columns, text and right to left come from the browser) and drawn to pictures for PDF, printing,
+   pictures and the list through an SVG with the fonts inside (pageCanvas).
+   It works with the app's own helpers from index.html (h, T, N_, toast, modal, markDirty, S, PREFS...) */
+(() => {
+'use strict';
+
+/* =========================================================
+   sizes, looks, kinds
+   ========================================================= */
+const SIZES = {
+  a4: { n: 'A4', w: 210, h: 297, mt: 12, mb: 12, ms: 11, gut: 4 },
+  a3: { n: 'A3', w: 297, h: 420, mt: 15, mb: 15, ms: 14, gut: 5 },
+};
+/* a look: the fonts of the name, titles, text and small labels, its color (ac), a light tint for boxes, and its rules.
+   All the fonts are loaded by the app already (#docFonts) */
+const LOOKS = {
+  classic: { n: N_('קלאסי'), mast: 'Frank Ruhl Libre', mw: 900, head: 'Frank Ruhl Libre', hw: 700, body: 'David Libre', kick: 'Heebo', ac: '#1d1d1f', tint: '#f2f0ea', rule: 'double' },
+  school: { n: N_('בית ספר'), mast: 'Secular One', mw: 400, head: 'Rubik', hw: 700, body: 'Assistant', kick: 'Rubik', ac: '#1f5fd1', tint: '#e9f0ff', rule: 'band' },
+  sport: { n: N_('ספורט'), mast: 'Karantina', mw: 700, head: 'Karantina', hw: 700, body: 'Heebo', kick: 'Heebo', ac: '#d62828', tint: '#fdeceb', rule: 'thick', hk: 1.35 },
+  science: { n: N_('מדע וטבע'), mast: 'Rubik', mw: 700, head: 'Rubik', hw: 700, body: 'Assistant', kick: 'Rubik', ac: '#0f7a64', tint: '#e7f5f0', rule: 'thin' },
+  kids: { n: N_('ילדים'), mast: 'Fredoka', mw: 700, head: 'Varela Round', hw: 400, body: 'Varela Round', kick: 'Fredoka', ac: '#e8590c', tint: '#fff3e2', rule: 'dots', round: true },
+  magazine: { n: N_('מגזין'), mast: 'Bellefair', mw: 400, head: 'Frank Ruhl Libre', hw: 700, body: 'Assistant', kick: 'Assistant', ac: '#6f2dbd', tint: '#f3ecfb', rule: 'thin' },
+};
+const LOOK_KEYS = Object.keys(LOOKS);
+const KINDS = {
+  mast: { n: N_('שם העיתון'), ic: 'title' },
+  art: { n: N_('כתבה'), ic: 'article', w: 3, h: 90 },
+  cont: { n: N_('המשך כתבה'), ic: 'link' },
+  pic: { n: N_('תמונה'), ic: 'image', w: 2, h: 56 },
+  quote: { n: N_('ציטוט'), ic: 'format_quote', w: 2, h: 40 },
+  box: { n: N_('תיבה'), ic: 'sticky_note_2', w: 2, h: 56 },
+  rule: { n: N_('קו'), ic: 'horizontal_rule', w: 6, h: 4 },
+  wx: { n: N_('מזג אוויר'), ic: 'thermostat', w: 2, h: 46 },
+  cx: { n: N_('תשבץ'), ic: 'grid_on', w: 4, h: 84 },
+  strip: { n: N_('רצועת קומיקס'), ic: 'view_column', w: 6, h: 62 },
+  ad: { n: N_('פרסומת'), ic: 'sell', w: 2, h: 52 },
+};
+const ICONS = ['sun', 'part', 'cloud', 'rain', 'storm', 'snow', 'wind'];
+const ICON_N = { sun: N_('שמש'), part: N_('מעונן חלקית'), cloud: N_('מעונן'), rain: N_('גשם'), storm: N_('סערה'), snow: N_('שלג'), wind: N_('רוח') };
+const MAX_PAGES = 40, MAX_FRAMES = 60, MAX_TEXT = 60000, MIN_H = 8, SNAP = 2;
+const PT = 25.4 / 72;   // millimetres in a point
+
+const num = (v, lo, hi, d) => { v = +v; return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
+const str = (v, max = 400) => (typeof v === 'string' ? v : v == null ? '' : String(v)).slice(0, max);
+const snapH = v => Math.round(v / SNAP) * SNAP;
+
+/* the grid of a page: where column x starts and how wide w columns are, in millimetres from the page's start edge */
+function grid(N) {
+  const z = SIZES[N.size] || SIZES.a4;
+  const inner = z.w - 2 * z.ms, colW = (inner - (N.cols - 1) * z.gut) / N.cols;
+  return { z, colW, inner, H: z.h - z.mt - z.mb, at: x => z.ms + x * (colW + z.gut), span: w => w * colW + (w - 1) * z.gut };
+}
+
+/* =========================================================
+   weather pictures: plain lines, so they print in black and white too
+   ========================================================= */
+const CLOUD = 'M7 18h10.5a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7.4 9.6 4.2 4.2 0 0 0 7 18z';
+const WX_SVG = {
+  sun: '<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M5.3 18.7 7 17M17 7l1.7-1.7"/>',
+  part: '<circle cx="9" cy="8.5" r="3.4"/><path d="M9 2.2v1.6M3 8.5h1.6M4.7 4.2l1.1 1.1M13.3 4.2l-1.1 1.1"/><path d="M9.5 20h8.3a3.4 3.4 0 0 0 .5-6.75 4.6 4.6 0 0 0-8.8-1.2A3.6 3.6 0 0 0 9.5 20z"/>',
+  cloud: '<path d="' + CLOUD + '"/>',
+  rain: '<path d="M7 15h10.5a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7.4 6.6 4.2 4.2 0 0 0 7 15z"/><path d="M8.5 18l-1 2.5M12.5 18l-1 2.5M16.5 18l-1 2.5"/>',
+  storm: '<path d="M7 14.5h10.5a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7.4 6.1 4.2 4.2 0 0 0 7 14.5z"/><path d="M12.5 14.5 10 18.5h3.5L11 22.5"/>',
+  snow: '<path d="M7 14.5h10.5a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7.4 6.1 4.2 4.2 0 0 0 7 14.5z"/><path d="M8.5 18v3M7 19.5h3M15.5 18v3M14 19.5h3M12 19.5v3M10.5 21h3"/>',
+  wind: '<path d="M3 9h11.5a2.5 2.5 0 1 0-2.5-2.5M3 13h15.5a2.5 2.5 0 1 1-2.5 2.5M3 17h8"/>',
+};
+const wxSvg = i => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (WX_SVG[i] || WX_SVG.sun) + '</svg>';
+
+/* =========================================================
+   crosswords: words and clues in, a grid out (README "עיתון", "תשבץ")
+   ========================================================= */
+// Hebrew crosswords write the end letters (ך ם ן ף ץ) like the others, so a word can cross another at its last letter
+const FINALS = { 'ך': 'כ', 'ם': 'מ', 'ן': 'נ', 'ף': 'פ', 'ץ': 'צ' };
+const cxNorm = s => [...String(s || '').toLocaleUpperCase()].map(ch => FINALS[ch] || ch).filter(ch => /\p{L}/u.test(ch)).join('');
+/* builds a crossword from [{ a, c }]: each word crosses one already placed, no two words touch side by side, and it stays
+   within max squares each way. Tries several orders and keeps the one that holds the most words in the smallest box */
+function cxBuild(list, max = 13) {
+  const seen = new Set(), words = [];
+  for (const o of list || []) {
+    const a = cxNorm(o && o.a);
+    if (a.length < 2 || a.length > max || seen.has(a)) continue;
+    seen.add(a); words.push({ a, c: str(o.c, 200).trim() });
+  }
+  if (!words.length) return { cw: 0, ch: 0, ws: [], left: [] };
+  let best = null, seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let tr = 0; tr < 60; tr++) {
+    const order = [...words].sort((p, q) => q.a.length - p.a.length);
+    if (tr) for (let i = order.length - 1; i > 1; i--) { const j = 1 + Math.floor(rnd() * i); [order[i], order[j]] = [order[j], order[i]]; }
+    const r = cxTry(order, max);
+    const score = r.ws.length * 10000 - r.cw * r.ch;
+    if (!best || score > best.score) best = { ...r, score };
+    if (best.ws.length === words.length && tr >= 12) break;
+  }
+  const inGrid = new Set(best.ws.map(w => w.a));
+  return { cw: best.cw, ch: best.ch, ws: best.ws, left: words.filter(w => !inGrid.has(w.a)) };
+}
+function cxTry(order, max) {
+  const g = new Map(), placed = [];
+  const key = (r, k) => r * 1000 + k;
+  const at = (r, k) => g.get(key(r, k));
+  let r0 = 0, r1 = 0, k0 = 0, k1 = 0;
+  const fits = (w, r, k, d) => {
+    const dr = d === 'd' ? 1 : 0, dk = d === 'a' ? 1 : 0, n = w.length;
+    if (at(r - dr, k - dk) || at(r + dr * n, k + dk * n)) return -1;
+    let cross = 0;
+    for (let i = 0; i < n; i++) {
+      const rr = r + dr * i, kk = k + dk * i, c = at(rr, kk);
+      if (c) { if (c !== w[i]) return -1; cross++; continue; }
+      if (at(rr + dk, kk + dr) || at(rr - dk, kk - dr)) return -1;   // a letter beside it would make a word that isn't there
+    }
+    const nr0 = Math.min(r0, r), nr1 = Math.max(r1, r + dr * (n - 1)), nk0 = Math.min(k0, k), nk1 = Math.max(k1, k + dk * (n - 1));
+    if (nr1 - nr0 + 1 > max || nk1 - nk0 + 1 > max) return -1;
+    return cross === n ? -1 : cross;
+  };
+  const put = (o, r, k, d) => {
+    const dr = d === 'd' ? 1 : 0, dk = d === 'a' ? 1 : 0;
+    for (let i = 0; i < o.a.length; i++) g.set(key(r + dr * i, k + dk * i), o.a[i]);
+    placed.push({ a: o.a, c: o.c, r, k, d });
+    r0 = Math.min(r0, r); r1 = Math.max(r1, r + dr * (o.a.length - 1)); k0 = Math.min(k0, k); k1 = Math.max(k1, k + dk * (o.a.length - 1));
+  };
+  const rest = [];
+  put(order[0], 0, 0, 'a');
+  for (const o of order.slice(1)) {
+    let pick = null;
+    for (const p of placed) for (let i = 0; i < p.a.length; i++) for (let j = 0; j < o.a.length; j++) {
+      if (p.a[i] !== o.a[j]) continue;
+      const d = p.d === 'a' ? 'd' : 'a';
+      const pr = p.r + (p.d === 'd' ? i : 0), pk = p.k + (p.d === 'a' ? i : 0);
+      const r = d === 'd' ? pr - j : pr, k = d === 'a' ? pk - j : pk;
+      const c = fits(o.a, r, k, d);
+      if (c < 1) continue;
+      const area = (Math.max(r1, r + (d === 'd' ? o.a.length - 1 : 0)) - Math.min(r0, r) + 1) * (Math.max(k1, k + (d === 'a' ? o.a.length - 1 : 0)) - Math.min(k0, k) + 1);
+      const sc = c * 1000 - area;
+      if (!pick || sc > pick.sc) pick = { r, k, d, sc };
+    }
+    if (pick) put(o, pick.r, pick.k, pick.d); else rest.push(o);
+  }
+  // a second chance for the ones left out, now that more letters stand in the grid
+  for (const o of rest) {
+    let pick = null;
+    for (const p of placed) for (let i = 0; i < p.a.length; i++) for (let j = 0; j < o.a.length; j++) {
+      if (p.a[i] !== o.a[j]) continue;
+      const d = p.d === 'a' ? 'd' : 'a';
+      const pr = p.r + (p.d === 'd' ? i : 0), pk = p.k + (p.d === 'a' ? i : 0);
+      const r = d === 'd' ? pr - j : pr, k = d === 'a' ? pk - j : pk;
+      const c = fits(o.a, r, k, d);
+      if (c >= 1 && (!pick || c > pick.c)) pick = { r, k, d, c };
+    }
+    if (pick) put(o, pick.r, pick.k, pick.d);
+  }
+  return { cw: k1 - k0 + 1, ch: r1 - r0 + 1, ws: placed.map(w => ({ ...w, r: w.r - r0, k: w.k - k0 })) };
+}
+/* the numbers: every square where a word starts, in reading order (top to bottom, from where a line starts) */
+function cxNumbers(F) {
+  const starts = new Map();
+  for (const w of F.ws) starts.set(w.r * 1000 + w.k, 0);
+  const order = [...starts.keys()].sort((p, q) => p - q);
+  order.forEach((key, i) => starts.set(key, i + 1));
+  return starts;
+}
+function cxLetters(F) {
+  const g = new Map();
+  for (const w of F.ws) for (let i = 0; i < w.a.length; i++) g.set((w.r + (w.d === 'd' ? i : 0)) * 1000 + w.k + (w.d === 'a' ? i : 0), w.a[i]);
+  return g;
+}
+
+/* =========================================================
+   reading a newspaper safely: from the store, a backup, a .fink file or Claude
+   ========================================================= */
+const okId = (v, ids) => { let id = typeof v === 'string' && /^[\w-]{1,40}$/.test(v) && !ids.has(v) ? v : uid(); ids.add(id); return id; };
+const okSrc = v => (typeof v === 'string' && /^data:image\/(png|jpe?g|webp|gif);base64,/.test(v) && v.length < 9e6 ? v : '');
+const textCols = (c, w) => Math.round(num(c, 1, 4, Math.max(1, Math.min(3, Math.ceil(w / 2)))));
+const INLINE = new Set(['B', 'STRONG', 'I', 'EM', 'U', 'S', 'SUB', 'SUP', 'BR']);
+/* an article's text as plain paragraphs: bold, italic, underline and line breaks stay, everything else becomes its words */
+function cleanHtml(html, max = MAX_TEXT) {
+  const src = h('div');
+  src.innerHTML = typeof html === 'string' ? html.slice(0, max * 3) : '';
+  const out = h('div');
+  let p = null;
+  const para = () => { if (!p) { p = h('p'); out.append(p); } return p; };
+  const end = () => { p = null; };
+  const walk = (node, into) => {
+    for (const n of [...node.childNodes]) {
+      if (n.nodeType === 3) { if (n.data) (into || para()).append(n.data); continue; }
+      if (n.nodeType !== 1) continue;
+      const tag = n.tagName;
+      if (INLINE.has(tag)) {
+        if (tag === 'BR') { (into || para()).append(h('br')); continue; }
+        const e = document.createElement(tag === 'STRONG' ? 'b' : tag === 'EM' ? 'i' : tag.toLowerCase());
+        walk(n, e);
+        (into || para()).append(e);
+        continue;
+      }
+      if (into) { walk(n, into); continue; }
+      if (/^(P|DIV|LI|H[1-6]|BLOCKQUOTE|PRE|TR|SECTION|ARTICLE)$/.test(tag)) { end(); walk(n, null); end(); }
+      else walk(n, null);
+    }
+  };
+  walk(src, null);
+  for (const q of [...out.children]) if (!q.textContent.trim() && !q.querySelector('br')) q.remove();
+  let s = out.innerHTML;
+  if (s.length > max * 2) s = s.slice(0, max * 2).replace(/<[^>]*$/, '');
+  return s;
+}
+/* plain words (from Claude or a pasted list) as paragraphs: an empty line or a new line starts the next */
+function textToHtml(t) {
+  return str(t, MAX_TEXT).split(/\n+/).map(s => s.trim()).filter(Boolean).map(s => '<p>' + esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\*(.+?)\*/g, '<i>$1</i>') + '</p>').join('');
+}
+function defDays(start = new Date()) {
+  const f = new Intl.DateTimeFormat(I18N_LANG(), { weekday: 'short' });
+  const icons = ['sun', 'part', 'sun', 'cloud', 'rain'], hi = [24, 22, 25, 20, 18], lo = [14, 13, 15, 12, 11];
+  return icons.map((i, n) => ({ d: f.format(new Date(start.getTime() + n * 864e5)), i, hi: String(hi[n]), lo: String(lo[n]) }));
+}
+function I18N_LANG() { return (document.documentElement.lang || 'he'); }
+function normFrame(f, N, ids) {
+  if (!f || typeof f !== 'object' || !KINDS[f.t]) return null;
+  const g = grid(N), K = KINDS[f.t];
+  const F = { id: okId(f.id, ids), t: f.t };
+  F.w = Math.round(num(f.w, 1, N.cols, K.w || N.cols));
+  F.x = Math.round(num(f.x, 0, N.cols - F.w, 0));
+  F.h = num(f.h, f.t === 'rule' ? 2 : MIN_H, g.H, K.h || 40);
+  F.y = num(f.y, 0, g.H - F.h, 0);
+  switch (f.t) {
+    case 'art':
+      F.kick = str(f.kick, 80); F.head = str(f.head, 300); F.sub = str(f.sub, 400); F.by = str(f.by, 120);
+      F.body = cleanHtml(f.body); F.c = textCols(f.c, F.w);
+      if (f.hs != null && +f.hs > 0) F.hs = num(f.hs, 8, 120, 24);
+      if (f.nx) F.nx = str(f.nx, 40);
+      break;
+    case 'cont': F.of = str(f.of, 40); F.c = textCols(f.c, F.w); if (f.nx) F.nx = str(f.nx, 40); break;
+    case 'pic': F.src = okSrc(f.src); F.cap = str(f.cap, 400); F.fit = f.fit === 'contain' ? 'contain' : 'cover'; break;
+    case 'quote': F.text = str(f.text, 600); F.who = str(f.who, 120); break;
+    case 'box': F.head = str(f.head, 200); F.body = cleanHtml(f.body, 4000); break;
+    case 'wx':
+      F.city = str(f.city, 60);
+      F.days = (Array.isArray(f.days) ? f.days : []).slice(0, 7).map(d => ({ d: str(d && d.d, 20), i: ICONS.includes(d && d.i) ? d.i : 'sun', hi: str(d && d.hi, 6), lo: str(d && d.lo, 6) }));
+      if (!F.days.length) F.days = defDays();
+      break;
+    case 'cx': {
+      F.head = str(f.head, 80); F.sol = !!f.sol;
+      const ws = (Array.isArray(f.ws) ? f.ws : []).slice(0, 40).map(w => ({ a: cxNorm(w && w.a), c: str(w && w.c, 200), r: Math.round(num(w && w.r, 0, 30, 0)), k: Math.round(num(w && w.k, 0, 30, 0)), d: w && w.d === 'd' ? 'd' : 'a' })).filter(w => w.a.length >= 2);
+      // the words must agree where they cross; when they don't, the grid is built again from the words and clues
+      const g2 = new Map();
+      let ok = true;
+      for (const w of ws) for (let i = 0; i < w.a.length && ok; i++) {
+        const key = (w.r + (w.d === 'd' ? i : 0)) * 1000 + w.k + (w.d === 'a' ? i : 0);
+        if (g2.has(key) && g2.get(key) !== w.a[i]) ok = false;
+        g2.set(key, w.a[i]);
+      }
+      const b = ok && ws.length ? { ws } : cxBuild(ws.map(w => ({ a: w.a, c: w.c })));
+      F.ws = b.ws;
+      F.cw = F.ws.reduce((m, w) => Math.max(m, w.k + (w.d === 'a' ? w.a.length : 1)), 0);
+      F.ch = F.ws.reduce((m, w) => Math.max(m, w.r + (w.d === 'd' ? w.a.length : 1)), 0);
+      break;
+    }
+    case 'strip':
+      F.head = str(f.head, 120);
+      F.pn = (Array.isArray(f.pn) ? f.pn : []).slice(0, 6).map(p => ({ src: okSrc(p && p.src), text: str(p && p.text, 300) }));
+      while (F.pn.length < 2) F.pn.push({ src: '', text: '' });
+      break;
+    case 'ad': F.head = str(f.head, 120); F.body = str(f.body, 600); F.price = str(f.price, 40); F.src = okSrc(f.src); F.v = Math.round(num(f.v, 1, 3, 1)); break;
+  }
+  return F;
+}
+function norm(raw) {
+  let o = raw;
+  if (typeof o === 'string') { try { o = JSON.parse(o); } catch { o = null; } }
+  if (!o || typeof o !== 'object') o = {};
+  const N = {
+    v: 1,
+    dir: o.dir === 'ltr' || o.dir === 'rtl' ? o.dir : (UI_DIR === 'ltr' ? 'ltr' : 'rtl'),
+    size: SIZES[o.size] ? o.size : 'a4',
+    look: LOOKS[o.look] ? o.look : 'classic',
+    cols: Math.round(num(o.cols, 3, 8, 6)),
+    name: str(o.name, 120), tag: str(o.tag, 200), issue: str(o.issue, 60), date: str(o.date, 60),
+    pages: [],
+  };
+  const ids = new Set();
+  for (const pg of (Array.isArray(o.pages) ? o.pages : []).slice(0, MAX_PAGES)) {
+    const P = { id: okId(pg && pg.id, ids), fr: [] };
+    for (const f of (Array.isArray(pg && pg.fr) ? pg.fr : []).slice(0, MAX_FRAMES)) { const F = normFrame(f, N, ids); if (F) P.fr.push(F); }
+    N.pages.push(P);
+  }
+  if (!N.pages.length) N.pages.push({ id: uid(), fr: [] });
+  fixChains(N);
+  return N;
+}
+/* every frame stays inside its page's grid (after any change that moves or sizes frames) */
+function clampGeom(n) {
+  const g = grid(n);
+  for (const P of n.pages) for (const F of P.fr) {
+    F.w = Math.round(clamp(F.w, 1, n.cols)); F.x = Math.round(clamp(F.x, 0, n.cols - F.w));
+    F.h = clamp(F.h, F.t === 'rule' ? 2 : MIN_H, g.H); F.y = clamp(F.y, 0, g.H - F.h);
+  }
+  return n;
+}
+/* every frame by its id, with its page */
+function index(N) {
+  const m = new Map();
+  N.pages.forEach((P, pi) => P.fr.forEach(F => m.set(F.id, { F, P, pi })));
+  return m;
+}
+/* an article goes on from frame to frame: art -> cont -> cont. Links that point nowhere, back, or at someone else's
+   frame are cut, and a cont that belongs to no article is taken away (it holds no words of its own) */
+function fixChains(N) {
+  const m = index(N), used = new Set();
+  for (const { F } of m.values()) {
+    if (F.t !== 'art') continue;
+    let cur = F;
+    used.add(F.id);
+    while (cur.nx) {
+      const nx = m.get(cur.nx);
+      if (!nx || nx.F.t !== 'cont' || used.has(nx.F.id)) { delete cur.nx; break; }
+      nx.F.of = F.id; used.add(nx.F.id); cur = nx.F;
+    }
+  }
+  for (const P of N.pages) P.fr = P.fr.filter(F => F.t !== 'cont' || used.has(F.id));
+}
+/* the frames an article fills, in order */
+function chainOf(N, art, m = index(N)) {
+  const out = [art];
+  let cur = art;
+  while (cur.nx && m.has(cur.nx) && out.length < 30) { cur = m.get(cur.nx).F; out.push(cur); }
+  return out;
+}
+
+/* =========================================================
+   new newspapers: the ready ones (TEMPLATES) start with two full pages
+   ========================================================= */
+const TEMPLATES = [
+  { k: 'school', look: 'school', n: N_('עיתון בית ספר'), name: N_('העיתון של הכיתה'), tag: N_('כל מה שקורה אצלנו'), kicks: [N_('חדשות הכיתה'), N_('טיול שנתי'), N_('ספורט'), N_('ראיון')] },
+  { k: 'news', look: 'classic', n: N_('חדשות'), name: N_('החדשות שלנו'), tag: N_('העיתון שיוצא כל שבוע'), kicks: [N_('חדשות'), N_('בעולם'), N_('כלכלה'), N_('תרבות')] },
+  { k: 'sport', look: 'sport', n: N_('ספורט'), name: N_('שער ספורט'), tag: N_('כל התוצאות, כל המשחקים'), kicks: [N_('כדורגל'), N_('כדורסל'), N_('ג׳ודו'), N_('אתלטיקה')] },
+  { k: 'science', look: 'science', n: N_('מדע וטבע'), name: N_('גלילאו הצעיר'), tag: N_('עיתון המדע והטבע'), kicks: [N_('חלל'), N_('בעלי חיים'), N_('המצאות'), N_('כדור הארץ')] },
+  { k: 'kids', look: 'kids', n: N_('עיתון ילדים'), name: N_('עיתון הילדים'), tag: N_('חדשות, חידות וצחוקים'), kicks: [N_('חדשות'), N_('חידון'), N_('טבע'), N_('יצירה')] },
+  { k: 'magazine', look: 'magazine', n: N_('מגזין'), name: N_('המגזין'), tag: N_('סיפורים, אנשים ורעיונות'), kicks: [N_('כתבת שער'), N_('אנשים'), N_('עיצוב'), N_('מוזיקה')] },
+  { k: 'blank', look: 'classic', n: N_('ריק'), name: N_('שם העיתון'), tag: '' },
+];
+const P1 = N_('זו כתבה לדוגמה. לוחצים על הטקסט וכותבים במקומו את הכתבה שלכם.');
+const P2 = N_('אפשר לגרור את המסגרת למקום אחר בעמוד, לשנות את הגודל שלה מהידיות, ולבחור כמה עמודות טקסט יהיו בה.');
+const P3 = N_('כשכתבה ארוכה מהמסגרת שלה, היא ממשיכה למסגרת אחרת או לעמוד הבא, והעיתון כותב לבד באיזה עמוד היא ממשיכה.');
+const sample = n => Array.from({ length: n }, (_, i) => '<p>' + esc(T([P1, P2, P3][i % 3])) + '</p>').join('');
+const CX_WORDS = [[N_('עיתון'), N_('יוצא לאור כל יום או כל שבוע')], [N_('כתבה'), N_('מה שהכתב כותב')], [N_('כותרת'), N_('השורה הגדולה מעל הכתבה')],
+  [N_('תמונה'), N_('שווה אלף מילים')], [N_('עמוד'), N_('בעיתון יש כמה כאלה')], [N_('ראיון'), N_('שאלות ותשובות עם מישהו')], [N_('מערכת'), N_('האנשים שעושים את העיתון')]];
+function newsDate() {
+  try { return new Intl.DateTimeFormat(I18N_LANG(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date()); } catch { return new Date().toLocaleDateString(); }
+}
+/* the body of a new newspaper from a ready one */
+function fromTemplate(k = 'school', o = {}) {
+  const tp = TEMPLATES.find(t => t.k === k) || TEMPLATES[0];
+  const N = norm({ look: tp.look, size: o.size || 'a4', cols: 6, dir: o.dir, name: T(tp.name), tag: tp.tag ? T(tp.tag) : '', issue: T('גיליון {0}', 1), date: newsDate(), pages: [{}] });
+  const p1 = N.pages[0].fr, F = (t, x, w, y, hh, rest = {}) => normFrame({ t, x, w, y, h: hh, ...rest }, N, new Set());
+  p1.push(F('mast', 0, 6, 0, 34));
+  if (tp.k === 'blank') return scaleTo(N);
+  const kick = i => T(tp.kicks[i % tp.kicks.length]);
+  p1.push(F('pic', 0, 4, 36, 66, { cap: T('כאן כותבים מה רואים בתמונה') }));
+  p1.push(F('art', 0, 4, 104, 94, { kick: kick(0), head: T('כאן כותבים את הכותרת הראשית'), sub: T('שורה קצרה שמספרת במה מדובר'), by: T('מאת: שם הכותב'), body: sample(6), hs: 26 }));
+  p1.push(F('wx', 4, 2, 36, 46, { city: T('העיר שלנו'), days: defDays() }));
+  p1.push(F('quote', 4, 2, 84, 42, { text: T('עיתון טוב מתחיל בשאלה טובה'), who: T('העורך הראשי') }));
+  p1.push(F('box', 4, 2, 128, 70, { head: T('הידעת?'), body: '<p>' + esc(T('כאן כותבים עובדה מעניינת וקצרה, שתגרום לקוראים להגיד וואו.')) + '</p>' }));
+  p1.push(F('art', 0, 3, 200, 75, { kick: kick(1), head: T('עוד כתבה מעניינת'), by: T('מאת: שם הכותב'), body: sample(3) }));
+  p1.push(F('art', 3, 3, 200, 75, { kick: kick(2), head: T('כותרת של כתבה'), by: T('מאת: שם הכותב'), body: sample(3) }));
+  const p2 = { id: uid(), fr: [] };
+  N.pages.push(p2);
+  const F2 = (t, x, w, y, hh, rest = {}) => normFrame({ t, x, w, y, h: hh, ...rest }, N, new Set());
+  p2.fr.push(F2('art', 0, 4, 0, 92, { kick: kick(3), head: T('כתבה בעמוד השני'), sub: T('שורה קצרה שמספרת במה מדובר'), by: T('מאת: שם הכותב'), body: sample(5) }));
+  p2.fr.push(F2('pic', 4, 2, 0, 50, { cap: T('כאן כותבים מה רואים בתמונה') }));
+  p2.fr.push(F2('ad', 4, 2, 52, 40, { head: T('מכירת עוגות'), body: T('ביום חמישי בהפסקה הגדולה, ליד הספרייה. כל הכסף הולך לטיול השנתי.'), price: T('5 שקלים'), v: 2 }));
+  p2.fr.push(F2('strip', 0, 6, 96, 62, { head: T('הקומיקס של השבוע'), pn: [{ text: T('שלום! ראית את העיתון החדש?') }, { text: T('ברור! יש בו אפילו תשבץ.') }, { text: T('אז למה אתה עדיין פה?') }] }));
+  const cx = cxBuild(CX_WORDS.map(([a, c]) => ({ a: T(a), c: T(c) })), 11);
+  p2.fr.push(F2('cx', 0, 4, 162, 113, { head: T('תשבץ'), ws: cx.ws }));
+  p2.fr.push(F2('box', 4, 2, 162, 113, { head: T('מכתבים למערכת'), body: '<p>' + esc(T('יש לכם רעיון לכתבה? כתבו לנו, ואולי היא תופיע בגיליון הבא.')) + '</p>' }));
+  return scaleTo(N);
+}
+/* the ready ones are drawn for A4: on a bigger page every frame grows down with it */
+function scaleTo(N) {
+  const a4 = SIZES.a4.h - SIZES.a4.mt - SIZES.a4.mb, k = grid(N).H / a4;
+  if (Math.abs(k - 1) > 0.01) for (const P of N.pages) for (const F of P.fr) { F.y = snapH(F.y * k); F.h = Math.max(F.t === 'rule' ? 2 : MIN_H, snapH(F.h * k)); }
+  return clampGeom(N);
+}
+
+/* =========================================================
+   how a page looks: one stylesheet for the editor, printing and the pictures (it goes inside the SVG too)
+   ========================================================= */
+const CSS = `
+.np-page{position:relative;background:#fff;color:#151515;overflow:hidden;font-family:var(--np-bodyf),serif;font-size:9.5pt;line-height:1.32;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.np-page *{box-sizing:border-box}
+.np-f{position:absolute;display:flex;flex-direction:column;overflow:hidden}
+.np-run{position:absolute;top:4.2mm;display:flex;justify-content:space-between;gap:4mm;font:600 7.5pt/1 var(--np-kickf),sans-serif;color:#555;border-bottom:.25mm solid #9a9a9a;padding-bottom:1mm}
+.np-foot{position:absolute;bottom:4.5mm;left:0;right:0;text-align:center;font:600 7.5pt/1 var(--np-kickf),sans-serif;color:#666}
+.np-ce{outline:none}
+.np-ce:empty::before{content:attr(data-ph);color:#9aa0aa;font-style:italic}
+.np-page:not(.np-ed) .np-opt:empty{display:none}
+.np-ed .np-f:not(.np-sel) .np-opt:empty{display:none}
+/* the name across the top */
+.np-mast{justify-content:center;text-align:center;gap:1.6mm}
+.np-mname{font-family:var(--np-mastf),serif;font-weight:var(--np-mw);font-size:var(--np-ms,46pt);line-height:1;color:var(--np-ink);white-space:nowrap}
+.np-mbar{display:flex;justify-content:space-between;align-items:center;gap:3mm;font:600 8.5pt/1.2 var(--np-kickf),sans-serif;padding:1.2mm 0;border-top:.35mm solid var(--np-ink);border-bottom:.35mm solid var(--np-ink)}
+.np-mbar>*{flex:1 1 0;min-width:0}
+.np-mbar .np-mtag{text-align:center;font-weight:400;font-style:italic}
+.np-mbar .np-mdate{text-align:end}
+/* an article */
+.np-art,.np-cont{padding-top:1.6mm;border-top:.3mm solid #222}
+.np-kick{font:700 7.5pt/1.2 var(--np-kickf),sans-serif;color:var(--np-ac);margin-bottom:.8mm}
+.np-head{font-family:var(--np-headf),serif;font-weight:var(--np-hw);font-size:var(--hs,16pt);line-height:var(--np-hl,1.08);margin:0 0 1.3mm;color:#111}
+.np-sub{font-size:10pt;line-height:1.3;color:#333;margin-bottom:1.3mm}
+.np-by{font:600 7.5pt/1.2 var(--np-kickf),sans-serif;color:#555;margin-bottom:1.6mm}
+.np-txt{flex:1 1 0;min-height:4mm;column-fill:auto;column-gap:3.6mm;column-rule:.2mm solid #d7d7d7;text-align:justify;overflow:hidden;hyphens:auto;orphans:2;widows:2}
+.np-txt p{margin:0}
+.np-txt p+p{text-indent:1.1em}
+.np-txt p.np-cp{text-indent:0}
+.np-jump,.np-from{font:italic 600 7.5pt/1.3 var(--np-kickf),sans-serif;color:var(--np-ac)}
+.np-jump{text-align:end;margin-top:1mm;flex:none}
+.np-from{margin-bottom:1.2mm}
+.np-over{position:absolute;bottom:0;inset-inline-end:0;width:4.5mm;height:4.5mm;background:#e03131;color:#fff;font:700 10pt/4.5mm sans-serif;text-align:center;border-radius:1mm;cursor:pointer}
+/* a picture */
+.np-pic{gap:1.2mm}
+.np-img{flex:1 1 0;min-height:0;position:relative;background:#e9ebef;overflow:hidden}
+.np-img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.np-img.np-contain img{object-fit:contain}
+.np-img .np-ph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1mm;color:#7a808c;font:600 8pt/1.2 var(--np-kickf),sans-serif;text-align:center;padding:2mm}
+.np-cap{font:italic 7.5pt/1.3 var(--np-kickf),sans-serif;color:#444;flex:none}
+/* a quote, a box, a line */
+.np-quote{justify-content:center;padding:2mm 1mm;border-top:.6mm solid var(--np-ac);border-bottom:.6mm solid var(--np-ac)}
+.np-qt{font-family:var(--np-headf),serif;font-weight:var(--np-hw);font-size:13pt;line-height:1.2;color:#111}
+.np-qt::before{content:"\\201C";color:var(--np-ac);font-size:24pt;line-height:0;vertical-align:-.4em;margin-inline-end:.8mm}
+.np-qw{font:600 7.5pt/1.3 var(--np-kickf),sans-serif;color:#555;margin-top:1.5mm}
+.np-box{background:var(--np-tint);padding:2.6mm 2.8mm;gap:1.4mm}
+.np-bh{font:700 10pt/1.2 var(--np-kickf),sans-serif;color:var(--np-ac)}
+.np-bb{font-size:9pt;line-height:1.35;flex:1 1 0;min-height:0;overflow:hidden}
+.np-bb p{margin:0 0 1mm}
+.np-rule{justify-content:center}
+.np-rule i{display:block;border-top:.45mm solid var(--np-ink)}
+/* the weather */
+.np-wx{border:.35mm solid #222;padding:2mm;gap:1.5mm}
+.np-wxh{display:flex;gap:1.5mm;align-items:baseline;font:700 9pt/1.2 var(--np-kickf),sans-serif}
+.np-wxh .np-wxt{color:var(--np-ac)}
+.np-wxd{flex:1 1 0;min-height:0;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:1mm}
+.np-day{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.6mm;font:600 7pt/1.15 var(--np-kickf),sans-serif;text-align:center;min-width:0}
+.np-day .np-ic{width:7mm;height:7mm;color:#222;cursor:pointer}
+.np-day .np-ic svg{width:100%;height:100%;display:block}
+.np-day .np-hi{font-size:8.5pt;font-weight:700}
+.np-day .np-lo{color:#666}
+/* a crossword */
+.np-cx{gap:1.6mm}
+.np-cxh{font:700 10pt/1.2 var(--np-kickf),sans-serif;color:var(--np-ac);flex:none}
+.np-cxm{flex:1 1 0;min-height:0;display:flex;gap:2.4mm}
+.np-cxm.np-tall{flex-direction:column}
+.np-cxg{display:grid;flex:none;align-self:flex-start}
+.np-cxg i{position:relative;border:.25mm solid #222;margin:-.125mm;background:#fff;font:700 calc(var(--cell) * .55)/var(--cell) var(--np-kickf),sans-serif;text-align:center;font-style:normal;color:#111}
+.np-cxg i b{position:absolute;top:.2mm;inset-inline-start:.4mm;font:600 4.6pt/1 var(--np-kickf),sans-serif;color:#333}
+.np-cxl{flex:1 1 0;min-width:0;min-height:0;font:7.2pt/1.3 var(--np-kickf),sans-serif;overflow:hidden;columns:2;column-gap:2.4mm}
+.np-cxl h4{margin:0 0 .6mm;font:700 7.6pt/1.2 var(--np-kickf),sans-serif;color:var(--np-ac);break-after:avoid}
+.np-cxl ol{margin:0 0 1.4mm;padding:0;list-style:none}
+.np-cxl li{margin:0 0 .5mm;break-inside:avoid}
+.np-cxl li b{margin-inline-end:.8mm}
+.np-cxl .np-len{color:#777}
+/* a comic strip */
+.np-strip{gap:1.4mm}
+.np-sth{font:700 9pt/1.2 var(--np-kickf),sans-serif;color:var(--np-ac);flex:none}
+.np-stp{flex:1 1 0;min-height:0;display:flex;gap:2mm}
+.np-pan{flex:1 1 0;min-width:0;position:relative;border:.45mm solid #111;background:#fafafa;overflow:hidden}
+.np-pan img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.np-pan .np-ph{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center;padding:2mm;color:#8a909b;font:600 7pt/1.2 var(--np-kickf),sans-serif;text-align:center}
+.np-bub{position:absolute;top:1.6mm;left:1.6mm;right:1.6mm;background:#fff;border:.35mm solid #111;border-radius:2.6mm;padding:1.2mm 1.8mm;font:600 7.6pt/1.25 var(--np-kickf),sans-serif;text-align:center;color:#111}
+.np-bub:empty{display:none}
+.np-ed .np-sel .np-bub:empty{display:block}
+/* an advertisement */
+.np-ad{padding:2.4mm;gap:1.2mm;text-align:center;align-items:center;justify-content:center;border:.6mm solid #111}
+.np-ad.np-v2{border:.5mm dashed #111}
+.np-ad.np-v3{border:1.4mm double #111}
+.np-adh{font-family:var(--np-headf),serif;font-weight:var(--np-hw);font-size:15pt;line-height:1.05;color:#111}
+.np-adi{flex:1 1 0;min-height:0;width:100%;position:relative}
+.np-adi img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.np-adb{font-size:8.5pt;line-height:1.3}
+.np-adp{font:800 11pt/1 var(--np-kickf),sans-serif;color:#fff;background:var(--np-ac);border-radius:1.2mm;padding:1.2mm 2.4mm}
+.np-adp:empty{display:none}
+.np-ed .np-sel .np-adp:empty{display:inline-block}
+/* the looks */
+.np-l-classic .np-mbar{border-top:1.1mm double #111;border-bottom:1.1mm double #111}
+.np-l-classic .np-art,.np-l-classic .np-cont{border-top:.25mm solid #111}
+.np-l-school .np-mast{background:var(--np-ac);color:#fff;border-radius:2mm;padding:2mm 4mm}
+.np-l-school .np-mname{color:#fff}
+.np-l-school .np-mbar{border-color:rgba(255,255,255,.7)}
+.np-l-school .np-art,.np-l-school .np-cont{border-top:.8mm solid var(--np-ac)}
+.np-l-school .np-kick{display:inline-block;align-self:flex-start;background:var(--np-ac);color:#fff;border-radius:1mm;padding:.4mm 1.4mm}
+.np-l-sport .np-mast{background:#111;color:#fff;padding:1.5mm 4mm}
+.np-l-sport .np-mname{color:#fff;letter-spacing:.02em}
+.np-l-sport .np-mbar{border-color:var(--np-ac);border-width:.8mm}
+.np-l-sport .np-art,.np-l-sport .np-cont{border-top:1.2mm solid var(--np-ac)}
+.np-l-sport .np-kick{text-transform:uppercase;font-style:italic}
+.np-l-science .np-mbar,.np-l-magazine .np-mbar{border-color:var(--np-ac)}
+.np-l-science .np-art,.np-l-science .np-cont,.np-l-magazine .np-art,.np-l-magazine .np-cont{border-top:.35mm solid var(--np-ac)}
+.np-l-science .np-mname{color:var(--np-ac)}
+.np-l-kids .np-mname{color:var(--np-ac)}
+.np-l-kids .np-mbar{border:.5mm dashed var(--np-ac);border-radius:2mm;padding:1.2mm 2mm}
+.np-l-kids .np-art,.np-l-kids .np-cont{border-top:.7mm dotted var(--np-ac)}
+.np-l-kids .np-box,.np-l-kids .np-wx,.np-l-kids .np-pan,.np-l-kids .np-img{border-radius:2.4mm}
+.np-l-magazine .np-mname{letter-spacing:.06em}
+.np-l-magazine .np-head{font-style:italic}
+`;
+let cssDone = false;
+function ensureCss() {
+  if (cssDone) return;
+  cssDone = true;
+  document.head.append(h('style', { id: 'news-css', text: CSS }));
+}
+/* the look of a page as CSS variables */
+function lookVars(N) {
+  const L = LOOKS[N.look] || LOOKS.classic;
+  // single quotes: this goes inside a style="..." attribute
+  return `--np-mastf:'${L.mast}';--np-mw:${L.mw};--np-headf:'${L.head}';--np-hw:${L.hw};--np-bodyf:'${L.body}';--np-kickf:'${L.kick}';--np-ac:${L.ac};--np-tint:${L.tint};--np-ink:#111;--np-hl:${L.hk ? 0.95 : 1.08}`;
+}
+/* the size of a title in a frame w columns wide, when no size was chosen */
+const headSize = (F, N) => F.hs || [0, 13, 16, 20, 24, 28, 32, 34, 36][Math.min(8, F.w)] * ((N.size === 'a3') ? 1.3 : 1);
+
+/* =========================================================
+   pages in HTML. ed: the editor's page (words can be written in, empty fields show what goes there)
+   ========================================================= */
+function frameHtml(N, F, ed) {
+  const g = grid(N), z = g.z;
+  const st = `inset-inline-start:${g.at(F.x).toFixed(2)}mm;top:${(z.mt + F.y).toFixed(2)}mm;width:${g.span(F.w).toFixed(2)}mm;height:${F.h.toFixed(2)}mm`;
+  // a field that is written in place: its words (plain, or the HTML of a text with paragraphs)
+  const ce = (field, ph, cls, val, o = {}) => {
+    const tag = o.tag || 'div', inner = o.html ? val : esc(val);
+    return `<${tag} class="${cls} np-ce"${ed ? ` contenteditable="true" spellcheck="true" data-f="${field}"${ph ? ` data-ph="${esc(T(ph))}"` : ''}${o.multi ? ' data-multi="1"' : ''}` : ''}>${inner || ''}</${tag}>`;
+  };
+  const open = (cls, extra = '') => `<div class="np-f ${cls}" data-id="${F.id}" data-t="${F.t}" style="${st}${extra}">`;
+  switch (F.t) {
+    case 'mast':
+      return open('np-mast') + ce('name', N_('שם העיתון'), 'np-mname', N.name) +
+        `<div class="np-mbar">${ce('issue', N_('גיליון'), 'np-missue', N.issue)}${ce('tag', N_('שורה מתחת לשם'), 'np-mtag', N.tag)}${ce('date', N_('תאריך'), 'np-mdate', N.date)}</div></div>`;
+    case 'art':
+      return open('np-art', `;--hs:${headSize(F, N)}pt`) + ce('kick', N_('נושא (לא חובה)'), 'np-kick np-opt', F.kick) + ce('head', N_('כותרת'), 'np-head', F.head, { tag: 'h2' }) +
+        ce('sub', N_('שורת משנה (לא חובה)'), 'np-sub np-opt', F.sub) + ce('by', N_('מי כתב (לא חובה)'), 'np-by np-opt', F.by) +
+        `<div class="np-txt np-ce" style="column-count:${F.c}"${ed ? ` contenteditable="true" spellcheck="true" data-f="body" data-ph="${esc(T('כאן כותבים את הכתבה'))}"` : ''}></div><div class="np-jump" hidden></div></div>`;
+    case 'cont':
+      return open('np-cont') + `<div class="np-from" hidden></div><div class="np-txt np-ce" style="column-count:${F.c}"${ed ? ' contenteditable="true" spellcheck="true" data-f="body"' : ''}></div><div class="np-jump" hidden></div></div>`;
+    case 'pic':
+      return open('np-pic') + `<div class="np-img${F.fit === 'contain' ? ' np-contain' : ''}">${F.src ? `<img src="${F.src}" alt="">` : ed ? `<div class="np-ph">${esc(T('לחיצה כפולה להוספת תמונה'))}</div>` : ''}</div>` +
+        ce('cap', N_('מה רואים בתמונה (לא חובה)'), 'np-cap np-opt', F.cap) + '</div>';
+    case 'quote':
+      return open('np-quote') + ce('text', N_('הציטוט'), 'np-qt', F.text) + ce('who', N_('מי אמר (לא חובה)'), 'np-qw np-opt', F.who) + '</div>';
+    case 'box':
+      return open('np-box') + ce('head', N_('כותרת התיבה'), 'np-bh', F.head) + ce('body', N_('מה כתוב בתיבה'), 'np-bb', F.body, { html: true, multi: true }) + '</div>';
+    case 'rule':
+      return open('np-rule') + '<i></i></div>';
+    case 'wx':
+      return open('np-wx') + `<div class="np-wxh"><span class="np-wxt">${esc(T('מזג האוויר'))}</span>${ce('city', N_('עיר'), 'np-wxc', F.city, { tag: 'span' })}</div><div class="np-wxd">` +
+        F.days.map((d, i) => `<div class="np-day">${ce('days.' + i + '.d', '', 'np-dn', d.d)}<span class="np-ic"${ed ? ` data-ic="${i}" title="${esc(T(ICON_N[d.i]) + ' · ' + T('לחיצה מחליפה את התמונה'))}"` : ''}>${wxSvg(d.i)}</span>` +
+          `<span class="np-hi">${ce('days.' + i + '.hi', '', '', d.hi, { tag: 'span' })}°</span><span class="np-lo">${ce('days.' + i + '.lo', '', '', d.lo, { tag: 'span' })}°</span></div>`).join('') + '</div></div>';
+    case 'cx': return open('np-cx') + ce('head', N_('תשבץ'), 'np-cxh', F.head) + cxHtml(N, F, ed, ce) + '</div>';
+    case 'strip':
+      return open('np-strip') + ce('head', N_('שם הרצועה (לא חובה)'), 'np-sth np-opt', F.head) + '<div class="np-stp">' +
+        F.pn.map((p, i) => `<div class="np-pan" data-pn="${i}">${p.src ? `<img src="${p.src}" alt="">` : ed ? `<div class="np-ph">${esc(T('לחיצה כפולה להוספת ציור או תמונה'))}</div>` : ''}${ce('pn.' + i + '.text', N_('מה אומרים כאן'), 'np-bub', p.text)}</div>`).join('') + '</div></div>';
+    case 'ad':
+      return open('np-ad np-v' + F.v) + ce('head', N_('כותרת הפרסומת'), 'np-adh', F.head) + (F.src ? `<div class="np-adi"><img src="${F.src}" alt=""></div>` : '') +
+        ce('body', N_('מה מפרסמים'), 'np-adb', F.body) + ce('price', N_('מחיר (לא חובה)'), 'np-adp', F.price, { tag: 'span' }) + '</div>';
+  }
+  return '';
+}
+/* a crossword's squares and clues. Its squares are as big as fit: beside the clues in a wide frame, above them in a tall one */
+function cxHtml(N, F, ed, ce) {
+  const g = grid(N), W = g.span(F.w), H = F.h - 7;
+  if (!F.ws.length) return `<div class="np-cxm"><div class="np-cxl">${esc(T('אין עדיין מילים בתשבץ'))}</div></div>`;
+  const wide = W >= H * 1.15;
+  const cell = Math.max(3, Math.min(8, wide ? Math.min((W * 0.52) / F.cw, H / F.ch) : Math.min(W / F.cw, (H * 0.58) / F.ch)));
+  const nums = cxNumbers(F), lets = cxLetters(F);
+  let cells = '';
+  for (const [key, ch] of lets) {
+    const r = Math.floor(key / 1000), k = key % 1000, n = nums.get(key);
+    cells += `<i style="grid-row:${r + 1};grid-column:${k + 1}">${n ? `<b>${n}</b>` : ''}${F.sol ? esc(ch) : ''}</i>`;
+  }
+  const list = d => F.ws.map((w, i) => ({ w, i, n: nums.get(w.r * 1000 + w.k) })).filter(o => o.w.d === d).sort((p, q) => p.n - q.n)
+    .map(o => `<li><b>${o.n}</b>${ce('ws.' + o.i + '.c', N_('הגדרה'), '', o.w.c, { tag: 'span' })} <span class="np-len">(${o.w.a.length})</span></li>`).join('');
+  return `<div class="np-cxm${wide ? '' : ' np-tall'}"><div class="np-cxg" style="--cell:${cell.toFixed(2)}mm;grid-template-columns:repeat(${F.cw},${cell.toFixed(2)}mm);grid-auto-rows:${cell.toFixed(2)}mm">${cells}</div>` +
+    `<div class="np-cxl"><h4>${esc(T('מאוזן'))}</h4><ol>${list('a')}</ol><h4>${esc(T('מאונך'))}</h4><ol>${list('d')}</ol></div></div>`;
+}
+function pageHtml(N, pi, ed) {
+  const P = N.pages[pi], z = (SIZES[N.size] || SIZES.a4);
+  const run = pi > 0 ? `<div class="np-run" style="inset-inline:${z.ms}mm"><span>${esc(N.name)}</span><span>${esc(N.date)}</span><span>${esc(T('עמוד {0}', pi + 1))}</span></div>` : '';
+  return `<div class="np-page np-l-${N.look}${ed ? ' np-ed' : ''}" data-pg="${pi}" dir="${N.dir}" lang="${esc(I18N_LANG())}" style="width:${z.w}mm;height:${z.h}mm;${lookVars(N)}">` +
+    run + P.fr.map(F => frameHtml(N, F, ed)).join('') + `<div class="np-foot">${pi + 1}</div></div>`;
+}
+/* the name across the top gets as big as fits its frame */
+function fitMast(el) {
+  const name = el.querySelector('.np-mname');
+  if (!name) return;
+  const fh = el.clientHeight, bar = el.querySelector('.np-mbar');
+  let pt = Math.min(64, Math.max(14, (fh - (bar ? bar.offsetHeight : 0)) / 1.333 * 0.62));
+  name.style.fontSize = pt + 'pt';
+  for (let i = 0; i < 30 && pt > 12 && (name.scrollWidth > name.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1); i++) { pt *= 0.94; name.style.fontSize = pt.toFixed(1) + 'pt'; }
+}
+
+/* =========================================================
+   the flow of an article from frame to frame (README "עיתון", "כתבה שממשיכה")
+   Each frame of an article holds as much of the text as fits its columns, and the rest goes on in the next frame
+   ========================================================= */
+/* the first word that fell outside the frame: past its last column (in the way the lines run) or below it */
+function findCut(area) {
+  if (area.scrollWidth <= area.clientWidth + 1 && area.scrollHeight <= area.clientHeight + 1) return null;
+  const box = area.getBoundingClientRect(), rtl = getComputedStyle(area).direction === 'rtl';
+  const words = [];
+  const tw = document.createTreeWalker(area, NodeFilter.SHOW_TEXT);
+  for (let n = tw.nextNode(); n; n = tw.nextNode()) { const re = /\S+/g; let m; while ((m = re.exec(n.data))) words.push([n, m.index, m.index + m[0].length]); }
+  const range = document.createRange();
+  const out = i => {
+    const [n, a, b] = words[i];
+    range.setStart(n, a); range.setEnd(n, b);
+    const q = range.getClientRects()[0];
+    if (!q) return false;
+    return (rtl ? q.right <= box.left + 0.6 : q.left >= box.right - 0.6) || q.top >= box.bottom - 0.6;
+  };
+  let lo = 0, hi = words.length;   // the first word outside: words run in order, so once one is out, all after it are
+  while (lo < hi) { const mid = (lo + hi) >> 1; if (out(mid)) hi = mid; else lo = mid + 1; }
+  if (lo >= words.length) return null;
+  const [n, a] = words[lo], p = n.parentElement && n.parentElement.closest('p');
+  let mid = false;
+  if (p) { const r = document.createRange(); r.setStart(p, 0); r.setEnd(n, a); mid = r.toString().trim() !== ''; }
+  return { node: n, off: a, mid };
+}
+/* fills one frame's text with what is left, and returns what didn't fit (or null) */
+function fillArea(area, frag) {
+  area.replaceChildren(frag);
+  const cut = findCut(area);
+  if (!cut) return null;
+  const r = document.createRange();
+  r.setStart(cut.node, cut.off);
+  r.setEnd(area, area.childNodes.length);
+  const rest = r.extractContents();
+  const first = rest.firstElementChild;
+  if (first && first.tagName === 'P' && cut.mid) first.classList.add('np-cp');
+  // what stays: no empty paragraph at the end, no space after the last word
+  let last = area.lastElementChild;
+  while (last && last.tagName === 'P' && !last.textContent.trim()) { last.remove(); last = area.lastElementChild; }
+  if (last) { const t = last.lastChild; if (t && t.nodeType === 3) t.data = t.data.replace(/\s+$/, ''); }
+  return rest.textContent.trim() ? rest : null;
+}
+/* lays out one article through its frames on the pages under root. Returns true when words are left over */
+function flowChain(root, N, art, m) {
+  const chain = chainOf(N, art, m), els = chain.map(F => root.querySelector(`.np-f[data-id="${F.id}"]`));
+  if (els.some(e => !e)) return false;
+  const story = h('div');
+  story.innerHTML = art.body || '';
+  let rest = document.createDocumentFragment();
+  while (story.firstChild) rest.append(story.firstChild);
+  const head = art.head ? ': ' + art.head : '';
+  els.forEach((el, i) => {
+    const area = el.querySelector('.np-txt'), jump = el.querySelector('.np-jump'), from = el.querySelector('.np-from');
+    const pg = j => m.get(chain[j].id).pi;
+    if (from) {
+      const other = i > 0 && pg(i - 1) !== pg(i);
+      from.hidden = !other;
+      if (other) from.textContent = T('המשך מעמוד {0}', pg(i - 1) + 1) + head;
+    }
+    if (jump) jump.hidden = true;
+    if (!rest) { area.replaceChildren(); return; }
+    let left = fillArea(area, rest);
+    // when it goes on, it says where, and the line takes room: fill again around it
+    if (left && i < els.length - 1 && pg(i + 1) !== pg(i) && jump) {
+      jump.textContent = T('המשך בעמוד {0}', pg(i + 1) + 1);
+      jump.hidden = false;
+      const back = document.createDocumentFragment();
+      while (area.firstChild) back.append(area.firstChild);
+      const joined = joinParts([back, left]);
+      left = fillArea(area, joined);
+    }
+    rest = left;
+  });
+  els.forEach(el => { const o = el.querySelector('.np-over'); if (o) o.remove(); });
+  if (root.classList.contains('np-edroot')) {
+    // the words that fit nowhere are kept here, so writing in the frames (which hold only what fits) doesn't lose them
+    if (rest) { const d = h('div'); d.append(rest); LEFT.set(art.id, d.innerHTML); } else LEFT.delete(art.id);
+    if (rest) els[els.length - 1].append(h('div', { class: 'np-over', 'data-over': art.id, title: T('הכתבה ארוכה מהמסגרת. לחיצה ממשיכה אותה בעמוד הבא') }, '+'));
+  }
+  return !!rest;
+}
+const LEFT = new Map();   // an article's id -> the HTML of its words that didn't fit in its frames (in the editor)
+/* text that was cut in two goes back together: the paragraph that goes on (np-cp) joins the one before it */
+function joinParts(parts) {
+  const out = document.createDocumentFragment();
+  for (const part of parts) {
+    if (!part) continue;
+    const kids = [...part.childNodes];
+    kids.forEach((k, i) => {
+      const prev = out.lastChild;
+      if (i === 0 && k.nodeType === 1 && k.classList.contains('np-cp') && prev && prev.nodeType === 1 && prev.tagName === 'P') {
+        const t = prev.lastChild;
+        if (!(t && t.nodeType === 3 && /\s$/.test(t.data))) prev.append(' ');
+        while (k.firstChild) prev.append(k.firstChild);
+      } else out.append(k);
+    });
+  }
+  return out;
+}
+/* every article on the pages under root, after the fonts are in */
+function flowAll(root, N) {
+  const m = index(N);
+  let over = 0;
+  for (const el of root.querySelectorAll('.np-mast')) fitMast(el);
+  for (const P of N.pages) for (const F of P.fr) if (F.t === 'art') over += flowChain(root, N, F, m) ? 1 : 0;
+  return over;
+}
+
+/* =========================================================
+   places in an article's text: letters from its start, the end of a paragraph counting as one. The same count works on
+   the text cut between frames: a paragraph that goes on (np-cp) is joined to the one before by a space, which also counts one
+   ========================================================= */
+function blocks(areas) {
+  const out = [];
+  for (const a of areas) for (const b of a.childNodes) if (b.nodeType === 1 || (b.nodeType === 3 && b.data.trim())) out.push(b);
+  return out;
+}
+const blockLen = b => b.textContent.length;
+const gapBefore = (b, prev) => !prev ? 0 : (b.nodeType === 1 && b.classList.contains('np-cp') && /\s$/.test(prev.textContent)) ? 0 : 1;
+function storyOffset(areas, node, off) {
+  const bs = blocks(areas);
+  let n = 0;
+  for (let i = 0; i < bs.length; i++) {
+    const b = bs[i];
+    n += gapBefore(b, bs[i - 1]);
+    if (b === node || b.contains(node)) {
+      const r = document.createRange();
+      r.setStart(b, 0); r.setEnd(node, off);
+      return n + r.toString().length;
+    }
+    n += blockLen(b);
+  }
+  // the caret is on an area itself (an empty frame): at the start of what that area holds
+  for (const a of areas) if (a === node) { let m = 0; for (const b of bs) { if (a.contains(b)) return m; m += gapBefore(b, bs[bs.indexOf(b) - 1]) + blockLen(b); } return m; }
+  return n;
+}
+function posAt(areas, s) {
+  const bs = blocks(areas);
+  let n = 0;
+  for (let i = 0; i < bs.length; i++) {
+    const b = bs[i];
+    n += gapBefore(b, bs[i - 1]);
+    const len = blockLen(b);
+    if (s <= n + len) {
+      let left = Math.max(0, s - n);
+      if (b.nodeType === 3) return { node: b, off: left };
+      const tw = document.createTreeWalker(b, NodeFilter.SHOW_TEXT);
+      for (let t = tw.nextNode(); t; t = tw.nextNode()) { if (left <= t.data.length) return { node: t, off: left }; left -= t.data.length; }
+      return { node: b, off: 0 };
+    }
+    n += len;
+  }
+  const last = areas[areas.length - 1];
+  return last ? { node: last, off: last.childNodes.length } : null;
+}
+
+/* =========================================================
+   the newspaper on screen
+   ========================================================= */
+let N = null, LOADED = null, SEL = null, PG = 0, ZOOM = 0, GEN = 0;
+const V = {};
+let UNDO = [], REDO = [];
+let TYPING = null;   // the newspaper before the words being written now: one step that can be undone
+let ACT = null;      // a frame being moved or sized
+let CHAIN = null;    // the article being written in: its frames flow again as it is typed
+const MM = 96 / 25.4;   // CSS pixels in a millimetre
+const nprefs = () => (PREFS.news && typeof PREFS.news === 'object') ? PREFS.news : (PREFS.news = {});
+const clone = o => Array.isArray(o) ? o.map(clone) : o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, clone(v)])) : o;   // the pictures' long strings are shared, not copied
+const live = () => !!N && !!LOADED && S.cur === LOADED;
+const at = id => index(N).get(id);
+const frameEl = id => V.pages && V.pages.querySelector(`.np-f[data-id="${id}"]`);
+const kScale = () => ZOOM || fitZoom();
+
+/* steps that can be undone: the whole newspaper before each change */
+const typingIdle = debounce(() => endTyping(), 1500);
+function startTyping() { if (!TYPING) TYPING = clone(N); typingIdle(); }
+function endTyping() { if (!TYPING) return; const b = TYPING; TYPING = null; typingIdle.cancel(); commit(b); }
+function commit(before) { UNDO.push(before); if (UNDO.length > 200) UNDO.shift(); REDO = []; changed(); }
+function edit(fn, o = {}) {
+  if (!N) return;
+  flushText();
+  endTyping();
+  const before = clone(N);
+  fn();
+  fixChains(N);
+  clampGeom(N);
+  commit(before);
+  if (o.render !== false) render();
+}
+function undo() { flushText(); endTyping(); if (!UNDO.length) return; REDO.push(clone(N)); N = UNDO.pop(); restored(); }
+function redo() { flushText(); endTyping(); if (!REDO.length) return; UNDO.push(clone(N)); N = REDO.pop(); restored(); }
+function restored() { if (SEL && !at(SEL)) SEL = null; PG = clamp(PG, 0, N.pages.length - 1); render(); ribbonUI(); changed(); }
+function changed() { if (live()) markDirty(); undoUI(); stat(); }
+function undoUI() {
+  for (const b of document.querySelectorAll('[data-cmd="nwUndo"]')) b.disabled = !UNDO.length && !TYPING;
+  for (const b of document.querySelectorAll('[data-cmd="nwRedo"]')) b.disabled = !REDO.length;
+}
+
+/* the pages, as big as fits the window (or as zoomed) */
+function fitZoom() {
+  const z = SIZES[N.size] || SIZES.a4, wv = V.vp ? V.vp.clientWidth - 56 : 800;
+  return clamp(wv / (z.w * MM), 0.3, 1.6);
+}
+function layoutZoom() {
+  const z = SIZES[N.size] || SIZES.a4, k = kScale();
+  V.pages.style.setProperty('--k', k);
+  V.pages.style.setProperty('--iz', 1 / k);
+  for (const pw of V.pages.children) { pw.style.width = (z.w * MM * k).toFixed(1) + 'px'; pw.style.height = (z.h * MM * k).toFixed(1) + 'px'; }
+  if (V.zp) V.zp.textContent = Math.round(k * 100) + '%';
+}
+/* the words of an article being written go into the newspaper now (they reach it a moment after each key otherwise) */
+function flushText() { if (CHAIN && V.pages && V.pages.contains(document.activeElement)) { reflowSoon.cancel(); reflowChain(CHAIN); } }
+let RENDERING = false;   // while the pages are drawn again: the field that had the caret goes away, and that is not the writer leaving it
+function render() {
+  if (!V.pages || !N) return;
+  const keep = V.vp.scrollTop, a = document.activeElement;
+  RENDERING = true;
+  try {
+    if (a && V.pages.contains(a)) { flushText(); const b = document.activeElement; if (b && b.blur) b.blur(); }
+    V.pages.innerHTML = N.pages.map((_, i) => `<div class="nw-pw" data-pw="${i}">${pageHtml(N, i, true)}</div>`).join('');
+  } finally { RENDERING = false; }
+  layoutZoom();
+  flowAll(V.pages, N);
+  selUI();
+  V.vp.scrollTop = keep;
+  stat();
+}
+/* the line at the top of the inner pages: the newspaper's name and date */
+function runUI() {
+  for (const run of V.pages.querySelectorAll('.np-run')) { const s = run.children; if (s[0]) s[0].textContent = N.name; if (s[1]) s[1].textContent = N.date; }
+}
+
+/* =========================================================
+   choosing a frame: a box with handles, and a small bar of what it can do
+   ========================================================= */
+function select(id) {
+  if (SEL === id) { selUI(); return; }
+  SEL = id;
+  const it = id && at(id);
+  if (it) PG = it.pi;
+  selUI();
+  stat();
+}
+function selUI() {
+  if (!V.pages) return;
+  V.pages.querySelectorAll('.np-sel').forEach(e => e.classList.remove('np-sel'));
+  V.pages.querySelectorAll('.nw-selbox').forEach(e => e.remove());
+  const it = SEL && at(SEL), el = it && frameEl(SEL);
+  if (!el) { SEL = null; toolsUI(); return; }
+  el.classList.add('np-sel');
+  const sb = h('div', { class: 'nw-selbox nw-k-' + it.F.t, 'aria-hidden': 'true' },
+    h('div', { class: 'nw-grip', title: T('גרירה מזיזה את המסגרת') }, icon('open_with')));
+  if (it.F.t !== 'mast') for (const k of ['n', 's', 'is', 'ie', 'n-is', 'n-ie', 's-is', 's-ie']) sb.append(h('div', { class: 'nw-h nw-h-' + k, 'data-h': k }));
+  placeBox(sb, it.F);
+  el.parentElement.append(sb);
+  toolsUI();
+}
+function placeBox(el, F) {
+  const g = grid(N);
+  el.style.insetInlineStart = g.at(F.x).toFixed(2) + 'mm';
+  el.style.top = (g.z.mt + F.y).toFixed(2) + 'mm';
+  el.style.width = g.span(F.w).toFixed(2) + 'mm';
+  el.style.height = F.h.toFixed(2) + 'mm';
+}
+const tb = (ic, label, run, o = {}) => h('button', { class: 'nw-tb' + (o.on ? ' on' : ''), type: 'button', title: label, 'aria-label': label, disabled: o.off || null, onclick: e => { e.preventDefault(); run(); } }, typeof ic === 'string' ? icon(ic) : ic, o.text ? h('span', { text: o.text }) : null);
+function toolsUI() {
+  const t = V.tools;
+  if (!t) return;
+  const it = SEL && at(SEL);
+  if (!it || ACT) { t.hidden = true; return; }
+  const F = it.F, kids = [];
+  const sep = () => h('i', { class: 'nw-sep' });
+  if (F.t === 'art' || F.t === 'cont') {
+    kids.push(tb('remove', T('פחות עמודות טקסט'), () => edit(() => { F.c = Math.max(1, F.c - 1); }), { off: F.c <= 1 }),
+      h('span', { class: 'nw-tl', text: TN('{n} עמודות', F.c) }),
+      tb('add', T('יותר עמודות טקסט'), () => edit(() => { F.c = Math.min(4, F.c + 1); }), { off: F.c >= 4 }), sep());
+    if (F.t === 'art') kids.push(tb('text_decrease', T('כותרת קטנה יותר'), () => edit(() => { F.hs = Math.max(8, Math.round(headSize(F, N) - 2)); })),
+      tb('text_increase', T('כותרת גדולה יותר'), () => edit(() => { F.hs = Math.min(120, Math.round(headSize(F, N) + 2)); })), sep());
+    const art = F.t === 'art' ? F : at(F.of) && at(F.of).F;
+    if (art) {
+      kids.push(tb('insert_page_break', T('המשך הכתבה בעמוד הבא'), () => contArticle(art.id), { text: T('המשך') }));
+      if (chainOf(N, art).length > 1) kids.push(tb('link_off', T('ביטול ההמשך: כל הכתבה חוזרת למסגרת הראשונה'), () => unlinkArticle(art.id)));
+      if (F.t === 'cont') kids.push(tb('arrow_upward', T('לתחילת הכתבה'), () => goFrame(art.id)));
+      kids.push(sep());
+    }
+  }
+  if (F.t === 'pic' || F.t === 'ad') {
+    kids.push(tb('add_photo_alternate', F.src ? T('החלפת התמונה') : T('הוספת תמונה'), () => pickImage(F.id)));
+    if (F.src) kids.push(...(F.t === 'pic' ? [tb(F.fit === 'contain' ? 'crop_free' : 'crop', F.fit === 'contain' ? T('מילוי המסגרת (חיתוך)') : T('כל התמונה, בלי חיתוך'), () => edit(() => { F.fit = F.fit === 'contain' ? 'cover' : 'contain'; }))] : []),
+      tb('broken_image', T('הסרת התמונה'), () => edit(() => { F.src = ''; })));
+    kids.push(sep());
+  }
+  if (F.t === 'ad') kids.push(tb('border_style', T('סגנון המסגרת'), () => edit(() => { F.v = F.v % 3 + 1; })), sep());
+  if (F.t === 'cx') kids.push(tb('edit_note', T('המילים וההגדרות'), () => cxDialog(F.id), { text: T('מילים') }), tb(F.sol ? 'visibility_off' : 'visibility', F.sol ? T('הסתרת הפתרון') : T('הצגת הפתרון'), () => edit(() => { F.sol = !F.sol; }), { on: F.sol }), sep());
+  if (F.t === 'strip') kids.push(tb('remove', T('משבצת אחת פחות'), () => edit(() => { F.pn.pop(); }), { off: F.pn.length <= 2 }), h('span', { class: 'nw-tl', text: TN('{n} משבצות', F.pn.length) }),
+    tb('add', T('עוד משבצת'), () => edit(() => { F.pn.push({ src: '', text: '' }); }), { off: F.pn.length >= 6 }), sep());
+  if (F.t === 'wx') kids.push(tb('remove', T('יום אחד פחות'), () => edit(() => { F.days.pop(); }), { off: F.days.length <= 1 }),
+    tb('add', T('עוד יום'), () => edit(() => { const d = defDays(new Date(Date.now() + F.days.length * 864e5))[0]; F.days.push(d); }), { off: F.days.length >= 7 }), sep());
+  kids.push(tb('flip_to_front', T('הבאה קדימה'), () => orderFrame(F.id, 1)), tb('flip_to_back', T('שליחה אחורה'), () => orderFrame(F.id, -1)));
+  if (F.t !== 'mast' && F.t !== 'cont') kids.push(tb('content_copy', T('שכפול (Ctrl+D)'), () => dupFrame(F.id)));
+  kids.push(tb('delete', T('מחיקה (Delete)'), () => delFrame(F.id)));
+  t.replaceChildren(h('span', { class: 'nw-tn' }, icon(KINDS[F.t].ic), T(KINDS[F.t].n)), ...kids);
+  t.hidden = false;
+  placeTools();
+}
+function placeTools() {
+  const t = V.tools, sb = V.pages && V.pages.querySelector('.nw-selbox');
+  if (!t || !sb || !SEL || ACT) { if (t) t.hidden = true; return; }
+  const r = sb.getBoundingClientRect(), m = V.main.getBoundingClientRect();
+  const off = r.bottom < m.top + 40 || r.top > m.bottom - 40;
+  t.hidden = off;
+  if (off) return;
+  let top = r.top - m.top - t.offsetHeight - 34;
+  if (top < 6) top = Math.min(m.height - t.offsetHeight - 50, r.bottom - m.top + 10);
+  let left = UI_DIR === 'rtl' ? r.right - m.left - t.offsetWidth : r.left - m.left;
+  left = clamp(left, 6, Math.max(6, m.width - t.offsetWidth - 6));
+  t.style.top = Math.max(6, top) + 'px';
+  t.style.left = left + 'px';
+}
+function goFrame(id) {
+  select(id);
+  const el = frameEl(id);
+  if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+}
+
+/* =========================================================
+   moving and sizing frames with the mouse, a finger or a pen
+   ========================================================= */
+function pageAt(y) {
+  const pws = [...V.pages.children];
+  let best = 0, bd = Infinity;
+  pws.forEach((pw, i) => { const r = pw.getBoundingClientRect(), d = y < r.top ? r.top - y : y > r.bottom ? y - r.bottom : 0; if (d < bd) { bd = d; best = i; } });
+  return best;
+}
+const minH = F => F.t === 'rule' ? 2 : MIN_H;
+function onDown(e) {
+  if (!N || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  const hd = e.target.closest('.nw-h'), grip = e.target.closest('.nw-grip');
+  const fr = e.target.closest('.np-f'), pg = e.target.closest('.np-page');
+  if (pg) PG = +pg.dataset.pg;
+  if (hd || grip) { e.preventDefault(); startAct(e, grip ? 'move' : 'size', hd && hd.dataset.h); return; }
+  if (e.target.closest('.np-over,.np-ic[data-ic]')) return;
+  if (!fr) { blurField(); select(null); return; }
+  const id = fr.dataset.id;
+  if (SEL !== id) select(id);
+  if (e.target.closest('.np-ce')) return;   // writing: the caret goes where the click was
+  e.preventDefault();
+  blurField();
+  startAct(e, 'move', null, true);
+}
+function blurField() { const a = document.activeElement; if (a && V.pages && V.pages.contains(a) && a.blur) a.blur(); }
+function startAct(e, k, hk, pending = false) {
+  const it = SEL && at(SEL);
+  if (!it) return;
+  endTyping();
+  const el = frameEl(SEL), r = el.getBoundingClientRect(), k2 = kScale();
+  ACT = { k, hk, id: SEL, x0: e.clientX, y0: e.clientY, gy: (e.clientY - r.top) / (MM * k2), o: { x: it.F.x, w: it.F.w, y: it.F.y, h: it.F.h }, pi: it.pi, pending, before: clone(N), moved: false, pid: e.pointerId };
+  try { V.pages.setPointerCapture(e.pointerId); } catch {}
+  V.tools.hidden = true;
+}
+function onMove(e) {
+  if (!ACT || e.pointerId !== ACT.pid) return;
+  const dx = e.clientX - ACT.x0, dy = e.clientY - ACT.y0;
+  if (ACT.pending && Math.hypot(dx, dy) < 5) return;
+  ACT.pending = false;
+  ACT.moved = true;
+  const it = at(ACT.id);
+  if (!it) return;
+  const F = it.F, g = grid(N), pxmm = MM * kScale(), pitch = (g.colW + g.z.gut) * pxmm, o = ACT.o;
+  const dc = (N.dir === 'rtl' ? -dx : dx) / pitch;
+  if (ACT.k === 'move') {
+    F.x = clamp(Math.round(o.x + dc), 0, N.cols - F.w);
+    const pi = pageAt(e.clientY), pr = V.pages.children[pi].getBoundingClientRect();
+    F.y = clamp(snapH((e.clientY - pr.top) / pxmm - g.z.mt - ACT.gy), 0, g.H - F.h);
+    if (pi !== it.pi && F.t !== 'mast') {   // onto another page
+      it.P.fr = it.P.fr.filter(x => x !== F);
+      N.pages[pi].fr.push(F);
+      PG = pi;
+      render();
+      return;
+    }
+  } else {
+    const hk = ACT.hk, dmm = dy / pxmm;
+    let { x, w, y, h: hh } = o;
+    if (hk.includes('ie')) w = clamp(Math.round(o.w + dc), 1, N.cols - o.x);
+    if (hk.includes('is')) { const nx = clamp(Math.round(o.x + dc), 0, o.x + o.w - 1); w = o.w + (o.x - nx); x = nx; }
+    if (hk[0] === 's') hh = clamp(snapH(o.h + dmm), minH(F), g.H - o.y);
+    if (hk[0] === 'n') { const ny = clamp(snapH(o.y + dmm), 0, o.y + o.h - minH(F)); hh = o.h + (o.y - ny); y = ny; }
+    Object.assign(F, { x, w, y, h: hh });
+  }
+  const el = frameEl(F.id), sb = V.pages.querySelector('.nw-selbox');
+  if (el) placeBox(el, F);
+  if (sb) placeBox(sb, F);
+  if (F.t === 'art' || F.t === 'cont' || F.t === 'cx') flowSoon(F);
+}
+const flowSoon = (() => {
+  let q = null;
+  return F => {
+    if (q) { q.F = F; return; }
+    q = { F };
+    requestAnimationFrame(() => {
+      const f = q.F; q = null;
+      if (!N) return;
+      if (f.t === 'cx') { const el = frameEl(f.id); if (el) { el.outerHTML = frameHtml(N, f, true); selUI(); } return; }
+      const art = f.t === 'art' ? f : at(f.of) && at(f.of).F;
+      if (art) flowChain(V.pages, N, art, index(N));
+    });
+  };
+})();
+function onUp(e) {
+  if (!ACT || (e && e.pointerId !== ACT.pid)) return;
+  const a = ACT;
+  ACT = null;
+  try { V.pages.releasePointerCapture(a.pid); } catch {}
+  if (a.moved) { fixChains(N); commit(a.before); render(); }
+  else toolsUI();
+}
+function onClick(e) {
+  const over = e.target.closest('.np-over');
+  if (over) { contArticle(over.dataset.over); return; }
+  const ic = e.target.closest('.np-ic[data-ic]'), fr = e.target.closest('.np-f');
+  if (ic && fr) {
+    const it = at(fr.dataset.id), i = +ic.dataset.ic;
+    if (it && it.F.days && it.F.days[i]) edit(() => { const d = it.F.days[i]; d.i = ICONS[(ICONS.indexOf(d.i) + 1) % ICONS.length]; });
+  }
+}
+function onDbl(e) {
+  const fr = e.target.closest('.np-f');
+  if (!fr || e.target.closest('.np-ce')) return;
+  const it = at(fr.dataset.id);
+  if (!it) return;
+  const pan = e.target.closest('.np-pan');
+  if (it.F.t === 'pic' || it.F.t === 'ad') pickImage(it.F.id);
+  else if (it.F.t === 'strip' && pan) pickImage(it.F.id, +pan.dataset.pn);
+  else if (it.F.t === 'cx') cxDialog(it.F.id);
+}
+
+/* =========================================================
+   writing in the page: every field changes the newspaper as it is typed
+   ========================================================= */
+const plain = el => el.innerText.replace(/\s+/g, ' ').trim();
+function setPath(F, path, v) {
+  const ks = path.split('.');
+  let o = F;
+  for (let i = 0; i < ks.length - 1; i++) { o = o[ks[i]]; if (o == null) return; }
+  o[ks[ks.length - 1]] = v;
+}
+const reflowSoon = debounce(() => { if (CHAIN) reflowChain(CHAIN); }, 110);
+function chainAreas(art) {
+  return chainOf(N, art).map(F => { const el = frameEl(F.id); return el && el.querySelector('.np-txt'); }).filter(Boolean);
+}
+/* the article's text back into one piece from its frames, and laid out again, with the caret kept in its place */
+function reflowChain(id) {
+  const it = at(id);
+  if (!it || it.F.t !== 'art') return;
+  const art = it.F, areas = chainAreas(art), sel = getSelection();
+  let off = null;
+  if (sel.rangeCount && areas.includes(document.activeElement)) { const r = sel.getRangeAt(0); off = storyOffset(areas, r.startContainer, r.startOffset); }
+  const parts = areas.map(a => { const f = document.createDocumentFragment(); for (const c of a.childNodes) f.append(c.cloneNode(true)); return f; });
+  if (LEFT.get(id)) { const t = document.createElement('template'); t.innerHTML = LEFT.get(id); parts.push(t.content); }   // and what fits nowhere yet
+  const div = h('div');
+  div.append(joinParts(parts));
+  art.body = cleanHtml(div.innerHTML);
+  flowChain(V.pages, N, art, index(N));
+  if (off != null) caretAt(chainAreas(art), off);
+}
+function caretAt(areas, s) {
+  const p = posAt(areas, s);
+  if (!p) return;
+  const area = (p.node.nodeType === 1 && p.node.classList && p.node.classList.contains('np-txt')) ? p.node : p.node.parentElement && p.node.parentElement.closest('.np-txt');
+  if (area && document.activeElement !== area) area.focus({ preventScroll: true });
+  const r = document.createRange();
+  r.setStart(p.node, p.off); r.collapse(true);
+  const sel = getSelection();
+  sel.removeAllRanges(); sel.addRange(r);
+  const rc = r.getClientRects()[0] || (area && area.getBoundingClientRect()), vr = V.vp.getBoundingClientRect();
+  if (rc && (rc.bottom > vr.bottom || rc.top < vr.top)) V.vp.scrollTop += rc.top - vr.top - vr.height / 3;
+}
+/* Backspace at the very start of a frame (or Delete at its very end) reaches into the frame before (or after) */
+function storyDelete(art, a, b) {
+  const div = h('div');
+  div.innerHTML = art.body || '';
+  const p1 = posAt([div], a), p2 = posAt([div], b);
+  if (!p1 || !p2) return;
+  const top = n => { while (n && n.parentNode !== div) n = n.parentNode; return n; };
+  const b1 = top(p1.node), b2 = top(p2.node), r = document.createRange();
+  r.setStart(p1.node, p1.off); r.setEnd(p2.node, p2.off);
+  r.deleteContents();
+  if (b1 && b2 && b1 !== b2 && b2.parentNode === div && b1.nodeType === 1) { while (b2.firstChild) b1.append(b2.firstChild); b2.remove(); }
+  art.body = cleanHtml(div.innerHTML);
+  flowChain(V.pages, N, art, index(N));
+  caretAt(chainAreas(art), a);
+  changed();
+}
+function onInput(e) {
+  const el = e.target.closest && e.target.closest('.np-ce[data-f]');
+  const fr = el && el.closest('.np-f'), it = fr && at(fr.dataset.id);
+  if (!it) return;
+  startTyping();
+  const F = it.F, f = el.dataset.f;
+  if (f === 'body' && (F.t === 'art' || F.t === 'cont')) { CHAIN = F.t === 'art' ? F.id : F.of; reflowSoon(); }
+  else if (f === 'body' && F.t === 'box') F.body = cleanHtml(el.innerHTML, 4000);
+  else if (F.t === 'mast') { N[f] = plain(el); if (f === 'name') fitMast(fr); runUI(); }
+  else setPath(F, f, plain(el));
+  if (F.t === 'art' && f === 'head') flowChain(V.pages, N, F, index(N));   // the frames it goes on in repeat its title
+  changed();
+}
+function onPaste(e) {
+  const el = e.target.closest && e.target.closest('.np-ce[data-f]');
+  if (!el) return;
+  const dt = e.clipboardData, img = [...((dt && dt.items) || [])].find(i => i.kind === 'file' && /^image\//.test(i.type));
+  const txt = dt && dt.getData('text/plain');
+  e.preventDefault();
+  if (img && !txt) { const fr = el.closest('.np-f'); if (fr) image(img.getAsFile()); return; }
+  if (!txt) return;
+  const multi = el.classList.contains('np-txt') || el.dataset.multi;
+  if (!multi) { document.execCommand('insertText', false, txt.replace(/\s+/g, ' ')); return; }
+  txt.replace(/\r/g, '').split('\n').forEach((ln, i) => { if (i) document.execCommand('insertParagraph'); if (ln) document.execCommand('insertText', false, ln); });
+}
+function onFocusIn(e) {
+  if (RENDERING) return;
+  const el = e.target.closest && e.target.closest('.np-ce');
+  const fr = el && el.closest('.np-f');
+  if (fr && fr.dataset.id !== SEL) select(fr.dataset.id);
+}
+function onFocusOut(e) {
+  if (RENDERING) return;
+  const el = e.target.closest && e.target.closest('.np-ce');
+  if (!el) return;
+  if (el.classList.contains('np-txt') && CHAIN) { reflowSoon.cancel(); reflowChain(CHAIN); }
+  setTimeout(() => { if (!V.pages || !V.pages.contains(document.activeElement)) endTyping(); }, 0);
+}
+/* keys while writing: Enter ends a one-line field, and Backspace or Delete at the edge of a frame reach the next */
+function fieldKey(e, el) {
+  const multi = el.classList.contains('np-txt') || el.dataset.multi;
+  if (e.key === 'Enter' && !multi) { e.preventDefault(); el.blur(); return true; }
+  if (e.key === 'Escape') { e.preventDefault(); el.blur(); return true; }
+  if (!el.classList.contains('np-txt') || (e.key !== 'Backspace' && e.key !== 'Delete') || e.ctrlKey || e.metaKey || e.altKey) return false;
+  const sel = getSelection();
+  if (!sel.rangeCount || !sel.isCollapsed) return false;
+  const fr = el.closest('.np-f'), it = fr && at(fr.dataset.id);
+  if (!it) return false;
+  const art = it.F.t === 'art' ? it.F : at(it.F.of) && at(it.F.of).F;
+  if (!art) return false;
+  const areas = chainAreas(art), ai = areas.indexOf(el), r = sel.getRangeAt(0);
+  const before = document.createRange(); before.selectNodeContents(el); before.setEnd(r.startContainer, r.startOffset);
+  const after = document.createRange(); after.selectNodeContents(el); after.setStart(r.startContainer, r.startOffset);
+  if (e.key === 'Backspace' && ai > 0 && !before.toString().length) {
+    e.preventDefault(); reflowSoon.cancel(); startTyping();
+    const s = storyOffset(areas, r.startContainer, r.startOffset);
+    if (s > 0) storyDelete(art, s - 1, s);
+    return true;
+  }
+  if (e.key === 'Delete' && ai < areas.length - 1 && !after.toString().length) {
+    e.preventDefault(); reflowSoon.cancel(); startTyping();
+    const s = storyOffset(areas, r.startContainer, r.startOffset);
+    storyDelete(art, s, s + 1);
+    return true;
+  }
+  return false;
+}
+
+/* =========================================================
+   frames and pages: adding, copying, ordering, taking away
+   ========================================================= */
+const allIds = () => new Set(index(N).keys());
+/* the first free place on a page for a frame w columns wide and hh tall, from the top and from where lines start */
+function freeSpot(P, w, hh, n = N) {
+  const g = grid(n);
+  for (let y = 0; y + hh <= g.H + 0.01; y += SNAP) for (let x = 0; x + w <= n.cols; x++)
+    if (!P.fr.some(F => F.x < x + w && x < F.x + F.w && F.y < y + hh && y < F.y + F.h)) return { x, y };
+  return null;
+}
+/* a place for a new frame: on the page being worked on, smaller if it must be, or on a new page after it */
+function findPlace(w, hh, pi = PG, n = N) {
+  const P = n.pages[pi];
+  for (const k of [1, 0.75, 0.5]) { const hk = Math.max(MIN_H, snapH(hh * k)), s = P && freeSpot(P, w, hk, n); if (s) return { pi, ...s, h: hk }; }
+  for (let i = pi + 1; i < n.pages.length; i++) { const s = freeSpot(n.pages[i], w, hh, n); if (s) return { pi: i, ...s, h: hh }; }
+  if (n.pages.length >= MAX_PAGES) return null;
+  n.pages.splice(pi + 1, 0, { id: uid(), fr: [] });
+  return { pi: pi + 1, x: 0, y: 0, h: hh };
+}
+function newFrame(t, rest = {}) {
+  const K = KINDS[t], g = grid(N);
+  const w = Math.min(N.cols, rest.w || K.w || 2), hh = Math.min(g.H, rest.h || K.h || 40);
+  const base = { t, w, h: hh, x: 0, y: 0, ...(t === 'wx' ? { days: defDays() } : {}), ...(t === 'strip' ? { pn: [{}, {}, {}] } : {}), ...rest };
+  return normFrame(base, N, allIds());
+}
+function addFrame(t, o = {}) {
+  if (!N) return null;
+  if (t === 'mast' && N.pages.some(P => P.fr.some(F => F.t === 'mast'))) { goFrame(N.pages.flatMap(P => P.fr).find(F => F.t === 'mast').id); return null; }
+  let F = null;
+  edit(() => {
+    F = newFrame(t, o);
+    const p = t === 'mast' ? { pi: 0, x: 0, y: 0, h: F.h } : findPlace(F.w, F.h);
+    if (!p) { F = null; return; }
+    Object.assign(F, { x: p.x, y: p.y, h: p.h });
+    if (t === 'mast') { F.w = N.cols; for (const G of N.pages[0].fr) if (G.y < F.h + 2) G.y = Math.min(grid(N).H - G.h, G.y + F.h + 2); N.pages[0].fr.unshift(F); }
+    else N.pages[p.pi].fr.push(F);
+    PG = p.pi;
+  });
+  if (!F) { toast(T('אין מקום לעוד מסגרות בעיתון הזה')); return null; }
+  goFrame(F.id);
+  return F;
+}
+function delFrame(id) {
+  const it = at(id);
+  if (!it) return;
+  edit(() => {
+    const F = it.F, m = index(N);
+    if (F.t === 'art') for (const C of chainOf(N, F, m).slice(1)) { const c = m.get(C.id); c.P.fr = c.P.fr.filter(x => x !== C); }
+    if (F.t === 'cont') { for (const { F: G } of m.values()) if (G.nx === F.id) { if (F.nx) G.nx = F.nx; else delete G.nx; } }
+    it.P.fr = it.P.fr.filter(x => x !== F);
+    SEL = null;
+  });
+}
+function dupFrame(id) {
+  const it = at(id);
+  if (!it || it.F.t === 'mast' || it.F.t === 'cont') return;
+  let C = null;
+  edit(() => {
+    C = clone(it.F);
+    delete C.id; delete C.nx;
+    C = normFrame(C, N, allIds());
+    const p = freeSpot(it.P, C.w, C.h);
+    if (p) Object.assign(C, p); else C.y = Math.min(grid(N).H - C.h, C.y + 6);
+    it.P.fr.push(C);
+  });
+  if (C) goFrame(C.id);
+}
+function orderFrame(id, d) {
+  const it = at(id);
+  if (!it) return;
+  const i = it.P.fr.indexOf(it.F), j = clamp(i + d, 0, it.P.fr.length - 1);
+  if (i === j) return;
+  edit(() => { it.P.fr.splice(i, 1); it.P.fr.splice(j, 0, it.F); });
+}
+function nudge(key, big) {
+  const it = SEL && at(SEL);
+  if (!it || it.F.t === 'mast') return;
+  const F = it.F, g = grid(N), dy = big ? 10 : SNAP;
+  const side = (key === 'ArrowRight') === (N.dir === 'rtl') ? -1 : 1;
+  edit(() => {
+    if (key === 'ArrowUp') F.y = Math.max(0, F.y - dy);
+    else if (key === 'ArrowDown') F.y = Math.min(g.H - F.h, F.y + dy);
+    else F.x = clamp(F.x + side, 0, N.cols - F.w);
+  });
+}
+/* an article goes on in a new frame on the next page (a new page when there is none, or no room) */
+function contArticle(id, o = {}) {
+  const it = at(id);
+  if (!it || it.F.t !== 'art') return null;
+  let C = null;
+  const run = () => {
+    const chain = chainOf(N, it.F), last = chain[chain.length - 1], lp = at(last.id).pi, g = grid(N);
+    const w = clamp(last.w, 2, N.cols);
+    let p = null;
+    for (let pi = lp + 1; pi < N.pages.length && !p; pi++) { const s = freeSpot(N.pages[pi], w, 60) || freeSpot(N.pages[pi], 2, 60); if (s) p = { pi, ...s }; }
+    if (!p) { if (N.pages.length >= MAX_PAGES) return; N.pages.splice(lp + 1, 0, { id: uid(), fr: [] }); p = { pi: lp + 1, x: 0, y: 0 }; }
+    const P = N.pages[p.pi], fit = s => !P.fr.some(F => F.x < p.x + w && p.x < F.x + F.w && F.y < p.y + s && p.y < F.y + F.h);
+    let hh = 60;
+    while (hh + 10 <= g.H - p.y && fit(hh + 10)) hh += 10;
+    C = normFrame({ t: 'cont', of: it.F.id, x: p.x, y: p.y, w: Math.min(w, N.cols - p.x), h: hh, c: last.c }, N, allIds());
+    P.fr.push(C);
+    last.nx = C.id;
+    PG = p.pi;
+  };
+  if (o.quiet) { run(); fixChains(N); } else edit(run);
+  if (!C) { if (!o.quiet) toast(T('אין מקום לעוד עמודים בעיתון הזה')); return null; }
+  if (!o.quiet) { goFrame(C.id); toast(T('הכתבה ממשיכה בעמוד {0}', at(C.id).pi + 1), { icon: 'insert_page_break' }); }
+  return C;
+}
+function unlinkArticle(id) {
+  const it = at(id);
+  if (!it || it.F.t !== 'art') return;
+  edit(() => {
+    const m = index(N);
+    for (const C of chainOf(N, it.F, m).slice(1)) { const c = m.get(C.id); c.P.fr = c.P.fr.filter(x => x !== C); }
+    delete it.F.nx;
+    SEL = it.F.id;
+  });
+}
+function addPage(dup = false) {
+  if (!N || N.pages.length >= MAX_PAGES) return;
+  edit(() => {
+    const src = N.pages[PG], P = { id: uid(), fr: [] };
+    if (dup && src) {
+      const ids = allIds();
+      for (const F of src.fr) { if (F.t === 'cont' || F.t === 'mast') continue; const C = clone(F); delete C.id; delete C.nx; P.fr.push(normFrame(C, N, ids)); }
+    }
+    N.pages.splice(PG + 1, 0, P);
+    PG++;
+    SEL = null;
+  });
+  const pw = V.pages.children[PG];
+  if (pw) pw.scrollIntoView({ block: 'start', behavior: 'smooth' });
+}
+function delPage() {
+  if (!N || N.pages.length < 2) { toast(T('בעיתון צריך להישאר לפחות עמוד אחד')); return; }
+  edit(() => { N.pages.splice(PG, 1); PG = Math.min(PG, N.pages.length - 1); SEL = null; });
+}
+function setSize(sz) {
+  if (!N || !SIZES[sz] || N.size === sz) return;
+  edit(() => {
+    const k = (SIZES[sz].h - SIZES[sz].mt - SIZES[sz].mb) / grid(N).H;
+    N.size = sz;
+    for (const P of N.pages) for (const F of P.fr) { F.y = snapH(F.y * k); F.h = Math.max(minH(F), snapH(F.h * k)); }
+  });
+}
+
+/* =========================================================
+   pictures: from the computer, a paste or a drop. Kept as JPEG on white, at most 1800 pixels across
+   ========================================================= */
+function readImage(f) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(f), im = new Image();
+    im.onload = () => {
+      const k = Math.min(1, 1800 / Math.max(im.naturalWidth, im.naturalHeight, 1));
+      const cv = document.createElement('canvas');
+      cv.width = Math.max(1, Math.round(im.naturalWidth * k)); cv.height = Math.max(1, Math.round(im.naturalHeight * k));
+      const cx = cv.getContext('2d');
+      cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height);
+      cx.drawImage(im, 0, 0, cv.width, cv.height);
+      URL.revokeObjectURL(url);
+      res(cv.toDataURL('image/jpeg', 0.88));
+    };
+    im.onerror = () => { URL.revokeObjectURL(url); rej(new Error('img')); };
+    im.src = url;
+  });
+}
+function pickImage(id, pn) {
+  const inp = h('input', { type: 'file', accept: 'image/*', hidden: true });
+  inp.addEventListener('change', () => { const f = inp.files && inp.files[0]; inp.remove(); if (f) putImage(f, id, pn); });
+  document.body.append(inp);
+  inp.click();
+}
+async function putImage(f, id, pn) {
+  let src;
+  try { src = await readImage(f); } catch { toast(T('לא הצלחתי לפתוח את התמונה')); return; }
+  const it = at(id);
+  if (!it || !live()) return;
+  edit(() => {
+    const F = it.F;
+    if (F.t === 'strip') { const i = pn != null ? pn : Math.max(0, F.pn.findIndex(p => !p.src)); if (F.pn[i]) F.pn[i].src = src; }
+    else F.src = src;
+  });
+}
+/* a picture dropped on the window or pasted: into the chosen picture, ad or strip, or a new picture frame */
+function image(f) {
+  if (!live() || !f) return;
+  const it = SEL && at(SEL);
+  if (it && (it.F.t === 'pic' || it.F.t === 'ad' || it.F.t === 'strip')) { putImage(f, it.F.id); return; }
+  const F = addFrame('pic');
+  if (F) putImage(f, F.id);
+}
+
+/* =========================================================
+   the crossword's words and clues (README "עיתון", "תשבץ")
+   ========================================================= */
+function cxDialog(id) {
+  const it = at(id);
+  if (!it || it.F.t !== 'cx') return;
+  const rows = h('div', { class: 'nw-cxrows' });
+  const row = (a = '', c = '') => {
+    const r = h('div', { class: 'nw-cxrow' },
+      h('input', { class: 'field', type: 'text', value: a, placeholder: T('מילה'), 'aria-label': T('מילה'), maxlength: '13' }),
+      h('input', { class: 'field', type: 'text', value: c, placeholder: T('הגדרה'), 'aria-label': T('הגדרה'), maxlength: '200' }),
+      h('button', { class: 'icon-btn', type: 'button', title: T('מחיקת השורה'), 'aria-label': T('מחיקת השורה'), onclick: () => r.remove() }, icon('close')));
+    rows.append(r);
+  };
+  for (const w of it.F.ws) row(w.a, w.c);
+  for (let i = it.F.ws.length; i < 8; i++) row();
+  const body = h('div', { class: 'nw-cxd' },
+    h('p', { class: 'muted small', text: T('כותבים מילה והגדרה בכל שורה. התשבץ מסדר לבד את המילים כך שיצטלבו.') }),
+    rows, h('button', { class: 'btn small', type: 'button', onclick: () => row() }, icon('add'), T('עוד מילה')));
+  modal({ title: T('המילים בתשבץ'), wide: true, body, actions: [{ label: T('בניית התשבץ'), kind: 'primary', icon: 'grid_on', run: () => {
+    const list = [...rows.children].map(r => { const [a, c] = r.querySelectorAll('input'); return { a: a.value, c: c.value }; }).filter(o => cxNorm(o.a).length >= 2);
+    if (!list.length) { toast(T('צריך לפחות מילה אחת עם שתי אותיות')); return false; }
+    let left = [];
+    const cur = at(id);
+    if (!cur) return;
+    edit(() => { left = cxApply(cur.F, list); });
+    if (left.length) toast(TN('{n} מילים לא נכנסו לתשבץ', left.length) + ': ' + left.map(w => w.a).join(', '), { ms: 8000 });
+  } }, { label: T('ביטול'), value: false }] });
+}
+function cxApply(F, list) {
+  const b = cxBuild(list, 13);
+  F.ws = b.ws;
+  F.cw = b.cw; F.ch = b.ch;
+  return b.left;
+}
+
+/* =========================================================
+   the keyboard
+   ========================================================= */
+function onKey(e) {
+  if (!live() || MODALS.length) return false;
+  const mod = e.ctrlKey || e.metaKey;
+  const el = e.target && e.target.closest && e.target.closest('.np-ce');
+  if (mod && !e.altKey && e.code === 'KeyZ') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); return true; }
+  if (mod && !e.altKey && e.code === 'KeyY') { e.preventDefault(); redo(); return true; }
+  if (el && V.pages && V.pages.contains(el)) return fieldKey(e, el);
+  if (e.target && e.target.closest && e.target.closest('input,textarea,select,[contenteditable="true"]')) return false;
+  if (!SEL) return false;
+  if ((e.key === 'Delete' || e.key === 'Backspace') && !mod) { e.preventDefault(); delFrame(SEL); return true; }
+  if (mod && !e.altKey && e.code === 'KeyD') { e.preventDefault(); dupFrame(SEL); return true; }
+  if (/^Arrow/.test(e.key) && !mod && !e.altKey) { e.preventDefault(); nudge(e.key, e.shiftKey); return true; }
+  return false;
+}
+function onEsc() {
+  if (!live()) return false;
+  const a = document.activeElement;
+  if (a && V.pages && V.pages.contains(a) && a.closest('.np-ce')) { a.blur(); return true; }
+  if (SEL) { select(null); return true; }
+  return false;
+}
+
+/* =========================================================
+   the ribbon and the view
+   ========================================================= */
+const rbtn = (cmd, ic, label, o = {}) => h('button', { class: 'rb' + (o.big ? ' big' : '') + (o.cls ? ' ' + o.cls : ''), type: 'button', 'data-cmd': cmd, 'data-arg': o.arg, title: o.title || label, 'aria-label': label },
+  ic ? (typeof ic === 'string' ? icon(ic, o.flip ? 'flip' : null) : ic) : null, o.big || o.text ? h('span', { text: o.text || label }) : null);
+const group = (name, cls, ...kids) => h('div', { class: 'grp' }, h('div', { class: 'gb' + (cls ? ' ' + cls : '') }, kids), h('div', { class: 'gn', text: name }));
+const lookIcon = k => { const L = LOOKS[k]; return h('span', { class: 'nw-lk', style: { fontFamily: `"${L.mast}"`, color: L.ac, fontWeight: String(L.mw) }, 'aria-hidden': 'true', text: T('אב@lookicon') }); };
+function ribbonPanels() {
+  const undoGrp = () => group(T('ביטול@undo'), 'col', rbtn('nwUndo', 'undo', T('ביטול (Ctrl+Z)'), { flip: true }), rbtn('nwRedo', 'redo', T('חזרה (Ctrl+Y)'), { flip: true }));
+  V.home = h('div', { class: 'panel news-only', 'data-panel': 'nwhome', hidden: true },
+    undoGrp(),
+    group(T('הוספה'), '', rbtn('nwAdd', 'article', T('כתבה'), { big: true, arg: 'art', title: T('כתבה עם כותרת וטקסט בעמודות') }),
+      rbtn('nwAdd', 'image', T('תמונה'), { big: true, arg: 'pic', title: T('תמונה מהמחשב, עם שורה מתחתיה') }),
+      h('div', { class: 'nw-col' }, rbtn('nwAdd', 'format_quote', T('ציטוט'), { arg: 'quote', text: T('ציטוט'), cls: 'txt', title: T('משפט גדול שמישהו אמר') }),
+        rbtn('nwAdd', 'sticky_note_2', T('תיבה'), { arg: 'box', text: T('תיבה'), cls: 'txt', title: T('תיבה צבועה, למשל "הידעת?"') }),
+        rbtn('nwAdd', 'horizontal_rule', T('קו'), { arg: 'rule', text: T('קו'), cls: 'txt', title: T('קו שמפריד בין כתבות') }))),
+    group(T('מדורים'), '', rbtn('nwAdd', 'thermostat', T('מזג אוויר'), { big: true, arg: 'wx', title: T('תחזית לכמה ימים. לחיצה על תמונה של יום מחליפה אותה') }),
+      rbtn('nwAdd', 'grid_on', T('תשבץ'), { big: true, arg: 'cx', title: T('כותבים מילים והגדרות, והתשבץ נבנה לבד') }),
+      rbtn('nwAdd', 'view_column', T('קומיקס'), { big: true, arg: 'strip', title: T('רצועת קומיקס: משבצות עם ציור או תמונה ובלון דיבור') }),
+      rbtn('nwAdd', 'sell', T('פרסומת'), { big: true, arg: 'ad', title: T('מודעה במסגרת, עם מחיר ותמונה') })),
+    group(T('עמודים'), '', rbtn('nwPageAdd', 'note_add', T('עמוד חדש'), { big: true, title: T('עמוד חדש אחרי העמוד הזה') }),
+      h('div', { class: 'nw-col' }, rbtn('nwPageDup', 'content_copy', T('שכפול העמוד'), { text: T('שכפול'), cls: 'txt' }), rbtn('nwPageDel', 'delete', T('מחיקת העמוד'), { text: T('מחיקה'), cls: 'txt' }))),
+    group(T('שם העיתון'), '', rbtn('nwAdd', 'title', T('שם העיתון'), { big: true, arg: 'mast', title: T('השם הגדול בראש העמוד הראשון, עם הגיליון והתאריך') })));
+  V.look = h('div', { class: 'panel news-only', 'data-panel': 'nwlook', hidden: true },
+    undoGrp(),
+    group(T('סגנון'), 'nw-looks', LOOK_KEYS.map(k => rbtn('nwLook', lookIcon(k), T(LOOKS[k].n), { big: true, arg: k, cls: 'nw-lkb', title: T('הגופנים, הצבע והקווים של כל העיתון') }))),
+    group(T('גודל הדף'), '', rbtn('nwSize', 'crop_portrait', 'A4', { big: true, arg: 'a4', cls: 'nw-szb', title: T('דף רגיל להדפסה') }), rbtn('nwSize', 'crop_portrait', 'A3', { big: true, arg: 'a3', cls: 'nw-szb', title: T('דף כפול, כמו עיתון גדול') })),
+    group(T('כיוון'), '', rbtn('nwDir', 'format_textdirection_r_to_l', T('מימין לשמאל'), { big: true, arg: 'rtl', cls: 'nw-dirb', title: T('עיתון בעברית: הכתבות מתחילות מימין') }),
+      rbtn('nwDir', 'format_textdirection_l_to_r', T('משמאל לימין'), { big: true, arg: 'ltr', cls: 'nw-dirb', title: T('עיתון באנגלית: הכתבות מתחילות משמאל') })),
+    group(T('שמירה כקובץ'), '', rbtn('exportAs', 'picture_as_pdf', 'PDF', { big: true, arg: 'pdf', title: T('כל העיתון כקובץ PDF, עמוד אחרי עמוד') }),
+      rbtn('nwPng', 'image', T('תמונות'), { big: true, title: T('כל עמוד כתמונת PNG') })));
+  return [V.home, V.look];
+}
+function ribbonUI() {
+  if (!N || !V.look) return;
+  for (const b of V.look.querySelectorAll('.nw-lkb')) b.classList.toggle('on', b.dataset.arg === N.look);
+  for (const b of V.look.querySelectorAll('.nw-szb')) b.classList.toggle('on', b.dataset.arg === N.size);
+  for (const b of V.look.querySelectorAll('.nw-dirb')) b.classList.toggle('on', b.dataset.arg === N.dir);
+  undoUI();
+}
+const EDCSS = `
+#newsView .nw-main{position:relative;flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+.nw-vp{flex:1 1 auto;min-height:0;overflow:auto;background:var(--desk);padding:26px 0 48px;outline:none}
+.nw-pages{display:flex;flex-direction:column;align-items:center;gap:24px;min-width:min-content;padding:0 28px}
+.nw-pw{position:relative;flex:none;background:#fff;box-shadow:var(--shadow)}
+.nw-pw>.np-page{position:absolute;top:0;left:0;transform-origin:0 0;transform:scale(var(--k,1))}
+.np-ed{overflow:visible}
+.np-ed .np-f{cursor:move}
+.np-ed .np-f:hover:not(.np-sel){box-shadow:0 0 0 calc(1px*var(--iz)) rgba(39,67,216,.45)}
+.np-ed .np-ce{cursor:text}
+.np-ed .np-ce:focus{box-shadow:inset 0 0 0 calc(1px*var(--iz)) rgba(39,67,216,.25)}
+.np-ed .np-ic[data-ic]{cursor:pointer}
+.nw-selbox{position:absolute;pointer-events:none;box-shadow:0 0 0 calc(1.6px*var(--iz)) #2743d8;z-index:6}
+.nw-h{position:absolute;width:calc(12px*var(--iz));height:calc(12px*var(--iz));margin:calc(-6px*var(--iz));background:#fff;border:calc(1.6px*var(--iz)) solid #2743d8;border-radius:50%;pointer-events:auto;touch-action:none}
+.nw-h-n{top:0;inset-inline-start:50%;cursor:ns-resize}.nw-h-s{top:100%;inset-inline-start:50%;cursor:ns-resize}
+.nw-h-is{top:50%;inset-inline-start:0;cursor:ew-resize}.nw-h-ie{top:50%;inset-inline-start:100%;cursor:ew-resize}
+.nw-h-n-is{top:0;inset-inline-start:0}.nw-h-n-ie{top:0;inset-inline-start:100%}.nw-h-s-is{top:100%;inset-inline-start:0}.nw-h-s-ie{top:100%;inset-inline-start:100%}
+.np-page[dir=ltr] .nw-h-n-is,.np-page[dir=ltr] .nw-h-s-ie,.np-page[dir=rtl] .nw-h-n-ie,.np-page[dir=rtl] .nw-h-s-is{cursor:nwse-resize}
+.np-page[dir=ltr] .nw-h-n-ie,.np-page[dir=ltr] .nw-h-s-is,.np-page[dir=rtl] .nw-h-n-is,.np-page[dir=rtl] .nw-h-s-ie{cursor:nesw-resize}
+.nw-grip{position:absolute;bottom:100%;inset-inline-start:calc(-1.6px*var(--iz));width:calc(30px*var(--iz));height:calc(22px*var(--iz));margin-bottom:calc(2px*var(--iz));background:#2743d8;color:#fff;border-radius:calc(6px*var(--iz)) calc(6px*var(--iz)) 0 0;display:flex;align-items:center;justify-content:center;pointer-events:auto;cursor:move;touch-action:none}
+.nw-grip .ms{font-size:calc(17px*var(--iz))}
+.nw-k-mast .nw-grip{display:none}
+.nw-tools{position:absolute;z-index:30;display:flex;align-items:center;gap:2px;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:11px;box-shadow:var(--pop);padding:3px 6px;max-width:calc(100% - 12px);overflow-x:auto;scrollbar-width:none}
+.nw-tb{display:inline-flex;align-items:center;gap:3px;border:0;background:none;color:inherit;font:inherit;font-size:13px;padding:5px 6px;border-radius:7px;cursor:pointer;white-space:nowrap}
+.nw-tb:hover:not(:disabled){background:var(--surface-3)}
+.nw-tb.on{background:var(--accent-soft);color:var(--accent)}
+.nw-tb:disabled{opacity:.4;cursor:default}
+.nw-tb .ms{font-size:20px}
+.nw-tn{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:600;color:var(--text-2);padding:0 6px 0 2px;white-space:nowrap}
+.nw-tn .ms{font-size:18px}
+.nw-tl{font-size:12px;color:var(--text-2);white-space:nowrap;padding:0 2px}
+.nw-sep{width:1px;height:22px;background:var(--line);margin:0 3px;flex:none}
+.nw-bar{display:flex;align-items:center;gap:4px;padding:3px 8px;border-top:1px solid var(--line);background:var(--surface)}
+.nw-bar .grow{flex:1}
+.nw-col{display:flex;flex-direction:column;justify-content:center;gap:1px}
+.nw-lk{display:block;font-size:22px;line-height:1.15;min-width:30px;text-align:center}
+.rb.on .nw-lk{text-decoration:underline}
+.nw-off,#newsPrint{position:fixed;left:-100000px;top:0;pointer-events:none}
+@media print{
+  html.news-print #app{display:none!important}
+  html.news-print #newsPrint{position:static;left:auto}
+  html.news-print #newsPrint .np-page{break-after:page;page-break-after:always}
+}
+.nw-verpages{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;padding:6px}
+.nw-verpages .nw-pw,.nw-mini .nw-pw{position:relative;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.18)}
+.nw-gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:12px;max-height:min(56vh,560px);overflow-y:auto;overflow-x:hidden;padding:4px}
+.nw-tpl{display:flex;flex-direction:column;align-items:center;gap:7px;min-width:0;overflow:hidden;border:2px solid var(--line);border-radius:12px;padding:9px 6px 8px;background:var(--surface);color:var(--text);font:inherit;cursor:pointer}
+.nw-tpl:hover{border-color:var(--text-3)}
+.nw-tpl[aria-selected="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.nw-mini{pointer-events:none}
+.nw-opts{display:flex;flex-wrap:wrap;gap:10px 22px;margin:12px 0 4px;align-items:center}
+.nw-opts .seg{display:inline-flex}
+.nw-h4{font-weight:700;margin:4px 0 8px}
+.nw-go{display:flex;align-items:center;gap:12px;margin-top:12px}
+.nw-go .grow{flex:1}
+.nw-cxrows{display:grid;gap:6px;max-height:46vh;overflow:auto;padding:2px}
+.nw-cxrow{display:grid;grid-template-columns:minmax(90px,1fr) minmax(160px,2.4fr) auto;gap:6px;align-items:center}
+.nw-cxd>.btn{margin-top:8px}
+`;
+let edDone = false;
+function edCss() { if (edDone) return; edDone = true; document.head.append(h('style', { id: 'news-ed-css', text: EDCSS })); }
+function zoomBy(f) { if (!N) return; ZOOM = clamp(kScale() * f, 0.3, 3); layoutZoom(); placeTools(); }
+const COMMANDS = {
+  nwUndo: () => undo(), nwRedo: () => redo(),
+  nwAdd: a => {
+    if (!KINDS[a] || a === 'cont') return;
+    const F = addFrame(a);
+    if (!F) return;
+    if (a === 'pic') pickImage(F.id);
+    else if (a === 'cx') cxDialog(F.id);
+    else setTimeout(() => { const el = frameEl(F.id), f = el && el.querySelector('.np-ce'); if (f) f.focus(); }, 30);
+  },
+  nwPageAdd: () => addPage(), nwPageDup: () => addPage(true), nwPageDel: () => delPage(),
+  nwLook: a => { if (N && LOOKS[a] && N.look !== a) edit(() => { N.look = a; }); ribbonUI(); },
+  nwSize: a => { setSize(a); ribbonUI(); },
+  nwDir: a => { if (N && (a === 'rtl' || a === 'ltr') && N.dir !== a) edit(() => { N.dir = a; }); ribbonUI(); },
+  nwZoom: a => { if (a === 'in') zoomBy(1.2); else if (a === 'out') zoomBy(1 / 1.2); else { ZOOM = 0; layoutZoom(); placeTools(); } },
+  nwPng: () => pngDialog(),
+};
+function mount() {
+  if (V.vp) return;
+  ensureCss(); edCss();
+  const tabs = $('#tabs');
+  for (const [k, label] of [['nwhome', T('עיתון')], ['nwlook', T('עיצוב@news')]]) tabs.append(h('button', { class: 'tab news-only', role: 'tab', 'data-tab': k, 'aria-selected': 'false' }, label));
+  const rb = $('#ribbon');
+  for (const p of ribbonPanels()) rb.append(p);
+  const view = $('#newsView');
+  view.querySelectorAll('.nw-wait').forEach(n => n.remove());
+  V.pages = h('div', { class: 'nw-pages np-edroot' });
+  V.vp = h('div', { class: 'nw-vp', tabindex: '-1', 'aria-label': T('עמודי העיתון') }, V.pages);
+  V.tools = h('div', { class: 'nw-tools', role: 'toolbar', 'aria-label': T('המסגרת שבחרת'), hidden: true });
+  V.zp = h('button', { class: 'rb', type: 'button', 'data-cmd': 'nwZoom', 'data-arg': 'fit', title: T('כל רוחב הדף') }, '100%');
+  V.bar = h('div', { class: 'nw-bar' }, rbtn('nwPageAdd', 'note_add', T('עמוד חדש'), { text: T('עמוד חדש') }), h('i', { class: 'grow' }),
+    rbtn('nwZoom', 'remove', T('הקטנה'), { arg: 'out' }), V.zp, rbtn('nwZoom', 'add', T('הגדלה@zoom'), { arg: 'in' }));
+  V.main = h('div', { class: 'nw-main' }, V.vp, V.tools, V.bar);
+  view.append(V.main);
+  document.body.append(V.print = h('div', { id: 'newsPrint', 'aria-hidden': 'true' }));
+  const pg = V.pages;
+  pg.addEventListener('pointerdown', onDown);
+  pg.addEventListener('pointermove', onMove);
+  pg.addEventListener('pointerup', onUp);
+  pg.addEventListener('pointercancel', onUp);
+  pg.addEventListener('click', onClick);
+  pg.addEventListener('dblclick', onDbl);
+  pg.addEventListener('input', onInput);
+  pg.addEventListener('paste', onPaste);
+  pg.addEventListener('focusin', onFocusIn);
+  pg.addEventListener('focusout', onFocusOut);
+  pg.addEventListener('dragstart', e => e.preventDefault());
+  V.vp.addEventListener('scroll', () => placeTools(), { passive: true });
+  V.vp.addEventListener('wheel', e => { if (e.ctrlKey) { e.preventDefault(); zoomBy(e.deltaY < 0 ? 1.1 : 1 / 1.1); } }, { passive: false });
+  V.vp.addEventListener('dragover', e => { if ([...(e.dataTransfer.items || [])].some(i => i.kind === 'file' && /^image\//.test(i.type))) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } });
+  V.vp.addEventListener('drop', e => {
+    const f = [...(e.dataTransfer.files || [])].find(x => /^image\//.test(x.type));
+    if (!f || !N) return;
+    e.preventDefault(); e.stopPropagation();
+    const fr = e.target.closest && e.target.closest('.np-f'), it = fr && at(fr.dataset.id), pan = e.target.closest && e.target.closest('.np-pan');
+    if (it && (it.F.t === 'pic' || it.F.t === 'ad' || it.F.t === 'strip')) putImage(f, it.F.id, pan ? +pan.dataset.pn : undefined);
+    else image(f);
+  });
+  if (window.ResizeObserver) new ResizeObserver(() => { if (N && !ZOOM) { layoutZoom(); placeTools(); } }).observe(V.vp);
+  if (document.fonts) document.fonts.addEventListener('loadingdone', () => { if (N && !ACT && !(V.pages.contains(document.activeElement))) { flowAll(V.pages, N); selUI(); } });
+  try { document.execCommand('defaultParagraphSeparator', false, 'p'); } catch {}
+  Object.assign(CMD, COMMANDS);
+  if (NEWS_TABS.includes(S.tab)) selectTab(S.tab);
+}
+function stat() {
+  if (!live()) return;
+  $('#stPage').textContent = T('עמוד {0} מתוך {1}', PG + 1, N.pages.length);
+  $('#stWords').textContent = wordsLabel(countWords(textOf(N)));
+}
+const htmlText = s => { const d = h('div'); d.innerHTML = s || ''; return [...d.children].length ? [...d.children].map(p => p.textContent).join('\n') : d.textContent; };
+/* all the words in a newspaper: for the list, the search and the word count */
+function textOf(n) {
+  const out = [n.name, n.tag];
+  for (const P of n.pages) for (const F of P.fr) {
+    out.push(F.kick, F.head, F.sub, F.by, F.cap, F.text, F.who, F.city, F.price);
+    if (F.t === 'art' || F.t === 'box') out.push(htmlText(F.body));
+    else if (F.t === 'ad') out.push(F.body);
+    if (F.ws) out.push(...F.ws.map(w => w.c));
+    if (F.pn) out.push(...F.pn.map(p => p.text));
+  }
+  return out.filter(s => typeof s === 'string' && s.trim()).join('\n');
+}
+
+/* =========================================================
+   opening and closing a newspaper
+   ========================================================= */
+function reset() {
+  reflowSoon.cancel(); typingIdle.cancel();
+  N = null; LOADED = null; SEL = null; ACT = null; CHAIN = null; TYPING = null;
+  UNDO = []; REDO = [];
+  if (V.pages) V.pages.textContent = '';
+  if (V.tools) V.tools.hidden = true;
+}
+async function load(html, cur) {
+  mount();
+  GEN++;
+  reset();
+  LOADED = cur;
+  N = norm(html);
+  ZOOM = 0; PG = 0;
+  render();
+  ribbonUI(); stat();
+  const gen = GEN;
+  if (document.fonts) document.fonts.ready.then(() => { if (gen === GEN && N && !V.pages.contains(document.activeElement)) { flowAll(V.pages, N); selUI(); } });
+}
+/* another body in place of this one (a version brought back, a draft found), as one step that can be undone */
+function replace(html) {
+  if (!N) return;
+  edit(() => { N = norm(html); SEL = null; PG = clamp(PG, 0, N.pages.length - 1); });
+  ribbonUI();
+}
+const body = cur => N && LOADED === cur ? JSON.stringify(N) : null;
+/* the words being written go in now */
+function flush() {
+  if (!N) return false;
+  if (CHAIN && V.pages) { reflowSoon.cancel(); reflowChain(CHAIN); }
+  return true;
+}
+function whenIn(el, fn, n = 0) { if (el.isConnected) { requestAnimationFrame(() => fn()); return; } if (n < 300) requestAnimationFrame(() => whenIn(el, fn, n + 1)); }
+/* small pages of a newspaper (the versions window, the New window) */
+function minis(n, k, only) {
+  ensureCss(); edCss();
+  const z = SIZES[n.size] || SIZES.a4, box = h('div', { class: only != null ? 'nw-mini' : 'nw-verpages' });
+  box.style.setProperty('--k', k);
+  box.innerHTML = n.pages.map((_, i) => only != null && i !== only ? '' : `<div class="nw-pw" style="width:${(z.w * MM * k).toFixed(1)}px;height:${(z.h * MM * k).toFixed(1)}px">${pageHtml(n, i, false)}</div>`).join('');
+  whenIn(box, () => { flowAll(box, n); if (document.fonts) document.fonts.ready.then(() => flowAll(box, n)); });
+  return box;
+}
+const preview = html => minis(norm(html), 0.28);
+
+/* =========================================================
+   files: PDF and pictures (the pages drawn through an SVG with their fonts inside), and printing (the pages themselves)
+   ========================================================= */
+const FONT_CACHE = new Map();
+const dataUrl = b => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(b); });
+/* the look's fonts as CSS with the font files inside, so a page drawn as a picture looks like the page on screen */
+async function fontFaces(n) {
+  const L = LOOKS[n.look] || LOOKS.classic, fams = [...new Set([L.mast, L.head, L.body, L.kick])], key = fams.join('|');
+  if (FONT_CACHE.has(key)) return FONT_CACHE.get(key);
+  let css = '';
+  try {
+    // the same fonts under another address: the copy the page loaded may be kept without CORS (opaque), which can't be read
+    const href = document.getElementById('docFonts').href, url = /display=swap/.test(href) ? href.replace('display=swap', 'display=block') : href + '&display=block';
+    const all = await (await fetch(url)).text();
+    const faces = all.split('@font-face').slice(1).map(s => '@font-face' + s.slice(0, s.indexOf('}') + 1)).filter(f => fams.some(x => f.includes(`'${x}'`)));
+    css = (await Promise.all(faces.map(async f => {
+      const m = f.match(/url\((https:\/\/[^)]+)\)/);
+      if (!m) return '';
+      try { return f.replace(m[1], await dataUrl(await (await fetch(m[1])).blob())); } catch { return ''; }
+    }))).join('\n');
+  } catch {}
+  if (css) FONT_CACHE.set(key, css);
+  return css;
+}
+/* the pages laid out out of sight, for pictures, PDF and Claude's look */
+async function offscreen(n) {
+  ensureCss(); edCss();
+  const host = h('div', { class: 'nw-off', 'aria-hidden': 'true' });
+  host.innerHTML = n.pages.map((_, i) => pageHtml(n, i, false)).join('');
+  document.body.append(host);
+  if (document.fonts) await document.fonts.ready;
+  flowAll(host, n);
+  return host;
+}
+async function pageCanvas(host, n, pi, scale) {
+  const z = SIZES[n.size] || SIZES.a4, W = z.w * MM, H = z.h * MM;
+  const pg = host.querySelectorAll('.np-page')[pi].cloneNode(true);
+  const fonts = await fontFaces(n);
+  const xml = new XMLSerializer().serializeToString(pg);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(W * scale)}" height="${Math.round(H * scale)}" viewBox="0 0 ${W.toFixed(2)} ${H.toFixed(2)}"><foreignObject x="0" y="0" width="${W.toFixed(2)}" height="${H.toFixed(2)}"><div xmlns="http://www.w3.org/1999/xhtml"><style>${fonts}\n${CSS}</style>${xml}</div></foreignObject></svg>`;
+  const img = new Image();
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  await img.decode();
+  await sleep(40);
+  const cv = document.createElement('canvas');
+  cv.width = Math.round(W * scale); cv.height = Math.round(H * scale);
+  const cx = cv.getContext('2d');
+  cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height);
+  cx.drawImage(img, 0, 0, cv.width, cv.height);
+  return cv;
+}
+const freeCv = cv => { cv.width = cv.height = 0; };
+async function pdf() {
+  flush();
+  await loadScript(LIB.jspdf);
+  const J = window.jspdf && window.jspdf.jsPDF;
+  if (!J || !N) throw new Error('lib');
+  const n = clone(N), z = SIZES[n.size] || SIZES.a4, host = await offscreen(n);
+  try {
+    const doc = new J({ orientation: 'portrait', unit: 'mm', format: [z.w, z.h], compress: true });
+    for (let i = 0; i < n.pages.length; i++) {
+      const cv = await pageCanvas(host, n, i, z.w > 250 ? 2 : 2.6);
+      if (i) doc.addPage([z.w, z.h], 'portrait');
+      doc.addImage(cv.toDataURL('image/jpeg', 0.9), 'JPEG', 0, 0, z.w, z.h);
+      freeCv(cv);
+    }
+    return doc.output('blob');
+  } finally { host.remove(); }
+}
+function pngDialog() {
+  if (!N) return;
+  flush();
+  let all = N.pages.length > 1;
+  const seg = h('div', { class: 'seg', role: 'tablist' });
+  const draw = () => {
+    seg.textContent = '';
+    for (const [k, ic, label] of [[false, 'image', T('העמוד הזה')], [true, 'photo_library', T('כל העמודים')]]) seg.append(h('button', { type: 'button', role: 'tab', 'aria-selected': String(all === k), onclick: () => { all = k; draw(); } }, icon(ic), label));
+  };
+  draw();
+  modal({ title: T('שמירה כתמונות'), body: h('div', {}, seg, h('p', { class: 'muted small', text: T('כל עמוד נשמר כתמונת PNG חדה. כמה עמודים נשמרים יחד בקובץ ZIP.') })),
+    actions: [{ label: T('שמירה'), kind: 'primary', icon: 'download', run: () => { savePngs(all); } }, { label: T('ביטול'), value: false }] });
+}
+async function savePngs(all) {
+  const n = clone(N), list = all ? n.pages.map((_, i) => i) : [PG], name = safeName(displayTitle(LOADED.meta)), what = T('מכין את התמונות…');
+  const t = toast(what, { icon: 'hourglass_top', ms: 900000 }), txt = t.querySelector('span:not(.ms)');
+  let host = null;
+  try {
+    host = await offscreen(n);
+    const files = [];
+    for (const [k, i] of list.entries()) {
+      const cv = await pageCanvas(host, n, i, 2);
+      files.push([i, await new Promise(r => cv.toBlob(r, 'image/png'))]);
+      freeCv(cv);
+      if (txt) txt.textContent = `${what} ${Math.round((k + 1) / list.length * 100)}%`;
+    }
+    const num = i => String(i + 1).padStart(String(n.pages.length).length, '0');
+    if (files.length === 1) { t.remove(); await offerFile(`${name} ${num(files[0][0])}.png`, files[0][1]); return; }
+    await loadScript(LIB.pptx);   // JSZip comes with it
+    const zip = new window.JSZip();
+    for (const [i, b] of files) zip.file(`${name} ${num(i)}.png`, b);
+    const blob = await zip.generateAsync({ type: 'blob' });
+    t.remove();
+    await offerFile(`${name}.zip`, blob);
+  } catch (e) {
+    console.error(e); t.remove();
+    toast(T('לא הצלחתי להכין את הקובץ. כדאי לנסות שוב.'), { ms: 7000 });
+  } finally { if (host) host.remove(); }
+}
+/* printing: the pages themselves, each on its own sheet of its own size, with the text as text */
+async function print() {
+  if (!N) return null;
+  flush();
+  const z = SIZES[N.size] || SIZES.a4, rule = $('#pageRule'), before = rule.textContent;
+  V.print.innerHTML = N.pages.map((_, i) => pageHtml(N, i, false)).join('');
+  if (document.fonts) await document.fonts.ready;
+  flowAll(V.print, N);
+  rule.textContent = `@page{size:${z.w}mm ${z.h}mm;margin:0}`;
+  document.documentElement.classList.add('news-print');
+  return () => { document.documentElement.classList.remove('news-print'); V.print.textContent = ''; rule.textContent = before; };
+}
+
+/* =========================================================
+   a new newspaper: the "New" window's part (a ready one, the page's size, which way it reads)
+   ========================================================= */
+function chooser(box, close) {
+  ensureCss(); edCss();
+  box.textContent = '';
+  const p = nprefs();
+  let tpl = TEMPLATES.some(t => t.k === p.tpl) ? p.tpl : 'school', size = SIZES[p.size] ? p.size : 'a4', dir = p.dir === 'ltr' || p.dir === 'rtl' ? p.dir : UI_DIR;
+  const gal = h('div', { class: 'nw-gal', role: 'listbox', 'aria-label': T('תבניות') });
+  const cards = TEMPLATES.map(t => {
+    const b = h('button', { class: 'nw-tpl', type: 'button', role: 'option', 'aria-selected': String(tpl === t.k), onclick: () => { tpl = t.k; for (const c of cards) c.setAttribute('aria-selected', String(c === b)); } },
+      minis(fromTemplate(t.k, { dir }), 0.2, 0), h('b', { text: T(t.n) }));
+    gal.append(b);
+    return b;
+  });
+  const seg = (items, get, set) => {
+    const s = h('div', { class: 'seg', role: 'radiogroup' });
+    const draw = () => { s.textContent = ''; for (const [k, ic, label] of items) s.append(h('button', { type: 'button', role: 'radio', 'aria-checked': String(get() === k), onclick: () => { set(k); draw(); } }, icon(ic), label)); };
+    draw();
+    return s;
+  };
+  const opts = h('div', { class: 'nw-opts' },
+    h('span', { class: 'muted', text: T('גודל הדף') }), seg([['a4', 'crop_portrait', 'A4'], ['a3', 'crop_portrait', 'A3']], () => size, v => { size = v; }),
+    h('span', { class: 'muted', text: T('כיוון') }), seg([['rtl', 'format_textdirection_r_to_l', T('מימין לשמאל')], ['ltr', 'format_textdirection_l_to_r', T('משמאל לימין')]], () => dir, v => { dir = v; }));
+  const go = h('button', { class: 'btn primary', type: 'button' }, icon('newspaper'), T('יצירת עיתון'));
+  go.addEventListener('click', async () => {
+    Object.assign(p, { tpl, size, dir }); savePrefs(); close();
+    const n = fromTemplate(tpl, { size, dir });
+    await createDoc({ title: n.name, html: JSON.stringify(n), kind: 'news', page: { dir } });
+  });
+  box.append(h('div', { class: 'nw-h4', text: T('איזה עיתון') }), gal, opts,
+    h('div', { class: 'nw-go' }, h('span', { class: 'muted small grow', text: T('את הסגנון, הגודל וכל מסגרת אפשר לשנות גם אחר כך') }), go));
+}
+
+/* =========================================================
+   Claude (README "עיתון", "קלוד"): a whole newspaper from its articles, reading it, and changing it in steps
+   ========================================================= */
+const AI_KINDS = { mast: 'masthead', art: 'article', cont: 'continuation', pic: 'picture', quote: 'quote', box: 'box', rule: 'line', wx: 'weather', cx: 'crossword', strip: 'comic_strip', ad: 'ad' };
+const FROM_AI = Object.fromEntries(Object.entries(AI_KINDS).map(([k, v]) => [v, k]));
+const ICON_AI = { sun: 'sun', sunny: 'sun', clear: 'sun', partly_cloudy: 'part', part: 'part', cloud: 'cloud', cloudy: 'cloud', rain: 'rain', rainy: 'rain', storm: 'storm', thunder: 'storm', snow: 'snow', wind: 'wind', windy: 'wind' };
+const ICON_NAME = { sun: 'sunny', part: 'partly_cloudy', cloud: 'cloudy', rain: 'rain', storm: 'storm', snow: 'snow', wind: 'windy' };
+const S_ = (v, max) => str(v, max).trim();
+/* how tall an article must be for its words, about: Claude's newspaper is laid out before it is on screen, and settle()
+   then gives any article that is still too long a frame on the next page */
+function estH(n, F) {
+  const g = grid(n), span = g.span(F.w), colW = (span - (F.c - 1) * 3.6) / F.c;
+  const text = htmlText(F.body), paras = Math.max(1, text.split('\n').length);
+  const perLine = Math.max(8, colW / (9.5 * PT * 0.48));
+  const lines = Math.ceil(text.length / perLine) + paras * 0.5;
+  const hs = headSize(F, n) * PT, headLines = Math.max(1, Math.ceil((F.head || '').length * hs * 0.5 / span));
+  const head = headLines * hs * 1.12 + 2 + (F.kick ? 4.5 : 0) + (F.sub ? 6 : 0) + (F.by ? 4.5 : 0) + 3;
+  return head + Math.ceil(lines / F.c) * 9.5 * PT * 1.32 + 4;
+}
+function aiArticle(a) {
+  if (!a || typeof a !== 'object') throw new Error('Each article needs a headline and text.');
+  const head = S_(a.headline, 300), body = textToHtml(a.text || '');
+  if (!head && !body) throw new Error('Each article needs a headline or text.');
+  return { kick: S_(a.kicker, 80), head, sub: S_(a.subheadline, 400), by: S_(a.byline, 120), body, imp: ['lead', 'major', 'minor'].includes(a.importance) ? a.importance : '', cap: a.picture_caption != null ? S_(a.picture_caption, 400) : null };
+}
+/* frames that end with nothing under them grow to the bottom of the page, so no column ends in white */
+function stretch(n) {
+  const H = grid(n).H;
+  for (const P of n.pages) for (const F of P.fr) {
+    if (!['art', 'cont', 'box', 'cx'].includes(F.t)) continue;
+    const below = P.fr.some(G => G !== F && G.y >= F.y + F.h - 0.01 && G.x < F.x + F.w && F.x < G.x + G.w);
+    if (!below) F.h = Math.max(F.h, H - F.y);
+  }
+  clampGeom(n);
+}
+/* a whole newspaper from its parts: the name across the top, the lead story with its picture, a side column, the other
+   stories under them, and the sections at the end. Each frame takes the highest free place on the first page with room */
+function aiBlank(a = {}) {
+  const look = LOOKS[a.style] ? a.style : 'classic', size = SIZES[a.size] ? a.size : 'a4';
+  const dir = a.direction === 'ltr' || a.direction === 'left_to_right' ? 'ltr' : a.direction === 'rtl' || a.direction === 'right_to_left' ? 'rtl' : UI_DIR;
+  const arts = (Array.isArray(a.articles) ? a.articles : []).slice(0, 40).map(aiArticle);
+  const n = norm({ look, size, dir, cols: 6, name: S_(a.name || a.title, 120) || T('שם העיתון'), tag: S_(a.tagline, 200), issue: S_(a.issue, 60), date: S_(a.date, 60) || newsDate(), pages: [{}] });
+  const Hh = grid(n).H, k = Hh / 273, ids = new Set(), sky = [Array(n.cols).fill(0)];
+  const page = i => { while (n.pages.length <= i) { n.pages.push({ id: uid(), fr: [] }); sky.push(Array(n.cols).fill(0)); } };
+  const spot = (pi, w, hh, xs) => {
+    let best = null;
+    for (let x = 0; x + w <= n.cols; x++) {
+      if (xs && !xs.includes(x)) continue;
+      const y = Math.max(...sky[pi].slice(x, x + w));
+      if (y + hh <= Hh + 0.01 && (!best || y < best.y - 0.01)) best = { x, y };
+    }
+    return best;
+  };
+  const put = (t, w, hh, rest, o = {}) => {
+    hh = Math.min(Hh, Math.max(MIN_H, snapH(hh)));
+    for (let pi = o.from || 0; pi < MAX_PAGES; pi++) {
+      page(pi);
+      let s = spot(pi, w, hh, o.xs), hk = hh;
+      if (!s && o.shrink) { s = spot(pi, w, o.shrink, o.xs); if (s) hk = Math.max(o.shrink, Math.floor((Hh - s.y) / SNAP) * SNAP); }
+      if (!s) continue;
+      const F = normFrame({ ...rest, t, x: s.x, y: s.y, w, h: hk }, n, ids);
+      n.pages[pi].fr.push(F);
+      for (let x = s.x; x < s.x + w; x++) sky[pi][x] = s.y + hk + 2;
+      return F;
+    }
+    throw new Error('The newspaper is full: it can have at most ' + MAX_PAGES + ' pages.');
+  };
+  put('mast', n.cols, 34 * Math.min(k, 1.3), {});
+  const lead = arts.find(x => x.imp === 'lead') || arts[0], side = [];
+  if (a.weather && typeof a.weather === 'object') side.push(['wx', 46, { city: S_(a.weather.city, 60), days: (Array.isArray(a.weather.days) ? a.weather.days : []).slice(0, 7).map(d => ({ d: S_(d && d.day, 20), i: ICON_AI[d && d.icon] || 'sun', hi: S_(d && d.high, 6), lo: S_(d && d.low, 6) })) }]);
+  if (a.quote && typeof a.quote === 'object' && S_(a.quote.text, 600)) side.push(['quote', 42, { text: S_(a.quote.text, 600), who: S_(a.quote.by, 120) }]);
+  if (a.fact_box && typeof a.fact_box === 'object') side.push(['box', 64, { head: S_(a.fact_box.title, 200), body: textToHtml(a.fact_box.text || '') }]);
+  const mainW = side.length ? 4 : n.cols;
+  if (lead) {
+    if (lead.cap != null || lead.imp === 'lead') put('pic', mainW, 66 * k, { cap: lead.cap || '' }, { xs: [0] });
+    const F = normFrame({ t: 'art', w: mainW, ...lead, c: mainW >= 6 ? 3 : 2, hs: mainW >= 6 ? 30 : 26 }, n, new Set());
+    put('art', mainW, Math.min(Hh * 0.55, estH(n, F)), { ...lead, c: F.c, hs: F.hs }, { xs: [0], shrink: 60 });
+  }
+  for (const [t, hh, rest] of side) put(t, 2, hh * k, rest, { xs: [mainW] });
+  for (const x of arts) {
+    if (x === lead) continue;
+    const w = x.imp === 'major' || (!x.imp && htmlText(x.body).length > 900) ? 3 : 2;
+    if (x.cap != null) put('pic', w, 48 * k, { cap: x.cap });
+    const F = normFrame({ t: 'art', w, ...x }, n, new Set());
+    put('art', w, Math.min(Hh * 0.7, estH(n, F)), { ...x, c: F.c }, { shrink: 50 });
+  }
+  const last = n.pages.length - 1;
+  if (a.comic_strip && typeof a.comic_strip === 'object') put('strip', n.cols, 62 * k, { head: S_(a.comic_strip.title, 120), pn: (Array.isArray(a.comic_strip.panels) ? a.comic_strip.panels : []).slice(0, 6).map(p => ({ text: S_(p && p.text, 300) })) }, { from: last });
+  if (a.crossword && typeof a.crossword === 'object') {
+    const b = cxBuild((Array.isArray(a.crossword.words) ? a.crossword.words : []).map(w => ({ a: w && w.answer, c: w && w.clue })), 13);
+    if (!b.ws.length) throw new Error('The crossword needs words of at least two letters (words: [{ answer, clue }]).');
+    put('cx', 4, Math.max(84, b.ch * 6 + 30) * k, { head: S_(a.crossword.title, 80) || T('תשבץ'), ws: b.ws }, { from: last });
+  }
+  if (a.ad && typeof a.ad === 'object') put('ad', 2, 52 * k, { head: S_(a.ad.title, 120), body: S_(a.ad.text, 600), price: S_(a.ad.price, 40), v: 2 }, { from: last });
+  stretch(n);
+  return JSON.stringify(n);
+}
+/* any article still too long once it is on screen goes on in a frame on the next page (part of making it, not a step) */
+function settle() {
+  if (!live()) return 0;
+  let added = 0;
+  for (let round = 0; round < 12; round++) {
+    const over = [...new Set([...V.pages.querySelectorAll('.np-over')].map(e => e.dataset.over))];
+    if (!over.length) break;
+    let any = false;
+    for (const id of over) if (contArticle(id, { quiet: true })) { added++; any = true; }
+    stretch(N);
+    render();
+    if (!any) break;
+  }
+  if (added) changed();
+  return added;
+}
+const noEmpty = o => { for (const k of Object.keys(o)) if (o[k] === '' || o[k] == null || (Array.isArray(o[k]) && !o[k].length)) delete o[k]; return o; };
+/* the newspaper as Claude reads it: every page's frames with where they stand and what they say */
+function aiInfo() {
+  const over = new Set(V.pages ? [...V.pages.querySelectorAll('.np-over')].map(e => e.dataset.over) : []);
+  return { name: N.name, tagline: N.tag, issue: N.issue, date: N.date, style: N.look, styles: LOOK_KEYS.join(', '), size: N.size,
+    direction: N.dir === 'rtl' ? 'right_to_left' : 'left_to_right', columns: N.cols, page_height_mm: Math.round(grid(N).H),
+    pages: N.pages.map((P, i) => ({ page: i + 1, frames: P.fr.map(F => {
+      const o = { id: F.id, kind: AI_KINDS[F.t], column: F.x + 1, width_columns: F.w, top_mm: Math.round(F.y), height_mm: Math.round(F.h) };
+      if (F.t === 'art') Object.assign(o, { kicker: F.kick, headline: F.head, subheadline: F.sub, byline: F.by, text: htmlText(F.body), text_columns: F.c, continues_in: F.nx, too_long: over.has(F.id) || undefined });
+      else if (F.t === 'cont') Object.assign(o, { continues_article: F.of, text_columns: F.c, continues_in: F.nx });
+      else if (F.t === 'pic') Object.assign(o, { caption: F.cap, has_picture: !!F.src });
+      else if (F.t === 'quote') Object.assign(o, { text: F.text, by: F.who });
+      else if (F.t === 'box') Object.assign(o, { title: F.head, text: htmlText(F.body) });
+      else if (F.t === 'wx') Object.assign(o, { city: F.city, days: F.days.map(d => ({ day: d.d, icon: ICON_NAME[d.i], high: d.hi, low: d.lo })) });
+      else if (F.t === 'cx') Object.assign(o, { title: F.head, words: F.ws.map(w => ({ answer: w.a, clue: w.c, direction: w.d === 'a' ? 'across' : 'down' })), show_answers: F.sol });
+      else if (F.t === 'strip') Object.assign(o, { title: F.head, panels: F.pn.map(p => ({ text: p.text, has_picture: !!p.src })) });
+      else if (F.t === 'ad') Object.assign(o, { title: F.head, text: F.body, price: F.price, has_picture: !!F.src });
+      return noEmpty(o);
+    }) })) };
+}
+/* where a frame stands, from Claude's words: page, column, width_columns, top_mm, height_mm (each one optional) */
+function aiPlace(F, x, pi0) {
+  const g = grid(N), m = index(N), cur = m.get(F.id);
+  if (x.width_columns != null) F.w = Math.round(num(x.width_columns, 1, N.cols, F.w));
+  if (x.column != null) F.x = Math.round(num(x.column, 1, N.cols, 1)) - 1;
+  F.x = clamp(F.x, 0, N.cols - F.w);
+  if (x.height_mm != null) F.h = num(x.height_mm, minH(F), g.H, F.h);
+  if (x.top_mm != null) F.y = num(x.top_mm, 0, g.H, 0);
+  F.y = clamp(F.y, 0, g.H - F.h);
+  const pi = x.page != null ? Math.round(num(x.page, 1, N.pages.length, 1)) - 1 : pi0;
+  if (cur && pi != null && pi !== cur.pi) { cur.P.fr = cur.P.fr.filter(G => G !== F); N.pages[pi].fr.push(F); }
+  return pi != null ? pi : cur && cur.pi;
+}
+const placed = x => ['page', 'column', 'width_columns', 'top_mm', 'height_mm'].some(k => x[k] != null);
+/* what Claude writes into a frame of each kind */
+function aiFill(F, x) {
+  const has = k => x[k] != null, s = (k, max) => S_(x[k], max);
+  if (has('text_columns') && (F.t === 'art' || F.t === 'cont')) F.c = Math.round(num(x.text_columns, 1, 4, F.c));
+  switch (F.t) {
+    case 'mast': break;
+    case 'art':
+      if (has('kicker')) F.kick = s('kicker', 80); if (has('headline')) F.head = s('headline', 300); if (has('subheadline')) F.sub = s('subheadline', 400);
+      if (has('byline')) F.by = s('byline', 120); if (has('text')) F.body = textToHtml(x.text); if (has('headline_size')) F.hs = num(x.headline_size, 8, 120, headSize(F, N));
+      break;
+    case 'pic': if (has('caption')) F.cap = s('caption', 400); break;
+    case 'quote': if (has('text')) F.text = s('text', 600); if (has('by')) F.who = s('by', 120); break;
+    case 'box': if (has('title')) F.head = s('title', 200); if (has('text')) F.body = textToHtml(x.text); break;
+    case 'wx':
+      if (has('city')) F.city = s('city', 60);
+      if (Array.isArray(x.days) && x.days.length) F.days = x.days.slice(0, 7).map(d => ({ d: S_(d && d.day, 20), i: ICON_AI[d && d.icon] || 'sun', hi: S_(d && d.high, 6), lo: S_(d && d.low, 6) }));
+      break;
+    case 'cx':
+      if (has('title')) F.head = s('title', 80);
+      if (Array.isArray(x.words)) { const left = cxApply(F, x.words.map(w => ({ a: w && w.answer, c: w && w.clue }))); if (!F.ws.length) throw new Error('none of the words could be placed (each needs at least two letters)'); if (left.length) F.left = left.map(w => w.a); }
+      if (has('show_answers')) F.sol = !!x.show_answers;
+      break;
+    case 'strip':
+      if (has('title')) F.head = s('title', 120);
+      if (Array.isArray(x.panels) && x.panels.length) F.pn = x.panels.slice(0, 6).map((p, i) => ({ src: (F.pn[i] && F.pn[i].src) || '', text: S_(p && p.text, 300) }));
+      while (F.pn.length < 2) F.pn.push({ src: '', text: '' });
+      break;
+    case 'ad': if (has('title')) F.head = s('title', 120); if (has('text')) F.body = s('text', 600); if (has('price')) F.price = s('price', 40); break;
+  }
+}
+function aiAct(x) {
+  const act = x.action, m = () => index(N), get = id => { const it = m().get(String(id || '')); if (!it) throw new Error(`there is no frame with id "${id}"`); return it; };
+  switch (act) {
+    case 'set_masthead':
+      for (const [k, f, max] of [['name', 'name', 120], ['tagline', 'tag', 200], ['issue', 'issue', 60], ['date', 'date', 60]]) if (x[k] != null) N[f] = S_(x[k], max);
+      return { action: act };
+    case 'set_style':
+      if (x.style != null) { if (!LOOKS[x.style]) throw new Error(`style must be one of ${LOOK_KEYS.join(', ')}`); N.look = x.style; }
+      if (x.direction != null) N.dir = /^(rtl|right_to_left)$/.test(x.direction) ? 'rtl' : 'ltr';
+      if (x.size != null && SIZES[x.size] && x.size !== N.size) { const k = (SIZES[x.size].h - SIZES[x.size].mt - SIZES[x.size].mb) / grid(N).H; N.size = x.size; for (const P of N.pages) for (const F of P.fr) { F.y = snapH(F.y * k); F.h = Math.max(minH(F), snapH(F.h * k)); } }
+      return { action: act };
+    case 'add_page': {
+      if (N.pages.length >= MAX_PAGES) throw new Error(`a newspaper has at most ${MAX_PAGES} pages`);
+      const after = x.after != null ? Math.round(num(x.after, 0, N.pages.length, N.pages.length)) : N.pages.length;
+      N.pages.splice(after, 0, { id: uid(), fr: [] });
+      return { action: act, page: after + 1 };
+    }
+    case 'delete_page': {
+      if (N.pages.length < 2) throw new Error('a newspaper keeps at least one page');
+      const i = Math.round(num(x.page, 1, N.pages.length, 0)) - 1;
+      if (i < 0) throw new Error('page is needed');
+      N.pages.splice(i, 1);
+      return { action: act, page: i + 1 };
+    }
+    case 'add_article': case 'add_frame': {
+      const t = act === 'add_article' ? 'art' : FROM_AI[x.kind];
+      if (!t || t === 'cont' || t === 'mast' && N.pages.some(P => P.fr.some(F => F.t === 'mast'))) throw new Error(`kind must be one of ${Object.values(AI_KINDS).filter(k => k !== 'continuation' && k !== 'masthead').join(', ')}`);
+      const F = newFrame(t);
+      aiFill(F, x);
+      if (t === 'art' && x.text_columns == null) F.c = textCols(null, F.w);
+      let pi;
+      if (placed(x)) { const want = x.page != null ? Math.round(num(x.page, 1, N.pages.length, 1)) - 1 : 0; N.pages[want].fr.push(F); pi = aiPlace(F, x, want); }
+      else {
+        if (t === 'art') F.h = Math.min(grid(N).H * 0.7, Math.max(50, estH(N, F)));
+        const p = findPlace(F.w, F.h, 0);
+        if (!p) throw new Error('there is no room for it');
+        Object.assign(F, { x: p.x, y: p.y, h: p.h }); N.pages[p.pi].fr.push(F); pi = p.pi;
+      }
+      return { action: act, id: F.id, page: pi + 1, ...(F.left ? { words_left_out: F.left } : {}) };
+    }
+    case 'edit_frame': { const it = get(x.id); aiFill(it.F, x); const r = { action: act, id: it.F.id, ...(it.F.left ? { words_left_out: it.F.left } : {}) }; delete it.F.left; return r; }
+    case 'move_frame': { const it = get(x.id); const pi = aiPlace(it.F, x, it.pi); return { action: act, id: it.F.id, page: pi + 1 }; }
+    case 'delete_frame': {
+      const it = get(x.id), F = it.F, mm = m();
+      if (F.t === 'art') for (const C of chainOf(N, F, mm).slice(1)) { const c = mm.get(C.id); c.P.fr = c.P.fr.filter(G => G !== C); }
+      if (F.t === 'cont') for (const { F: G } of mm.values()) if (G.nx === F.id) { if (F.nx) G.nx = F.nx; else delete G.nx; }
+      it.P.fr = it.P.fr.filter(G => G !== F);
+      return { action: act, id: F.id };
+    }
+    case 'continue_article': {
+      const it = get(x.id);
+      if (it.F.t !== 'art') throw new Error('only an article can go on in another frame');
+      const C = contArticle(it.F.id, { quiet: true });
+      if (!C) throw new Error('there is no room for another page');
+      if (placed(x)) aiPlace(C, x, at(C.id).pi);
+      return { action: act, id: C.id, page: at(C.id).pi + 1 };
+    }
+    case 'set_crossword': {
+      const it = get(x.id);
+      if (it.F.t !== 'cx') throw new Error('that frame is not a crossword');
+      aiFill(it.F, x);
+      const r = { action: act, id: it.F.id, ...(it.F.left ? { words_left_out: it.F.left } : {}) };
+      delete it.F.left;
+      return r;
+    }
+  }
+  throw new Error('unknown action');
+}
+function aiEdit(a = {}) {
+  if (!N) throw new Error('No newspaper is open.');
+  const acts = Array.isArray(a.actions) ? a.actions : [];
+  if (!acts.length) throw new Error('actions is empty: nothing to do.');
+  if (acts.length > 100) throw new Error('At most 100 actions at a time.');
+  endTyping();
+  const before = clone(N), keep = N, done = [];
+  N = clone(N);
+  try {
+    acts.forEach((x, i) => { try { done.push(aiAct(x && typeof x === 'object' ? x : {})); } catch (e) { throw new Error(`Action ${i + 1} (${x && x.action}): ${e.message}`); } });
+    for (const P of N.pages) for (const F of P.fr) delete F.left;
+    fixChains(N);
+    clampGeom(N);
+  } catch (e) { N = keep; throw new Error(e.message + ' Nothing was changed.'); }
+  if (SEL && !at(SEL)) SEL = null;
+  commit(before);
+  render();
+  ribbonUI();
+  if (a.settle !== false) settle();
+  return { done, ...aiInfo() };
+}
+async function aiLook({ page: p, max = 1024 } = {}) {
+  if (!N) throw new Error('No newspaper is open.');
+  const i = p == null ? PG : clamp(Math.round(+p) - 1, 0, N.pages.length - 1);
+  const n = clone(N), z = SIZES[n.size] || SIZES.a4, host = await offscreen(n);
+  try {
+    const k = clamp(Math.round(+max) || 1024, 256, 2048) / (z.h * MM);
+    const cv = await pageCanvas(host, n, i, k), url = cv.toDataURL('image/jpeg', 0.86);
+    freeCv(cv);
+    return { data: url.slice(url.indexOf(',') + 1), mimeType: 'image/jpeg' };
+  } finally { host.remove(); }
+}
+
+window.INK_NEWS = {
+  load, unload: reset, replace, preview, chooser, flush, body,
+  text: html => textOf(norm(html)), meta: html => ({ pages: norm(html).pages.length }),
+  norm: html => JSON.stringify(norm(html)), blank: (k, o) => JSON.stringify(fromTemplate(k, o)),
+  pdf, print, pngs: () => pngDialog(),
+  key: onKey, esc: onEsc, stat, image,
+  ready: cur => !!N && LOADED === cur, count: () => N ? N.pages.length : 0,
+  // what is on screen, read only (for checking it from outside)
+  peek: () => N && { sel: SEL, pg: PG, undo: UNDO.length, redo: REDO.length, typing: !!TYPING, over: V.pages ? [...V.pages.querySelectorAll('.np-over')].map(e => e.dataset.over) : [], n: JSON.parse(JSON.stringify(N)) },
+  ai: { blank: aiBlank, info: () => aiInfo(), edit: aiEdit, look: aiLook, settle },
+  _t: { cxBuild, cxNorm, norm, fromTemplate, cleanHtml, textToHtml, joinParts, storyOffset, posAt, pageCanvas, offscreen },
+};
+
+// ==NEWS-END==
+})();
