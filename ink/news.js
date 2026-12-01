@@ -35,7 +35,15 @@
 const SIZES = {
   a4: { n: 'A4', w: 210, h: 297, mt: 12, mb: 12, ms: 11, gut: 4 },
   a3: { n: 'A3', w: 297, h: 420, mt: 15, mb: 15, ms: 14, gut: 5 },
+  letter: { n: 'Letter', w: 215.9, h: 279.4, mt: 12, mb: 12, ms: 11, gut: 4 },
+  a5: { n: 'A5', w: 148, h: 210, mt: 9, mb: 9, ms: 8, gut: 3 },
 };
+const SIZE_K = { a3: 1.3, a5: 0.72 };   // titles grow and shrink with the page
+const SIZE_T = { a4: N_('דף רגיל להדפסה'), a3: N_('דף כפול, כמו עיתון גדול'), letter: N_('הדף הרגיל באמריקה'), a5: N_('חצי דף, כמו חוברת קטנה') };
+/* the whole newspaper's paper, a border around each page, and how pages are numbered (README "עיתון", "עמודים") */
+const PAPERS = ['', 'cream', 'old', 'gray'], PAPER_N = { '': N_('לבן'), cream: N_('שמנת'), old: N_('נייר ישן'), gray: N_('אפור') };
+const PBORDERS = ['', 'thin', 'double', 'dots'];
+const PNUMS = ['', 'dash', 'word', 'end', 'none'];
 /* a look: the fonts of the name, titles, text and small labels, its color (ac), a light tint for boxes, and its rules.
    All the fonts are loaded by the app already (#docFonts) */
 const LOOKS = {
@@ -45,6 +53,11 @@ const LOOKS = {
   science: { n: N_('מדע וטבע'), mast: 'Rubik', mw: 700, head: 'Rubik', hw: 700, body: 'Assistant', kick: 'Rubik', ac: '#0f7a64', tint: '#e7f5f0', rule: 'thin' },
   kids: { n: N_('ילדים'), mast: 'Fredoka', mw: 700, head: 'Varela Round', hw: 400, body: 'Varela Round', kick: 'Fredoka', ac: '#e8590c', tint: '#fff3e2', rule: 'dots', round: true },
   magazine: { n: N_('מגזין'), mast: 'Bellefair', mw: 400, head: 'Frank Ruhl Libre', hw: 700, body: 'Assistant', kick: 'Assistant', ac: '#6f2dbd', tint: '#f3ecfb', rule: 'thin' },
+  vintage: { n: N_('וינטג׳'), mast: 'Frank Ruhl Libre', mw: 900, head: 'Frank Ruhl Libre', hw: 700, body: 'David Libre', kick: 'Frank Ruhl Libre', ac: '#7b4a1e', tint: '#f1e6cc', rule: 'double' },
+  pastel: { n: N_('פסטל'), mast: 'Fredoka', mw: 700, head: 'Rubik', hw: 700, body: 'Assistant', kick: 'Rubik', ac: '#ae3ec9', tint: '#fdeef8', rule: 'thin', round: true },
+  tabloid: { n: N_('צהובון'), mast: 'Suez One', mw: 400, head: 'Suez One', hw: 400, body: 'Heebo', kick: 'Heebo', ac: '#e03131', tint: '#fff3bf', rule: 'thick', hk: 1.2 },
+  comic: { n: N_('קומיקס'), mast: 'Amatic SC', mw: 700, head: 'Fredoka', hw: 700, body: 'Varela Round', kick: 'Fredoka', ac: '#1971c2', tint: '#e7f5ff', rule: 'thick', round: true },
+  minimal: { n: N_('מינימלי'), mast: 'IBM Plex Sans Hebrew', mw: 700, head: 'IBM Plex Sans Hebrew', hw: 600, body: 'IBM Plex Sans Hebrew', kick: 'IBM Plex Sans Hebrew', ac: '#343a40', tint: '#f8f9fa', rule: 'none' },
 };
 const LOOK_KEYS = Object.keys(LOOKS);
 const KINDS = {
@@ -377,9 +390,18 @@ function norm(raw) {
     name: str(o.name, 120), tag: str(o.tag, 200), issue: str(o.issue, 60), date: str(o.date, 60),
     pages: [],
   };
+  // what only some newspapers have is kept only when it is set
+  if (PAPERS.includes(o.paper) && o.paper) N.paper = o.paper;
+  if (PBORDERS.includes(o.pb) && o.pb) N.pb = o.pb;
+  if (PNUMS.includes(o.pnum) && o.pnum) N.pnum = o.pnum;
+  for (const [k, max] of [['hdate', 60], ['price', 60], ['next', 200]]) { const v = str(o[k], max).trim(); if (v) N[k] = v; }
+  const logo = okSrc(o.logo);
+  if (logo) N.logo = logo;
   const ids = new Set();
   for (const pg of (Array.isArray(o.pages) ? o.pages : []).slice(0, MAX_PAGES)) {
     const P = { id: okId(pg && pg.id, ids), fr: [] };
+    const sec = str(pg && pg.sec, 40).trim();
+    if (sec) P.sec = sec;   // the page's section ("ספורט"), on its running head
     for (const f of (Array.isArray(pg && pg.fr) ? pg.fr : []).slice(0, MAX_FRAMES)) { const F = normFrame(f, N, ids); if (F) P.fr.push(F); }
     N.pages.push(P);
   }
@@ -436,8 +458,29 @@ const TEMPLATES = [
   { k: 'science', look: 'science', n: N_('מדע וטבע'), name: N_('גלילאו הצעיר'), tag: N_('עיתון המדע והטבע'), kicks: [N_('חלל'), N_('בעלי חיים'), N_('המצאות'), N_('כדור הארץ')] },
   { k: 'kids', look: 'kids', n: N_('עיתון ילדים'), name: N_('עיתון הילדים'), tag: N_('חדשות, חידות וצחוקים'), kicks: [N_('חדשות'), N_('חידון'), N_('טבע'), N_('יצירה')] },
   { k: 'magazine', look: 'magazine', n: N_('מגזין'), name: N_('המגזין'), tag: N_('סיפורים, אנשים ורעיונות'), kicks: [N_('כתבת שער'), N_('אנשים'), N_('עיצוב@kicker'), N_('מוזיקה')] },
+  { k: 'holiday', look: 'pastel', n: N_('חגים'), name: N_('עיתון החג'), tag: N_('כל מה שצריך לדעת לפני החג'), kicks: [N_('חג שמח'), N_('מתכונים'), N_('משחקים'), N_('יצירה')],
+    side: () => [['cd', 46, { what: T('עד החג') }], ['quote', 42, { text: T('חג זה הזמן להיות ביחד'), who: T('המערכת') }], ['box', 70, BOX()]],
+    p2: art => [['art', 0, 4, 0, 94, art()], ['rc', 4, 2, 0, 120], ['cg', 0, 4, 96, 60], ['wsr', 0, 4, 158, 115], ['jk', 4, 2, 122, 50], ['pl', 4, 2, 174, 99]] },
+  { k: 'yearbook', look: 'school', n: N_('ספר מחזור'), name: N_('ספר המחזור'), tag: N_('השנה שלנו ביחד'), kicks: [N_('רגעים מהשנה'), N_('המורים'), N_('הטיול השנתי'), N_('חלומות')],
+    side: () => [['big', 46, { num: '32', text: T('תלמידים בכיתה') }], ['quote', 42, { text: T('היינו כיתה אחת גדולה'), who: T('המחנכת') }], ['box', 70, BOX()]],
+    p2: () => [['tl', 0, 2, 0, 120], ['gal', 2, 4, 0, 80, { ims: [{}, {}, {}], cap: T('רגעים מהשנה') }], ['iv', 2, 4, 82, 92], ['cg', 0, 2, 122, 52], ['drw', 0, 2, 176, 97], ['edn', 2, 4, 176, 97]] },
+  { k: 'family', look: 'pastel', n: N_('עיתון משפחתי'), name: N_('חדשות המשפחה'), tag: N_('מה קרה אצלנו החודש'), kicks: [N_('חדשות הבית'), N_('טיולים'), N_('מטבח'), N_('סבא וסבתא')],
+    side: () => [['cd', 46, { what: T('ליום ההולדת של סבתא') }], ['quote', 42, { text: T('בית זה המקום שבו צוחקים הכי הרבה'), who: T('אבא') }], ['box', 70, BOX()]],
+    p2: art => [['art', 0, 4, 0, 94, art()], ['rc', 4, 2, 0, 120], ['ev', 0, 2, 96, 80], ['cg', 2, 2, 96, 80], ['jk', 4, 2, 122, 50], ['ba', 0, 4, 178, 95], ['pl', 4, 2, 174, 99]] },
+  { k: 'gaming', look: 'comic', n: N_('גיימינג'), name: N_('גיימינג היום'), tag: N_('משחקים, טיפים ותוצאות'), kicks: [N_('משחק החודש'), N_('טיפים'), N_('תחרויות'), N_('חדש בחנות')],
+    side: () => [['pl', 56], ['big', 40, { num: '1,000,000', text: T('שחקנים ביום הראשון') }], ['box', 62, BOX()]],
+    p2: art => [['art', 0, 4, 0, 94, art()], ['lg', 4, 2, 0, 60], ['scr', 4, 2, 62, 46], ['iv', 0, 4, 96, 90], ['su', 4, 2, 110, 86], ['bc', 0, 4, 188, 85], ['jk', 4, 2, 198, 75]] },
+  { k: 'books', look: 'vintage', n: N_('ספרים'), name: N_('פינת הקריאה'), tag: N_('ספרים שאהבנו וספרים שמחכים לנו'), kicks: [N_('ספר החודש'), N_('המלצות'), N_('ראיון עם סופרת'), N_('קלאסיקה')],
+    side: () => [['bc', 56], ['quote', 42, { text: T('ספר הוא חבר שתמיד מחכה לך'), who: T('פתגם') }], ['box', 60, BOX()]],
+    p2: art => [['art', 0, 4, 0, 94, art()], ['pl', 4, 2, 0, 64, { head: T('איזה סוג ספרים אתם הכי אוהבים?'), opts: [{ t: T('הרפתקאות'), v: '14' }, { t: T('קומיקס'), v: '11' }, { t: T('מדע'), v: '6' }] }],
+      ['iv', 0, 4, 96, 100, { head: T('ראיון עם סופרת') }], ['rdl', 4, 2, 66, 50], ['edn', 4, 2, 118, 76], ['toc', 4, 2, 196, 77], ['cx', 0, 4, 198, 75, CXT()]] },
   { k: 'blank', look: 'classic', n: N_('ריק'), name: N_('שם העיתון'), tag: '' },
 ];
+/* what the ready newspapers and pages put in a quote, a box and a crossword */
+const QUOTE = () => ({ text: T('עיתון טוב מתחיל בשאלה טובה'), who: T('העורך הראשי') });
+const BOX = () => ({ head: T('הידעת?'), body: '<p>' + esc(T('כאן כותבים עובדה מעניינת וקצרה, שתגרום לקוראים להגיד וואו.')) + '</p>' });
+const CXT = () => ({ head: T('תשבץ'), ws: cxBuild(CX_WORDS.map(([a, c]) => ({ a: T(a), c: T(c) })), 11).ws });
+const secMake = t => (SEC[t] && SEC[t].make ? SEC[t].make() : {});
 const P1 = N_('זו כתבה לדוגמה. לוחצים על הטקסט וכותבים במקומו את הכתבה שלכם.');
 const P2 = N_('אפשר לגרור את המסגרת למקום אחר בעמוד, לשנות את הגודל שלה מהידיות, ולבחור כמה עמודות טקסט יהיו בה.');
 const P3 = N_('כשכתבה ארוכה מהמסגרת שלה, היא ממשיכה למסגרת אחרת או לעמוד הבא, והעיתון כותב לבד באיזה עמוד היא ממשיכה.');
@@ -451,21 +494,23 @@ function newsDate() {
 function fromTemplate(k = 'school', o = {}) {
   const tp = TEMPLATES.find(t => t.k === k) || TEMPLATES[0];
   const N = norm({ look: tp.look, size: o.size || 'a4', cols: 6, dir: o.dir, name: T(tp.name), tag: tp.tag ? T(tp.tag) : '', issue: T('גיליון {0}', 1), date: newsDate(), pages: [{}] });
-  const p1 = N.pages[0].fr, F = (t, x, w, y, hh, rest = {}) => normFrame({ t, x, w, y, h: hh, ...rest }, N, new Set());
+  const p1 = N.pages[0].fr, F = (t, x, w, y, hh, rest = {}) => normFrame({ t, x, w, y, h: hh, ...secMake(t), ...rest }, N, new Set());
   p1.push(F('mast', 0, 6, 0, 34));
   if (tp.k === 'blank') return scaleTo(N);
   const kick = i => T(tp.kicks[i % tp.kicks.length]);
   p1.push(F('pic', 0, 4, 36, 66, { cap: T('כאן כותבים מה רואים בתמונה') }));
   p1.push(F('art', 0, 4, 104, 94, { kick: kick(0), head: T('כאן כותבים את הכותרת הראשית'), sub: T('שורה קצרה שמספרת במה מדובר'), by: T('מאת: שם הכותב'), body: sample(6), hs: 26 }));
-  p1.push(F('wx', 4, 2, 36, 46, { city: T('העיר שלנו'), days: defDays() }));
-  p1.push(F('quote', 4, 2, 84, 42, { text: T('עיתון טוב מתחיל בשאלה טובה'), who: T('העורך הראשי') }));
-  p1.push(F('box', 4, 2, 128, 70, { head: T('הידעת?'), body: '<p>' + esc(T('כאן כותבים עובדה מעניינת וקצרה, שתגרום לקוראים להגיד וואו.')) + '</p>' }));
+  // the column beside the lead story: the weather, a quote and a box, unless the ready one has its own
+  let sy = 36;
+  for (const [t, hh, rest] of (tp.side ? tp.side() : [['wx', 46, { city: T('העיר שלנו'), days: defDays() }], ['quote', 42, QUOTE()], ['box', 70, BOX()]])) { p1.push(F(t, 4, 2, sy, hh, rest)); sy += hh + 2; }
   p1.push(F('art', 0, 3, 200, 75, { kick: kick(1), head: T('עוד כתבה מעניינת'), by: T('מאת: שם הכותב'), body: sample(3) }));
   p1.push(F('art', 3, 3, 200, 75, { kick: kick(2), head: T('כותרת של כתבה'), by: T('מאת: שם הכותב'), body: sample(3) }));
   const p2 = { id: uid(), fr: [] };
   N.pages.push(p2);
-  const F2 = (t, x, w, y, hh, rest = {}) => normFrame({ t, x, w, y, h: hh, ...rest }, N, new Set());
-  p2.fr.push(F2('art', 0, 4, 0, 92, { kick: kick(3), head: T('כתבה בעמוד השני'), sub: T('שורה קצרה שמספרת במה מדובר'), by: T('מאת: שם הכותב'), body: sample(5) }));
+  const F2 = (t, x, w, y, hh, rest = {}) => normFrame({ t, x, w, y, h: hh, ...secMake(t), ...rest }, N, new Set());
+  const art2 = () => ({ kick: kick(3), head: T('כתבה בעמוד השני'), sub: T('שורה קצרה שמספרת במה מדובר'), by: T('מאת: שם הכותב'), body: sample(5) });
+  if (tp.p2) { for (const [t, x, w, y, hh, rest] of tp.p2(art2)) p2.fr.push(F2(t, x, w, y, hh, rest)); return scaleTo(N); }
+  p2.fr.push(F2('art', 0, 4, 0, 92, art2()));
   p2.fr.push(F2('pic', 4, 2, 0, 50, { cap: T('כאן כותבים מה רואים בתמונה') }));
   p2.fr.push(F2('ad', 4, 2, 52, 40, { head: T('מכירת עוגות'), body: T('ביום חמישי בהפסקה הגדולה, ליד הספרייה. כל הכסף הולך לטיול השנתי.'), price: T('5 שקלים'), v: 2 }));
   p2.fr.push(F2('strip', 0, 6, 96, 62, { head: T('הקומיקס של השבוע'), pn: [{ text: T('שלום! ראית את העיתון החדש?') }, { text: T('ברור! יש בו אפילו תשבץ.') }, { text: T('אז למה אתה עדיין פה?') }] }));
@@ -475,10 +520,17 @@ function fromTemplate(k = 'school', o = {}) {
   return scaleTo(N);
 }
 /* the ready ones are drawn for A4: on a bigger page every frame grows down with it */
-function scaleTo(N) {
-  const a4 = SIZES.a4.h - SIZES.a4.mt - SIZES.a4.mb, k = grid(N).H / a4;
-  if (Math.abs(k - 1) > 0.01) for (const P of N.pages) for (const F of P.fr) { F.y = snapH(F.y * k); F.h = Math.max(F.t === 'rule' ? 2 : MIN_H, snapH(F.h * k)); }
-  return clampGeom(N);
+function scaleTo(N) { return resizeTo(N, N.size, 'a4'); }
+/* a newspaper onto another size of page: each frame keeps its place down the page, and a title's own size grows or shrinks
+   with the page */
+function resizeTo(n, sz, from = n.size) {
+  const inner = z => z.h - z.mt - z.mb, k = inner(SIZES[sz]) / inner(SIZES[from]), kh = (SIZE_K[sz] || 1) / (SIZE_K[from] || 1);
+  n.size = sz;
+  for (const P of n.pages) for (const F of P.fr) {
+    if (Math.abs(k - 1) > 0.001) { F.y = snapH(F.y * k); F.h = Math.max(F.t === 'rule' ? 2 : MIN_H, snapH(F.h * k)); }
+    if (F.hs && Math.abs(kh - 1) > 0.001) F.hs = clamp(Math.round(F.hs * kh), 8, 120);
+  }
+  return clampGeom(n);
 }
 
 /* =========================================================
@@ -738,6 +790,50 @@ const CSS = `
 .np-l-kids .np-box,.np-l-kids .np-wx,.np-l-kids .np-pan,.np-l-kids .np-img,.np-l-kids .np-gi{border-radius:2.4mm}
 .np-l-magazine .np-mname{letter-spacing:.06em}
 .np-l-magazine .np-head{font-style:italic}
+.np-l-vintage .np-mname{letter-spacing:.03em;text-shadow:.35mm .35mm 0 rgba(123,74,30,.25)}
+.np-l-vintage .np-mbar{border-top:1.1mm double #5a3a1a;border-bottom:1.1mm double #5a3a1a;font-style:italic}
+.np-l-vintage .np-art,.np-l-vintage .np-cont{border-top:.25mm solid #5a3a1a}
+.np-l-vintage .np-kick{font-style:italic;letter-spacing:.04em}
+.np-l-vintage .np-img img,.np-l-vintage .np-gi img{filter:sepia(.35)}
+.np-l-pastel .np-mast{background:linear-gradient(90deg,#ffe3f1,#e5dbff,#d0ebff);border-radius:3mm;padding:2mm 4mm}
+.np-l-pastel .np-mname{color:#9c36b5}
+.np-l-pastel .np-mbar{border-color:#d0bfff}
+.np-l-pastel .np-art,.np-l-pastel .np-cont{border-top:.7mm solid #e5dbff}
+.np-l-pastel .np-box,.np-l-pastel .np-img,.np-l-pastel .np-gi,.np-l-pastel .np-wx{border-radius:3mm}
+.np-l-tabloid .np-mast{background:var(--np-ac);padding:1.5mm 4mm}
+.np-l-tabloid .np-mname{color:#fff;font-style:italic}
+.np-l-tabloid .np-mbar{background:#ffe066;color:#111;border:0;padding:1.2mm 2mm}
+.np-l-tabloid .np-kick{background:#111;color:#ffe066;display:inline-block;align-self:flex-start;padding:.4mm 1.4mm}
+.np-l-tabloid .np-art,.np-l-tabloid .np-cont{border-top:1.4mm solid var(--np-ac)}
+.np-l-comic .np-mname{color:var(--np-ac);text-shadow:.7mm .7mm 0 #ffd43b}
+.np-l-comic .np-mbar{border:.6mm solid #111;border-radius:2mm;padding:1.2mm 2mm}
+.np-l-comic .np-art,.np-l-comic .np-cont{border-top:0}
+.np-l-comic .np-box,.np-l-comic .np-wx,.np-l-comic .np-quote{border:.6mm solid #111;border-radius:2.4mm;box-shadow:.8mm .8mm 0 #111}
+.np-l-comic .np-img,.np-l-comic .np-gi{border:.6mm solid #111;border-radius:1.6mm}
+.np-l-minimal .np-mbar{border-top:.2mm solid #adb5bd;border-bottom:.2mm solid #adb5bd;font-weight:400}
+.np-l-minimal .np-art,.np-l-minimal .np-cont{border-top:.2mm solid #dee2e6}
+.np-l-minimal .np-kick{letter-spacing:.12em;font-weight:600;color:#868e96}
+.np-l-minimal .np-txt{column-rule-color:transparent}
+/* the paper, a border around the page, the page's section, the line about the next issue, the masthead's logo, price and Hebrew date */
+.np-pp-cream{background:#fbf5e6}
+.np-pp-old{background:radial-gradient(ellipse at 50% 45%,#f7eed6 0%,#efe0bb 70%,#e2cc98 100%)}
+.np-pp-gray{background:#f1f3f5}
+.np-pb-thin::after,.np-pb-double::after,.np-pb-dots::after{content:"";position:absolute;inset:3mm;pointer-events:none}
+.np-pb-thin::after{border:.35mm solid var(--np-ink)}
+.np-pb-double::after{border:1.3mm double var(--np-ink)}
+.np-pb-dots::after{border:.8mm dotted var(--np-ac)}
+.np-foot.np-foot-e{text-align:end}
+.np-next{position:absolute;bottom:4.5mm;max-width:45%;font:italic 600 7pt/1.15 var(--np-kickf),sans-serif;color:var(--np-ac);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.np-rn{display:flex;align-items:center;gap:1.6mm;min-width:0}
+.np-rsec{background:var(--np-ac);color:#fff;padding:.5mm 1.6mm;border-radius:.6mm;font-weight:800}
+.np-page:not(.np-ed) .np-rsec:empty{display:none}
+.np-ed .np-rsec:empty{background:none;color:#9aa0aa;border:.2mm dashed #c0c4cc}
+.np-ed:not(:hover) .np-rsec:empty:not(:focus),.np-ed:not(:hover) .np-next .np-ce:empty:not(:focus){opacity:0}
+.np-mrow{display:flex;align-items:center;justify-content:center;gap:3mm;min-width:0}
+.np-mrow .np-mname{min-width:0;overflow:hidden}
+.np-mlogo{flex:none;width:auto;max-width:40%;object-fit:contain}
+.np-mcell{min-width:0}
+.np-mdot{color:#888}
 /* a frame's own look (st) and its title's, over the kind's and the style's */
 .np-page .np-f.np-bd-none{border:0}
 .np-page .np-f.np-bd-thin{border:.3mm solid var(--np-ink)}
@@ -769,7 +865,7 @@ function lookVars(N) {
   return `--np-mastf:'${L.mast}';--np-mw:${L.mw};--np-headf:'${L.head}';--np-hw:${L.hw};--np-bodyf:'${L.body}';--np-kickf:'${L.kick}';--np-ac:${L.ac};--np-tint:${L.tint};--np-ink:#111;--np-hl:${L.hk ? 0.95 : 1.08}`;
 }
 /* the size of a title in a frame w columns wide, when no size was chosen */
-const headSize = (F, N) => F.hs || [0, 13, 16, 20, 24, 28, 32, 34, 36][Math.min(8, F.w)] * ((N.size === 'a3') ? 1.3 : 1);
+const headSize = (F, N) => F.hs || [0, 13, 16, 20, 24, 28, 32, 34, 36][Math.min(8, F.w)] * (SIZE_K[N.size] || 1);
 
 /* =========================================================
    sections (README "עיתון", "מדורים"): games, numbers, columns and corners. Each kind in SEC says how it is read (norm),
@@ -1261,8 +1357,9 @@ function frameHtml(N, F, ed) {
   const ph = () => ed ? `<div class="np-ph">${esc(T('לחיצה כפולה להוספת תמונה'))}</div>` : '';
   switch (F.t) {
     case 'mast':
-      return open('np-mast') + ce('name', N_('שם העיתון'), 'np-mname', N.name) +
-        `<div class="np-mbar">${ce('issue', N_('גיליון@issue'), 'np-missue', N.issue)}${ce('tag', N_('שורה מתחת לשם'), 'np-mtag', N.tag)}${ce('date', N_('תאריך'), 'np-mdate', N.date)}</div></div>`;
+      return open('np-mast') + `<div class="np-mrow">${N.logo ? `<img class="np-mlogo" src="${N.logo}" alt="">` : ''}${ce('name', N_('שם העיתון'), 'np-mname', N.name)}</div>` +
+        `<div class="np-mbar"><div class="np-mcell">${ce('issue', N_('גיליון@issue'), 'np-missue', N.issue, { tag: 'span' })}${N.price ? ` <span class="np-mdot">·</span> ${ce('price', N_('מחיר@issue'), 'np-mprice', N.price, { tag: 'span' })}` : ''}</div>` +
+        `${ce('tag', N_('שורה מתחת לשם'), 'np-mtag', N.tag)}<div class="np-mcell np-mdate">${ce('date', N_('תאריך'), '', N.date, { tag: 'span' })}${N.hdate ? ` <span class="np-mdot">·</span> ${ce('hdate', N_('תאריך עברי'), 'np-mhd', N.hdate, { tag: 'span' })}` : ''}</div></div></div>`;
     case 'art':
       return open('np-art' + (F.ha ? ' np-hac' : '') + (F.ks ? ' np-ks-' + F.ks : ''), `;--hs:${headSize(F, N)}pt` + hc(F)) + ce('kick', N_('נושא (לא חובה)'), 'np-kick np-opt', F.kick) + ce('head', N_('כותרת'), 'np-head', F.head, { tag: 'h2' }) +
         ce('sub', N_('שורת משנה (לא חובה)'), 'np-sub np-opt', F.sub) + ce('by', N_('מי כתב (לא חובה)'), 'np-by np-opt', F.by) +
@@ -1320,19 +1417,26 @@ function cxHtml(N, F, ed, ce) {
     `<div class="np-cxl"><h4>${esc(T('מאוזן'))}</h4><ol>${list('a')}</ol><h4>${esc(T('מאונך'))}</h4><ol>${list('d')}</ol></div></div>`;
 }
 function pageHtml(N, pi, ed) {
-  const P = N.pages[pi], z = (SIZES[N.size] || SIZES.a4);
-  const run = pi > 0 ? `<div class="np-run" style="inset-inline:${z.ms}mm"><span>${esc(N.name)}</span><span>${esc(N.date)}</span><span>${esc(T('עמוד {0}', pi + 1))}</span></div>` : '';
-  return `<div class="np-page np-l-${N.look}${ed ? ' np-ed' : ''}" data-pg="${pi}" dir="${N.dir}" lang="${esc(I18N_LANG())}" style="width:${z.w}mm;height:${z.h}mm;${lookVars(N)}">` +
-    run + P.fr.map(F => frameHtml(N, F, ed)).join('') + `<div class="np-foot">${pi + 1}</div></div>`;
+  const P = N.pages[pi], z = (SIZES[N.size] || SIZES.a4), sec = P.sec || '';
+  const field = (attr, ph, val, cls = '') => `<span class="np-ce${cls}" contenteditable="true" spellcheck="true" ${attr} data-ph="${esc(T(ph))}">${esc(val)}</span>`;
+  const secEl = ed ? field('data-pf="sec"', N_('מדור לעמוד'), sec, ' np-rsec') : sec ? `<span class="np-rsec">${esc(sec)}</span>` : '';
+  const run = pi > 0 ? `<div class="np-run" style="inset-inline:${z.ms}mm"><span class="np-rn">${secEl}<span class="np-rnm">${esc(N.name)}</span></span><span class="np-rdt">${esc(N.date)}</span><span>${esc(T('עמוד {0}', pi + 1))}</span></div>` : '';
+  const n = pi + 1, pn = N.pnum || '';
+  const num = pn === 'none' ? '' : pn === 'word' ? T('עמוד {0}', n) : pn === 'dash' ? `— ${n} —` : String(n);
+  const foot = num ? `<div class="np-foot${pn === 'end' ? ' np-foot-e' : ''}"${pn === 'end' ? ` style="inset-inline:${z.ms}mm"` : ''}>${esc(num)}</div>` : '';
+  const next = pi === N.pages.length - 1 && (ed || N.next) ? `<div class="np-next" style="inset-inline-start:${z.ms}mm">${ed ? field('data-nf="next"', N_('הגיליון הבא (לא חובה)'), N.next || '') : esc(N.next)}</div>` : '';
+  return `<div class="np-page np-l-${N.look}${ed ? ' np-ed' : ''}${N.paper ? ' np-pp-' + N.paper : ''}${N.pb ? ' np-pb-' + N.pb : ''}" data-pg="${pi}" dir="${N.dir}" lang="${esc(I18N_LANG())}" style="width:${z.w}mm;height:${z.h}mm;${lookVars(N)}">` +
+    run + P.fr.map(F => frameHtml(N, F, ed)).join('') + next + foot + '</div>';
 }
 /* the name across the top gets as big as fits its frame */
 function fitMast(el) {
   const name = el.querySelector('.np-mname');
   if (!name) return;
-  const fh = el.clientHeight, bar = el.querySelector('.np-mbar');
+  const fh = el.clientHeight, bar = el.querySelector('.np-mbar'), logo = el.querySelector('.np-mlogo');
   let pt = Math.min(64, Math.max(14, (fh - (bar ? bar.offsetHeight : 0)) / 1.333 * 0.62));
-  name.style.fontSize = pt + 'pt';
-  for (let i = 0; i < 30 && pt > 12 && (name.scrollWidth > name.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1); i++) { pt *= 0.94; name.style.fontSize = pt.toFixed(1) + 'pt'; }
+  const size = () => { name.style.fontSize = pt.toFixed(1) + 'pt'; if (logo) logo.style.height = (pt * PT * 1.15).toFixed(2) + 'mm'; };   // the logo as tall as the name
+  size();
+  for (let i = 0; i < 30 && pt > 12 && (name.scrollWidth > name.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1); i++) { pt *= 0.94; size(); }
 }
 
 /* =========================================================
@@ -1529,7 +1633,7 @@ function edit(fn, o = {}) {
 function undo() { flushText(); endTyping(); if (!UNDO.length) return; REDO.push(clone(N)); N = UNDO.pop(); restored(); }
 function redo() { flushText(); endTyping(); if (!REDO.length) return; UNDO.push(clone(N)); N = REDO.pop(); restored(); }
 function restored() { if (SEL && !at(SEL)) SEL = null; PG = clamp(PG, 0, N.pages.length - 1); render(); ribbonUI(); changed(); }
-function changed() { if (live()) markDirty(); undoUI(); stat(); }
+function changed() { if (live()) markDirty(); undoUI(); stat(); stripSoon(); }
 function undoUI() {
   for (const b of document.querySelectorAll('[data-cmd="nwUndo"]')) b.disabled = !UNDO.length && !TYPING;
   for (const b of document.querySelectorAll('[data-cmd="nwRedo"]')) b.disabled = !REDO.length;
@@ -1566,7 +1670,7 @@ function render() {
 }
 /* the line at the top of the inner pages: the newspaper's name and date */
 function runUI() {
-  for (const run of V.pages.querySelectorAll('.np-run')) { const s = run.children; if (s[0]) s[0].textContent = N.name; if (s[1]) s[1].textContent = N.date; }
+  for (const run of V.pages.querySelectorAll('.np-run')) { const nm = run.querySelector('.np-rnm'), dt = run.querySelector('.np-rdt'); if (nm) nm.textContent = N.name; if (dt) dt.textContent = N.date; }
 }
 
 /* =========================================================
@@ -1652,7 +1756,9 @@ function toolsUI() {
   if (F.t === 'strip') kids.push(tb('remove', T('משבצת אחת פחות'), () => edit(() => { F.pn.pop(); }), { off: F.pn.length <= 2 }), h('span', { class: 'nw-tl', text: TN('{n} משבצות', F.pn.length) }),
     tb('add', T('עוד משבצת'), () => edit(() => { F.pn.push({ src: '', text: '' }); }), { off: F.pn.length >= 6 }), sep());
   if (F.t === 'wx') kids.push(tb('remove', T('יום אחד פחות'), () => edit(() => { F.days.pop(); }), { off: F.days.length <= 1 }),
-    tb('add', T('עוד יום'), () => edit(() => { const d = defDays(new Date(Date.now() + F.days.length * 864e5))[0]; F.days.push(d); }), { off: F.days.length >= 7 }), sep());
+    tb('add', T('עוד יום'), () => edit(() => { const d = defDays(new Date(Date.now() + F.days.length * 864e5))[0]; F.days.push(d); }), { off: F.days.length >= 7 }),
+    tb('cloud_download', T('התחזית האמיתית מהאינטרנט, לעיר שכתובה'), () => realWeather(F.id), { text: T('תחזית אמיתית') }), sep());
+  if (F.t === 'mast') kids.push(...mastTools(F), sep());
   const SK = SEC[F.t];
   if (SK) {
     const L = SK.list, n0 = kids.length;
@@ -1858,7 +1964,7 @@ function onDown(e) {
     return;
   }
   if (e.target.closest('.np-over,.np-ic[data-ic]')) return;
-  if (!fr) { blurField(); select(null); return; }
+  if (!fr) { if (e.target.closest('.np-ce')) return; blurField(); select(null); return; }   // a page's own field takes the caret
   const id = fr.dataset.id;
   if (SEL !== id) select(id);
   if (e.target.closest('.np-ce')) return;   // writing: the caret goes where the click was
@@ -2023,6 +2129,15 @@ function storyDelete(art, a, b) {
   changed();
 }
 function onInput(e) {
+  const pf = e.target.closest && e.target.closest('.np-ce[data-pf],.np-ce[data-nf]');
+  if (pf) {
+    startTyping();
+    const pg = pf.closest('.np-page'), P = pg && N.pages[+pg.dataset.pg];
+    if (pf.dataset.pf && P) { const v = plain(pf).slice(0, 40); if (v) P.sec = v; else delete P.sec; }
+    else if (pf.dataset.nf) { const v = plain(pf).slice(0, 200); if (v) N.next = v; else delete N.next; }
+    changed();
+    return;
+  }
   const el = e.target.closest && e.target.closest('.np-ce[data-f]');
   const fr = el && el.closest('.np-f'), it = fr && at(fr.dataset.id);
   if (!it) return;
@@ -2280,11 +2395,7 @@ function delPage() {
 }
 function setSize(sz) {
   if (!N || !SIZES[sz] || N.size === sz) return;
-  edit(() => {
-    const k = (SIZES[sz].h - SIZES[sz].mt - SIZES[sz].mb) / grid(N).H;
-    N.size = sz;
-    for (const P of N.pages) for (const F of P.fr) { F.y = snapH(F.y * k); F.h = Math.max(minH(F), snapH(F.h * k)); }
-  });
+  edit(() => { resizeTo(N, sz); });
 }
 
 /* =========================================================
@@ -2315,7 +2426,7 @@ function pickImage(id, pn) {
   document.body.append(inp);
   inp.click();
 }
-const PICTURED = ['pic', 'ad', 'strip', 'gal', 'ba', 'drw'];
+const PICTURED = ['pic', 'ad', 'strip', 'gal', 'ba', 'drw', 'mast'];
 async function putImage(f, id, pn) {
   let src;
   try { src = await readImage(f); } catch { toast(T('לא הצלחתי לפתוח את התמונה')); return; }
@@ -2324,6 +2435,7 @@ async function putImage(f, id, pn) {
   edit(() => {
     const F = it.F, list = F.t === 'strip' ? F.pn : F.t === 'gal' || F.t === 'ba' ? F.ims : null;
     if (list) { const i = pn != null ? pn : Math.max(0, list.findIndex(p => !p.src)); if (list[i]) list[i].src = src; }
+    else if (F.t === 'mast') N.logo = src;
     else F.src = src;
   });
 }
@@ -2390,6 +2502,163 @@ function cxApply(F, list) {
 }
 
 /* =========================================================
+   the masthead's own buttons: today's date, the Hebrew date, a price, a logo, and a line about the next issue
+   ========================================================= */
+const HEB_1 = ['', 'א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ז', 'ח', 'ט'], HEB_10 = ['', 'י', 'כ', 'ל', 'מ', 'נ', 'ס', 'ע', 'פ', 'צ'], HEB_100 = ['', 'ק', 'ר', 'ש', 'ת', 'תק', 'תר', 'תש', 'תת', 'תתק'];
+/* a number in Hebrew letters, as dates are written: 21 כ״א, 15 ט״ו, 5787 תשפ״ז */
+function gematria(n) {
+  n %= 1000;
+  const r = n % 100;
+  const s = HEB_100[Math.floor(n / 100)] + (r === 15 ? 'טו' : r === 16 ? 'טז' : HEB_10[Math.floor(r / 10)] + HEB_1[r % 10]);
+  return s.length > 1 ? s.slice(0, -1) + '״' + s.slice(-1) : s + '׳';
+}
+/* the date in the Hebrew calendar: in Hebrew letters in a Hebrew newspaper, in the language's own words otherwise */
+function hebDate(d) {
+  try {
+    const lang = I18N_LANG();
+    if (lang !== 'he') return new Intl.DateTimeFormat(lang + '-u-ca-hebrew', { day: 'numeric', month: 'long', year: 'numeric' }).format(d);
+    const parts = new Intl.DateTimeFormat('he-u-ca-hebrew', { day: 'numeric', month: 'long', year: 'numeric' }).formatToParts(d);
+    const get = t => (parts.find(p => p.type === t) || {}).value || '';
+    return `${gematria(+get('day'))} ב${get('month')} ${gematria(+get('year'))}`;
+  } catch { return ''; }
+}
+function mastTools(F) {
+  return [
+    tb('today', T('התאריך של היום'), () => edit(() => { N.date = newsDate(); }), { text: T('היום') }),
+    tb(null, N.hdate ? T('הסרת התאריך העברי') : T('הוספת התאריך העברי של היום'), () => edit(() => { if (N.hdate) delete N.hdate; else N.hdate = hebDate(new Date()); }), { text: T('תאריך עברי'), on: !!N.hdate }),
+    tb('sell', N.price ? T('הסרת המחיר') : T('מחיר לגיליון, ליד המספר שלו'), () => edit(() => { if (N.price) delete N.price; else N.price = T('מחיר: חינם'); }), { on: !!N.price }),
+    tb('add_photo_alternate', N.logo ? T('החלפת הלוגו') : T('לוגו ליד שם העיתון'), () => pickImage(F.id)),
+    ...(N.logo ? [tb('broken_image', T('הסרת הלוגו'), () => edit(() => { delete N.logo; }))] : []),
+    tb('update', N.next ? T('הסרת השורה על הגיליון הבא') : T('שורה על הגיליון הבא, בתחתית העמוד האחרון'), () => edit(() => { if (N.next) delete N.next; else N.next = T('הגיליון הבא יוצא בעוד שבוע'); }), { on: !!N.next }),
+  ];
+}
+
+/* =========================================================
+   the real weather: the city found by Open-Meteo, then its forecast for as many days as the frame shows
+   ========================================================= */
+const WMO = c => c === 0 ? 'sun' : c <= 2 ? 'part' : c <= 48 ? 'cloud' : (c >= 71 && c <= 77) || c === 85 || c === 86 ? 'snow' : c >= 95 ? 'storm' : 'rain';
+async function realWeather(id) {
+  const it = at(id);
+  if (!it || it.F.t !== 'wx') return;
+  let city = (it.F.city || '').trim();
+  if (!city || city === T('העיר שלנו')) city = ((await promptBox(T('התחזית האמיתית'), T('באיזו עיר?'), '', T('הבאת התחזית'))) || '').trim();
+  if (!city) return;
+  const t = toast(T('מביא את התחזית…'), { icon: 'hourglass_top', ms: 30000 });
+  try {
+    const g = await (await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&format=json&language=' + encodeURIComponent(I18N_LANG()) + '&name=' + encodeURIComponent(city))).json();
+    const p = g && Array.isArray(g.results) && g.results[0];
+    if (!p) { t.remove(); toast(T('לא מצאתי עיר בשם "{0}"', city)); return; }
+    const cur = at(id);
+    if (!cur) { t.remove(); return; }
+    const f = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${+p.latitude}&longitude=${+p.longitude}&daily=weather_code,temperature_2m_max,temperature_2m_min,wind_speed_10m_max&timezone=auto&forecast_days=${clamp(cur.F.days.length, 1, 7)}`)).json();
+    const d = f && f.daily;
+    if (!d || !Array.isArray(d.time)) throw new Error('weather');
+    const wd = new Intl.DateTimeFormat(I18N_LANG(), { weekday: 'short' }), now = at(id);
+    t.remove();
+    if (!now || !live()) return;
+    edit(() => {
+      now.F.city = str(p.name, 60);
+      now.F.days = d.time.slice(0, 7).map((day, i) => ({ d: str(wd.format(new Date(day + 'T12:00:00')), 20), i: d.wind_speed_10m_max[i] >= 40 && d.weather_code[i] <= 3 ? 'wind' : WMO(d.weather_code[i]),
+        hi: String(Math.round(d.temperature_2m_max[i])), lo: String(Math.round(d.temperature_2m_min[i])) }));
+    });
+    toast(T('התחזית של {0} נכנסה', p.name), { icon: 'cloud_download' });
+  } catch { t.remove(); toast(T('לא הצלחתי להביא את התחזית. אולי אין אינטרנט?'), { ms: 6000 }); }
+}
+
+/* =========================================================
+   the pages: their paper, border, numbers and columns ("הדף"), ready pages, moving them, and the strip of them beside
+   ========================================================= */
+function setCols(nc) {
+  if (!N) return;
+  nc = clamp(Math.round(nc), 4, 8);
+  if (nc === N.cols) return;
+  edit(() => {
+    const k = nc / N.cols;
+    for (const P of N.pages) for (const F of P.fr) {
+      if (F.t === 'mast' || F.w >= N.cols) { F.x = 0; F.w = nc; continue; }
+      const x2 = Math.round(F.x * k), w2 = Math.max(1, Math.round((F.x + F.w) * k) - x2);
+      F.x = clamp(x2, 0, nc - 1); F.w = clamp(w2, 1, nc - F.x);
+    }
+    N.cols = nc;
+  });
+}
+function pageDialog() {
+  if (!N) return;
+  const body = h('div', { class: 'nw-pgd' });
+  const set = (k, v) => { edit(() => { if (v) N[k] = v; else delete N[k]; }); draw(); };
+  const draw = () => body.replaceChildren(
+    prow(T('נייר'), pseg(PAPERS.map(k => [k, null, T(PAPER_N[k])]), N.paper || '', v => set('paper', v))),
+    prow(T('מסגרת לדף'), pseg([['', null, T('בלי@border')], ['thin', null, T('דקה@border')], ['double', null, T('כפולה@border')], ['dots', null, T('מנוקדת')]], N.pb || '', v => set('pb', v))),
+    prow(T('מספרי עמודים'), pseg([['', null, '3'], ['dash', null, '— 3 —'], ['word', null, T('עמוד {0}', 3)], ['end', null, T('בצד')], ['none', null, T('בלי@border')]], N.pnum || '', v => set('pnum', v))),
+    prow(T('עמודות ברשת'), pstep(String(N.cols), () => { setCols(N.cols - 1); draw(); }, () => { setCols(N.cols + 1); draw(); }, { min: N.cols <= 4, max: N.cols >= 8, less: T('פחות עמודות ברשת'), more: T('יותר עמודות ברשת') })));
+  draw();
+  modal({ title: T('הדף@pg'), body, actions: [{ label: T('סגירה'), value: false }] });
+}
+/* ready pages: each frame is [kind, column, columns, top, height (mm on an A4 page of 6 columns), its words] */
+const READY = [
+  { k: 'news', n: N_('עמוד חדשות'), d: N_('כתבה ראשית עם תמונה, ועוד כתבות'), fr: [['pic', 0, 4, 0, 70], ['art', 0, 4, 72, 110], ['art', 4, 2, 0, 100], ['quote', 4, 2, 102, 44], ['box', 4, 2, 148, 34], ['art', 0, 3, 184, 89], ['art', 3, 3, 184, 89]] },
+  { k: 'games', n: N_('עמוד משחקים'), d: N_('סודוקו, תפזורת, תשבץ, חידה ובדיחה'), fr: [['su', 0, 3, 0, 92], ['wsr', 3, 3, 0, 92], ['cx', 0, 4, 94, 179], ['rdl', 4, 2, 94, 88], ['jk', 4, 2, 184, 89]] },
+  { k: 'sport', n: N_('עמוד ספורט'), d: N_('כתבה, טבלת ליגה, תוצאות וסקר'), fr: [['art', 0, 4, 0, 120], ['pic', 4, 2, 0, 58], ['lg', 4, 2, 60, 60], ['scr', 0, 3, 122, 56], ['pl', 3, 3, 122, 56], ['art', 0, 4, 180, 79], ['big', 4, 2, 180, 79], ['brk', 0, 6, 261, 12]] },
+  { k: 'back', n: N_('העמוד האחורי'), d: N_('מזלות, בדיחה, חידה, מודעות, קופון וברכות'), fr: [['zod', 0, 4, 0, 100], ['jk', 4, 2, 0, 48], ['rdl', 4, 2, 50, 50], ['cl', 0, 6, 102, 64], ['cg', 0, 3, 168, 70], ['cpn', 3, 3, 168, 40], ['ev', 3, 3, 210, 63], ['big', 0, 3, 240, 33]] },
+];
+const readyRest = t => t === 'art' ? { head: T('כותרת של כתבה'), by: T('מאת: שם הכותב'), body: sample(3) } : t === 'pic' ? { cap: T('כאן כותבים מה רואים בתמונה') } : t === 'quote' ? QUOTE() : t === 'box' ? BOX() : t === 'cx' ? CXT() : t === 'wx' ? { city: T('העיר שלנו'), days: defDays() } : {};
+function readyPage(R, n) {
+  const g = grid(n), ky = g.H / 273, kx = n.cols / 6, ids = new Set(), P = { id: uid(), fr: [] };
+  for (const [t, x, w, y, hh, rest] of R.fr) {
+    const x2 = Math.round(x * kx), w2 = Math.max(1, Math.round((x + w) * kx) - x2);
+    const F = normFrame({ ...secMake(t), ...readyRest(t), ...(rest || {}), t, x: x2, w: w2, y: snapH(y * ky), h: Math.max(t === 'rule' ? 2 : MIN_H, snapH(hh * ky)) }, n, ids);
+    if (F) P.fr.push(F);
+  }
+  return P;
+}
+function addReadyPage(k) {
+  const R = READY.find(r => r.k === k);
+  if (!R || !N) return;
+  if (N.pages.length >= MAX_PAGES) { toast(T('אין מקום לעוד עמודים בעיתון הזה')); return; }
+  edit(() => { N.pages.splice(PG + 1, 0, readyPage(R, N)); PG++; SEL = null; });
+  goPage(PG);
+}
+function readyDialog() {
+  if (!N) return;
+  let m = null;
+  const base = norm({ look: N.look, size: N.size, cols: N.cols, dir: N.dir, name: N.name, date: N.date, paper: N.paper, pb: N.pb, pages: [{}, {}] });
+  const cards = READY.map(R => h('button', { class: 'nw-tpl', type: 'button', 'data-ready': R.k, onclick: () => { m.close(true); addReadyPage(R.k); } },
+    minis({ ...base, pages: [base.pages[0], readyPage(R, base)] }, 0.2, 1), h('b', { text: T(R.n) }), h('span', { class: 'muted small', text: T(R.d) })));
+  m = modal({ title: T('עמוד מוכן'), wide: true, body: h('div', { class: 'nw-gal' }, cards) });
+}
+function movePage(from, to) {
+  if (!N || from === to || from < 0 || to < 0 || from >= N.pages.length || to >= N.pages.length) return;
+  edit(() => { const [P] = N.pages.splice(from, 1); N.pages.splice(to, 0, P); PG = to; SEL = null; });
+  goPage(to);
+}
+function goPage(i) {
+  if (!N) return;
+  PG = clamp(i, 0, N.pages.length - 1);
+  const pw = V.pages && V.pages.children[PG];
+  if (pw) pw.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  stat();
+}
+/* the strip: every page small, in order. A click goes to it, dragging it moves it */
+const STRIP_W = 96;
+function stripUI() {
+  if (!V.strip || !N) return;
+  const on = nprefs().strip !== false;
+  V.strip.hidden = !on;
+  for (const b of document.querySelectorAll('[data-cmd="nwStrip"]')) b.classList.toggle('on', on);
+  if (!on) return;
+  const z = SIZES[N.size] || SIZES.a4, k = STRIP_W / (z.w * MM);
+  V.strip.replaceChildren(...N.pages.map((P, i) => {
+    const pw = h('div', { class: 'nw-pw', style: { width: STRIP_W + 'px', height: (z.h * MM * k).toFixed(1) + 'px' } });
+    pw.style.setProperty('--k', k);
+    pw.innerHTML = pageHtml(N, i, false);
+    return h('button', { class: 'nw-th' + (i === PG ? ' on' : ''), type: 'button', draggable: 'true', 'data-pg': i, title: T('עמוד {0}', i + 1) }, pw, h('span', { text: P.sec ? `${i + 1} · ${P.sec}` : String(i + 1) }));
+  }));
+  whenIn(V.strip, () => flowAll(V.strip, N));
+}
+const stripSoon = debounce(() => stripUI(), 600);
+function stripMark() { if (V.strip) V.strip.querySelectorAll('.nw-th').forEach((b, i) => b.classList.toggle('on', i === PG)); }
+
+/* =========================================================
    the keyboard
    ========================================================= */
 function onKey(e) {
@@ -2438,12 +2707,15 @@ function ribbonPanels() {
       rbtn('nwAdd', 'sell', T('פרסומת'), { big: true, arg: 'ad', title: T('מודעה במסגרת, עם מחיר ותמונה') }),
       rbtn('nwSecs', 'widgets', T('עוד מדורים'), { big: true, title: T('סודוקו, תפזורת, סקר, ראיון, מתכון ועוד הרבה מדורים') })),
     group(T('עמודים'), '', rbtn('nwPageAdd', 'note_add', T('עמוד חדש'), { big: true, title: T('עמוד חדש אחרי העמוד הזה') }),
-      h('div', { class: 'nw-col' }, rbtn('nwPageDup', 'content_copy', T('שכפול העמוד'), { text: T('שכפול'), cls: 'txt' }), rbtn('nwPageDel', 'delete', T('מחיקת העמוד'), { text: T('מחיקה'), cls: 'txt' }))),
+      rbtn('nwReady', 'dashboard', T('עמוד מוכן'), { big: true, title: T('עמוד שלם עם מדורים: חדשות, משחקים, ספורט או העמוד האחורי') }),
+      h('div', { class: 'nw-col' }, rbtn('nwPageDup', 'content_copy', T('שכפול העמוד'), { text: T('שכפול'), cls: 'txt' }), rbtn('nwPageDel', 'delete', T('מחיקת העמוד'), { text: T('מחיקה'), cls: 'txt' })),
+      h('div', { class: 'nw-col' }, rbtn('nwPageMove', 'arrow_upward', T('להזיז את העמוד מקום אחד קדימה'), { arg: 'up', text: T('קדימה@page'), cls: 'txt' }), rbtn('nwPageMove', 'arrow_downward', T('להזיז את העמוד מקום אחד אחורה'), { arg: 'down', text: T('אחורה@page'), cls: 'txt' }))),
     group(T('שם העיתון'), '', rbtn('nwAdd', 'title', T('שם העיתון'), { big: true, arg: 'mast', title: T('השם הגדול בראש העמוד הראשון, עם הגיליון והתאריך') })));
   V.look = h('div', { class: 'panel news-only', 'data-panel': 'nwlook', hidden: true },
     undoGrp(),
-    group(T('סגנון'), 'nw-looks', LOOK_KEYS.map(k => rbtn('nwLook', lookIcon(k), T(LOOKS[k].n), { big: true, arg: k, cls: 'nw-lkb', title: T('הגופנים, הצבע והקווים של כל העיתון') }))),
-    group(T('גודל הדף'), '', rbtn('nwSize', 'crop_portrait', 'A4', { big: true, arg: 'a4', cls: 'nw-szb', title: T('דף רגיל להדפסה') }), rbtn('nwSize', 'crop_portrait', 'A3', { big: true, arg: 'a3', cls: 'nw-szb', title: T('דף כפול, כמו עיתון גדול') })),
+    group(T('סגנון'), 'nw-looks', LOOK_KEYS.map(k => rbtn('nwLook', lookIcon(k), T(LOOKS[k].n), { arg: k, cls: 'txt nw-lkb', text: T(LOOKS[k].n), title: T('הגופנים, הצבע והקווים של כל העיתון') }))),
+    group(T('גודל הדף'), 'nw-sizes', Object.keys(SIZES).map(k => rbtn('nwSize', 'crop_portrait', SIZES[k].n, { arg: k, cls: 'txt nw-szb', text: SIZES[k].n, title: T(SIZE_T[k]) }))),
+    group(T('הדף@pg'), '', rbtn('nwPage', 'texture', T('הדף@pg'), { big: true, title: T('נייר, מסגרת לדף, מספרי עמודים ועמודות') })),
     group(T('כיוון'), '', rbtn('nwDir', 'format_textdirection_r_to_l', T('מימין לשמאל'), { big: true, arg: 'rtl', cls: 'nw-dirb', title: T('עיתון בעברית: הכתבות מתחילות מימין') }),
       rbtn('nwDir', 'format_textdirection_l_to_r', T('משמאל לימין'), { big: true, arg: 'ltr', cls: 'nw-dirb', title: T('עיתון באנגלית: הכתבות מתחילות משמאל') })),
     group(T('שמירה כקובץ'), '', rbtn('exportAs', 'picture_as_pdf', 'PDF', { big: true, arg: 'pdf', title: T('כל העיתון כקובץ PDF, עמוד אחרי עמוד') }),
@@ -2538,6 +2810,20 @@ const EDCSS = `
 .nw-sw{width:22px;height:22px;border-radius:50%;border:1px solid rgba(0,0,0,.22);cursor:pointer;padding:0;background:#fff}
 .nw-sw[aria-checked="true"]{outline:2px solid var(--accent);outline-offset:2px}
 .nw-sw0{background:linear-gradient(135deg,#fff 44%,#e03131 44%,#e03131 56%,#fff 56%)}
+.nw-body{flex:1 1 auto;min-height:0;display:flex}
+.nw-body>.nw-vp{flex:1 1 auto;min-width:0}
+.nw-strip{order:-1;flex:none;width:122px;overflow-y:auto;overflow-x:hidden;background:var(--surface);border-inline-end:1px solid var(--line);padding:10px 6px 16px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.nw-strip[hidden]{display:none}
+.nw-th{flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;border:2px solid transparent;border-radius:6px;padding:3px;background:none;color:var(--text-2);font:inherit;font-size:11.5px;cursor:pointer;max-width:112px}
+.nw-th:hover{border-color:var(--line)}
+.nw-th.on{border-color:var(--accent);color:var(--accent)}
+.nw-th.drop{box-shadow:0 -4px 0 var(--accent)}
+.nw-th .nw-pw{pointer-events:none;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.nw-th>span{max-width:104px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gb.nw-looks,.gb.nw-sizes{display:grid;grid-template-rows:repeat(2,auto);grid-auto-flow:column;gap:1px 2px;align-content:center}
+.nw-lkb .nw-lk{font-size:15px;min-width:22px;line-height:1.1}
+.nw-pgd{display:grid;gap:6px;min-width:min(440px,80vw)}
+.nw-pgd .nw-pl{min-width:110px}
 .nw-secs{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;max-height:min(62vh,640px);overflow:auto;padding:2px}
 .nw-seci{display:grid;grid-template-columns:auto 1fr;column-gap:10px;row-gap:2px;align-items:center;text-align:start;border:1px solid var(--line);border-radius:10px;padding:9px 10px;background:var(--surface);color:var(--text);font:inherit;cursor:pointer}
 .nw-seci .ms{grid-row:span 2;font-size:28px;color:var(--accent)}
@@ -2565,6 +2851,10 @@ const COMMANDS = {
   nwZoom: a => { if (a === 'in') zoomBy(1.2); else if (a === 'out') zoomBy(1 / 1.2); else { ZOOM = 0; layoutZoom(); placeTools(); } },
   nwPng: () => pngDialog(),
   nwSecs: () => secDialog(),
+  nwPage: () => pageDialog(),
+  nwReady: () => readyDialog(),
+  nwPageMove: a => { if (N) movePage(PG, PG + (a === 'up' ? -1 : 1)); },
+  nwStrip: () => { const p = nprefs(); p.strip = p.strip === false; savePrefs(); stripUI(); },
 };
 function mount() {
   if (V.vp) return;
@@ -2579,10 +2869,21 @@ function mount() {
   V.vp = h('div', { class: 'nw-vp', tabindex: '-1', 'aria-label': T('עמודי העיתון') }, V.pages);
   V.tools = h('div', { class: 'nw-tools', role: 'toolbar', 'aria-label': T('המסגרת שבחרת'), hidden: true });
   V.zp = h('button', { class: 'rb', type: 'button', 'data-cmd': 'nwZoom', 'data-arg': 'fit', title: T('כל רוחב הדף') }, '100%');
-  V.bar = h('div', { class: 'nw-bar' }, rbtn('nwPageAdd', 'note_add', T('עמוד חדש'), { text: T('עמוד חדש') }), h('i', { class: 'grow' }),
+  V.bar = h('div', { class: 'nw-bar' }, rbtn('nwPageAdd', 'note_add', T('עמוד חדש'), { text: T('עמוד חדש') }), rbtn('nwStrip', 'view_sidebar', T('העמודים בקטן, בצד'), { text: T('עמודים') }), h('i', { class: 'grow' }),
     rbtn('nwZoom', 'remove', T('הקטנה'), { arg: 'out' }), V.zp, rbtn('nwZoom', 'add', T('הגדלה@zoom'), { arg: 'in' }));
   V.pop = h('div', { class: 'nw-pop', role: 'dialog', 'aria-label': T('עיצוב המסגרת'), hidden: true });
-  V.main = h('div', { class: 'nw-main' }, V.vp, V.tools, V.pop, V.bar);
+  V.strip = h('div', { class: 'nw-strip', role: 'navigation', 'aria-label': T('עמודים') });
+  V.main = h('div', { class: 'nw-main' }, h('div', { class: 'nw-body' }, V.vp, V.strip), V.tools, V.pop, V.bar);
+  V.strip.addEventListener('click', e => { const b = e.target.closest('.nw-th'); if (b) goPage(+b.dataset.pg); });
+  V.strip.addEventListener('dragstart', e => { const b = e.target.closest('.nw-th'); if (!b) return; e.dataTransfer.setData('text/x-nw-page', b.dataset.pg); e.dataTransfer.effectAllowed = 'move'; });
+  V.strip.addEventListener('dragover', e => { const b = e.target.closest('.nw-th'); if (!b || ![...e.dataTransfer.types].includes('text/x-nw-page')) return; e.preventDefault(); for (const x of V.strip.querySelectorAll('.nw-th.drop')) if (x !== b) x.classList.remove('drop'); b.classList.add('drop'); });
+  V.strip.addEventListener('drop', e => {
+    const b = e.target.closest('.nw-th'), from = parseInt(e.dataTransfer.getData('text/x-nw-page'), 10);
+    for (const x of V.strip.querySelectorAll('.nw-th.drop')) x.classList.remove('drop');
+    if (!b || Number.isNaN(from)) return;
+    e.preventDefault(); e.stopPropagation();
+    movePage(from, +b.dataset.pg);
+  });
   view.append(V.main);
   document.body.append(V.print = h('div', { id: 'newsPrint', 'aria-hidden': 'true' }));
   const pg = V.pages;
@@ -2618,12 +2919,14 @@ function mount() {
 function stat() {
   if (!live()) return;
   $('#stPage').textContent = T('עמוד {0} מתוך {1}', PG + 1, N.pages.length);
+  stripMark();
   $('#stWords').textContent = wordsLabel(countWords(textOf(N)));
 }
 const htmlText = s => { const d = h('div'); d.innerHTML = s || ''; return [...d.children].length ? [...d.children].map(p => p.textContent).join('\n') : d.textContent; };
 /* all the words in a newspaper: for the list, the search and the word count */
 function textOf(n) {
-  const out = [n.name, n.tag];
+  const out = [n.name, n.tag, n.next];
+  for (const P of n.pages) out.push(P.sec);
   for (const P of n.pages) for (const F of P.fr) {
     if (SEC[F.t]) { out.push(...SEC[F.t].words(F)); continue; }
     out.push(F.kick, F.head, F.sub, F.by, F.cap, F.credit, F.text, F.who, F.city, F.price);
@@ -2654,7 +2957,7 @@ async function load(html, cur) {
   N = norm(html);
   ZOOM = 0; PG = 0;
   render();
-  ribbonUI(); stat();
+  ribbonUI(); stat(); stripUI();
   const gen = GEN;
   if (document.fonts) document.fonts.ready.then(() => { if (gen === GEN && N && !V.pages.contains(document.activeElement)) { flowAll(V.pages, N); selUI(); } });
 }
@@ -2828,7 +3131,7 @@ function chooser(box, close) {
     return s;
   };
   const opts = h('div', { class: 'nw-opts' },
-    h('span', { class: 'muted', text: T('גודל הדף') }), seg([['a4', 'crop_portrait', 'A4'], ['a3', 'crop_portrait', 'A3']], () => size, v => { size = v; }),
+    h('span', { class: 'muted', text: T('גודל הדף') }), seg(Object.keys(SIZES).map(k => [k, 'crop_portrait', SIZES[k].n]), () => size, v => { size = v; }),
     h('span', { class: 'muted', text: T('כיוון') }), seg([['rtl', 'format_textdirection_r_to_l', T('מימין לשמאל')], ['ltr', 'format_textdirection_l_to_r', T('משמאל לימין')]], () => dir, v => { dir = v; }));
   const go = h('button', { class: 'btn primary', type: 'button' }, icon('newspaper'), T('יצירת עיתון'));
   go.addEventListener('click', async () => {
@@ -2959,7 +3262,7 @@ function aiInfo() {
   const over = new Set(V.pages ? [...V.pages.querySelectorAll('.np-over')].map(e => e.dataset.over) : []);
   return { name: N.name, tagline: N.tag, issue: N.issue, date: N.date, style: N.look, styles: LOOK_KEYS.join(', '), size: N.size,
     direction: N.dir === 'rtl' ? 'right_to_left' : 'left_to_right', columns: N.cols, page_height_mm: Math.round(grid(N).H),
-    pages: N.pages.map((P, i) => ({ page: i + 1, frames: P.fr.map(F => {
+    pages: N.pages.map((P, i) => ({ page: i + 1, section: P.sec, frames: P.fr.map(F => {
       const o = { id: F.id, kind: AI_KINDS[F.t], column: F.x + 1, width_columns: F.w, top_mm: Math.round(F.y), height_mm: Math.round(F.h) };
       if (F.t === 'art') Object.assign(o, { kicker: F.kick, headline: F.head, subheadline: F.sub, byline: F.by, text: htmlText(F.body), text_columns: F.c, continues_in: F.nx, too_long: over.has(F.id) || undefined });
       else if (F.t === 'cont') Object.assign(o, { continues_article: F.of, text_columns: F.c, continues_in: F.nx });
@@ -3029,7 +3332,7 @@ function aiAct(x) {
     case 'set_style':
       if (x.style != null) { if (!LOOKS[x.style]) throw new Error(`style must be one of ${LOOK_KEYS.join(', ')}`); N.look = x.style; }
       if (x.direction != null) N.dir = /^(rtl|right_to_left)$/.test(x.direction) ? 'rtl' : 'ltr';
-      if (x.size != null && SIZES[x.size] && x.size !== N.size) { const k = (SIZES[x.size].h - SIZES[x.size].mt - SIZES[x.size].mb) / grid(N).H; N.size = x.size; for (const P of N.pages) for (const F of P.fr) { F.y = snapH(F.y * k); F.h = Math.max(minH(F), snapH(F.h * k)); } }
+      if (x.size != null && SIZES[x.size] && x.size !== N.size) resizeTo(N, x.size);
       return { action: act };
     case 'add_page': {
       if (N.pages.length >= MAX_PAGES) throw new Error(`a newspaper has at most ${MAX_PAGES} pages`);
@@ -3131,7 +3434,7 @@ window.INK_NEWS = {
   // what is on screen, read only (for checking it from outside)
   peek: () => N && { sel: SEL, pg: PG, undo: UNDO.length, redo: REDO.length, typing: !!TYPING, over: V.pages ? [...V.pages.querySelectorAll('.np-over')].map(e => e.dataset.over) : [], n: JSON.parse(JSON.stringify(N)) },
   ai: { blank: aiBlank, info: () => aiInfo(), edit: aiEdit, look: aiLook, settle },
-  _t: { cxBuild, cxNorm, norm, fromTemplate, cleanHtml, textToHtml, joinParts, storyOffset, posAt, pageCanvas, offscreen, suCount, wsOk, tocRows,
+  _t: { cxBuild, cxNorm, norm, fromTemplate, cleanHtml, textToHtml, joinParts, storyOffset, posAt, pageCanvas, offscreen, suCount, wsOk, tocRows, gematria, hebDate,
     // would the frame's words fit at height hh (it goes back to its own height after)
     fitsAt: (id, hh) => { const it = at(id), el = frameEl(id); if (!it || !el) return null; const r = fitsAt(it.F, el, hh, index(N)); fitsAt(it.F, el, it.F.h, index(N)); return r; } },
 };
