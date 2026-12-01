@@ -14,7 +14,7 @@ const readline = require('readline');
 const crypto = require('crypto');
 
 const PORT = Number(process.env.FLOATING_INK_PORT) || 47821;   // another port is only for testing
-const VERSION = '1.19.0';
+const VERSION = '1.20.0';
 const PROTOCOLS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 const log = (...a) => process.stderr.write('[floating-ink] ' + a.join(' ') + '\n');   // stdout is only for MCP
 
@@ -40,7 +40,9 @@ const INSTRUCTIONS = 'Floating Ink is a word processor open in the user\'s brows
   'edit_comic changes the pages, the panels, the words, the characters and the motion, and read_document reads a comic panel by panel with a picture of a page. ' +
   'It also makes newspapers: create_newspaper lays out a whole newspaper on A4 pages (a masthead, articles in columns, a picture frame for the lead story, a quote, a fact box, ' +
   'the weather, a crossword built from words and clues, a comic strip and an ad), and an article too long for its frame goes on in a frame on a later page. ' +
-  'edit_newspaper changes its frames and pages, and read_document reads a newspaper frame by frame with a picture of a page. Picture frames start empty: the user adds the pictures. ' +
+  'edit_newspaper changes its frames and pages: it also adds sections (a sudoku, a word search, a riddle, a joke, a poll, a bar chart, a league table, scores, a timeline, ' +
+  'an interview, a recipe, horoscopes, a countdown, a QR code and more), styles any frame (border, background, text, headline, picture), sets the paper, page border, ' +
+  'page numbers and columns, and arranges a page by itself. read_document reads a newspaper frame by frame with a picture of a page. Picture frames start empty: the user adds the pictures. ' +
   'The chat panel inside Floating Ink is shared: send_message leaves a note there, and read_messages shows ' +
   'what the user or another connected assistant wrote. The user often keeps writing to you from that panel instead of ' +
   'switching back to this window, so when they may still be talking to you there, call wait_for_message: it comes back ' +
@@ -57,8 +59,14 @@ const INSTRUCTIONS = 'Floating Ink is a word processor open in the user\'s brows
   'Tell the user once that from now on they can simply write to you in Floating Ink while that document is open.';
 
 const DOC_ID = { type: 'string', description: 'Document id from list_documents. Leave out to use the document open on screen.' };
-const NEWS_STYLE = { type: 'string', enum: ['classic', 'school', 'sport', 'science', 'kids', 'magazine'],
-  description: 'The look: classic (a serious newspaper, black and white), school (a class or school newspaper), sport, science (science and nature), kids, magazine. classic by default.' };
+const NEWS_STYLE = { type: 'string', enum: ['classic', 'school', 'sport', 'science', 'kids', 'magazine', 'vintage', 'pastel', 'tabloid', 'comic', 'minimal'],
+  description: 'The look: classic (a serious newspaper, black and white), school (a class or school newspaper), sport, science (science and nature), kids, magazine, ' +
+    'vintage (brown, old-time), pastel (soft pink and lilac), tabloid (loud red and yellow), comic (bold outlines, for games and fun), minimal (quiet gray). classic by default.' };
+const NEWS_SIZE = { type: 'string', enum: ['a4', 'a3', 'letter', 'a5'], description: 'a4 (the default), a3, letter or a5.' };
+const NEWS_KINDS = ['picture', 'gallery', 'quote', 'box', 'line', 'weather', 'crossword', 'comic_strip', 'ad', 'article', 'masthead', 'sudoku', 'word_search', 'riddle', 'joke', 'poll',
+  'bar_chart', 'league_table', 'scores', 'big_number', 'countdown', 'breaking_news', 'sticker', 'table_of_contents', 'interview', 'recipe', 'timeline', 'events', 'small_ads',
+  'coupon', 'greetings', 'editors_note', 'horoscopes', 'before_after', 'qr_code', 'readers_drawing', 'note'];
+const ROWS = (props, description) => ({ type: 'array', description, items: { type: 'object', properties: props } });
 const NEWS_DAYS = { type: 'array', description: 'Up to 7 days.', items: { type: 'object', properties: { day: { type: 'string', description: 'As printed, like "Sun" or "ראשון".' },
   icon: { type: 'string', enum: ['sunny', 'partly_cloudy', 'cloudy', 'rain', 'storm', 'snow', 'windy'] }, high: { type: 'string' }, low: { type: 'string' } } } };
 const NEWS_WORDS = { type: 'array', description: 'The crossword\'s words, each 2 to 13 letters (spaces and marks are dropped); it is built so they cross. 6 to 12 words make a good one.',
@@ -321,7 +329,7 @@ const TOOLS = [
       title: { type: 'string', description: 'The document\'s name in the list (the newspaper\'s name by default).' },
       name: { type: 'string', description: 'The newspaper\'s name, big across the top.' }, tagline: { type: 'string', description: 'A short line under the name.' },
       issue: { type: 'string', description: 'Like "Issue 3".' }, date: { type: 'string', description: 'As it should be printed; today by default.' },
-      style: NEWS_STYLE, size: { type: 'string', enum: ['a4', 'a3'], description: 'a4 (the default) or a3.' },
+      style: NEWS_STYLE, size: NEWS_SIZE,
       direction: { type: 'string', enum: ['rtl', 'ltr'], description: 'rtl for Hebrew or Arabic, ltr for the rest. By default, the app\'s language.' },
       articles: NEWS_ARTICLES,
       quote: { type: 'object', properties: { text: { type: 'string' }, by: { type: 'string' } }, required: ['text'] },
@@ -331,30 +339,67 @@ const TOOLS = [
       comic_strip: { type: 'object', description: 'A row of 2 to 6 panels: the user draws them, and the words go in a bubble in each.', properties: { title: { type: 'string' }, panels: { type: 'array', items: { type: 'object', properties: { text: { type: 'string' } } } } } },
       ad: { type: 'object', properties: { title: { type: 'string' }, text: { type: 'string' }, price: { type: 'string' } } } },
       required: ['name', 'articles'] } },
-  { name: 'edit_newspaper', description: 'Change a newspaper: its masthead, style, size or direction; add articles and other frames (placed automatically, or where you say); change what a frame says; ' +
-      'move, size or delete frames; continue a long article in a frame on a later page; add or delete pages; and set a crossword\'s words. read_document shows every page\'s frames with their ids, ' +
+  { name: 'edit_newspaper', description: 'Change a newspaper: its masthead, style, size or direction; add articles, sections and other frames (placed automatically, or where you say); change what a frame says; ' +
+      'move, size or delete frames; continue a long article in a frame on a later page; add or delete pages; set a crossword\'s words; style a frame (set_frame_style); set the paper, page border, ' +
+      'page numbers, columns, a page\'s section, the price, the Hebrew date and a line about the next issue (set_page); and arrange a page by itself (arrange_page). ' +
+      'A section is a frame kind of its own, filled with the same fields read_document shows for it. read_document shows every page\'s frames with their ids, ' +
       'kinds and places (a page is a grid of columns, 6 by default, and millimetres from its top margin), and marks an article too long for its frames (too_long). ' +
       'The actions run in order, all or none, as one step the user can undo with Ctrl+Z; afterwards any article still too long goes on in a frame on a later page.',
     inputSchema: { type: 'object', properties: { id: DOC_ID, actions: { type: 'array', items: { type: 'object', properties: {
-      action: { type: 'string', enum: ['set_masthead', 'set_style', 'add_article', 'add_frame', 'edit_frame', 'move_frame', 'delete_frame', 'continue_article', 'add_page', 'delete_page', 'set_crossword'],
+      action: { type: 'string', enum: ['set_masthead', 'set_style', 'add_article', 'add_frame', 'edit_frame', 'move_frame', 'delete_frame', 'continue_article', 'add_page', 'delete_page', 'set_crossword', 'set_frame_style', 'set_page', 'arrange_page'],
         description: 'set_masthead (name, tagline, issue, date), set_style (style, size, direction), add_article (headline, text, kicker, subheadline, byline, and a place), ' +
           'add_frame (kind and what it says, and a place), edit_frame (id and what changes), move_frame (id and the new place), delete_frame (id; an article takes its continuations with it), ' +
-          'continue_article (id of an article, and a place for the new frame), add_page (after), delete_page (page), set_crossword (id, words, title).' },
+          'continue_article (id of an article, and a place for the new frame), add_page (after), delete_page (page), set_crossword (id, words, title), ' +
+          'set_frame_style (id, and any of border, background, rounded, shadow, padding_mm, locked, the text_* and headline_* fields, kicker_style, drop_cap, column_rules, picture_*), ' +
+          'set_page (paper, page_border, page_numbers, columns, next_issue, price, hebrew_date, and section with its page), arrange_page (page: each frame to the highest free place, no holes).' },
       id: { type: 'string', description: 'The frame, from read_document.' },
-      kind: { type: 'string', enum: ['picture', 'quote', 'box', 'line', 'weather', 'crossword', 'comic_strip', 'ad', 'article', 'masthead'], description: 'add_frame: what kind of frame.' },
+      kind: { type: 'string', enum: NEWS_KINDS, description: 'add_frame: what kind of frame. A note is a yellow note for the makers: it is never printed.' },
       page: { type: 'number', description: 'The page, 1 for the first: where a frame goes (add_*, move_frame, continue_article), or the page to delete.' },
       column: { type: 'number', description: 'The column a frame starts at, 1 for the first (from the right in a Hebrew newspaper).' },
       width_columns: { type: 'number' }, top_mm: { type: 'number', description: 'Millimetres from the top margin.' }, height_mm: { type: 'number' },
       after: { type: 'number', description: 'add_page: the page it comes after (0 puts it first; at the end by default).' },
       name: { type: 'string' }, tagline: { type: 'string' }, issue: { type: 'string' }, date: { type: 'string' },
-      style: NEWS_STYLE, size: { type: 'string', enum: ['a4', 'a3'] }, direction: { type: 'string', enum: ['rtl', 'ltr'] },
+      style: NEWS_STYLE, size: NEWS_SIZE, direction: { type: 'string', enum: ['rtl', 'ltr'] },
       headline: { type: 'string' }, kicker: { type: 'string', description: 'A small label over the headline: its section, like "Sport".' }, subheadline: { type: 'string' }, byline: { type: 'string' },
       text: { type: 'string', description: 'The words of an article, box, quote or ad. In an article and a box each line is a paragraph, and **bold** and *italic* work.' },
       text_columns: { type: 'number', description: 'An article\'s columns of text, 1 to 4.' }, headline_size: { type: 'number', description: 'An article\'s headline size in points.' },
       caption: { type: 'string', description: 'A picture\'s caption.' }, by: { type: 'string', description: 'A quote: who said it.' },
       title: { type: 'string', description: 'The title of a box, crossword, comic strip or ad.' }, price: { type: 'string' }, city: { type: 'string' }, days: NEWS_DAYS,
       words: NEWS_WORDS, show_answers: { type: 'boolean', description: 'A crossword: print the answers in its squares.' },
-      panels: { type: 'array', description: 'A comic strip\'s panels: the words in each one\'s bubble.', items: { type: 'object', properties: { text: { type: 'string' } } } } },
+      panels: { type: 'array', description: 'A comic strip\'s panels: the words in each one\'s bubble.', items: { type: 'object', properties: { text: { type: 'string' } } } },
+      level: { type: 'string', enum: ['easy', 'medium', 'hard'], description: 'A sudoku: a new one at this level (it always has one answer).' },
+      hidden_words: { type: 'array', items: { type: 'string' }, description: 'A word search: the words to hide, up to 16.' },
+      question: { type: 'string', description: 'A riddle\'s question, or a poll\'s question.' }, answer: { type: 'string', description: 'A riddle\'s answer (printed upside down).' },
+      options: ROWS({ text: { type: 'string' }, votes: { type: 'number' } }, 'A poll\'s answers and their votes (2 to 6).'),
+      bars: ROWS({ label: { type: 'string' }, value: { type: 'number' } }, 'A bar chart\'s bars (2 to 10).'),
+      teams: ROWS({ team: { type: 'string' }, wins: { type: 'number' }, draws: { type: 'number' }, losses: { type: 'number' } }, 'A league table: games and points are counted from these.'),
+      games: ROWS({ home: { type: 'string' }, home_score: { type: 'string' }, away: { type: 'string' }, away_score: { type: 'string' } }, 'Scores: each game.'),
+      label: { type: 'string', description: 'Breaking news: its label, like "Breaking".' }, number: { type: 'string', description: 'A big number, as printed, like "1,000".' },
+      what: { type: 'string', description: 'A countdown: what it counts to, like "to the trip".' },
+      intro: { type: 'string', description: 'An interview: a line about the person.' },
+      questions: ROWS({ question: { type: 'string' }, answer: { type: 'string' } }, 'An interview\'s questions and answers.'),
+      info: { type: 'string', description: 'A recipe: servings and time, like "4 servings · 30 minutes".' },
+      ingredients: { type: 'array', items: { type: 'string' }, description: 'A recipe\'s ingredients, one each.' }, steps: { type: 'array', items: { type: 'string' }, description: 'A recipe\'s steps, in order.' },
+      events: ROWS({ when: { type: 'string' }, what: { type: 'string' }, where: { type: 'string' } }, 'A timeline\'s or an events board\'s events (where: the events board only).'),
+      ads: ROWS({ title: { type: 'string' }, text: { type: 'string' }, contact: { type: 'string' } }, 'Small ads.'),
+      greetings: ROWS({ to: { type: 'string' }, text: { type: 'string' } }, 'A greetings corner.'),
+      signature: { type: 'string', description: 'An editor\'s note: who signs it.' }, code: { type: 'string', description: 'A coupon\'s code.' },
+      signs: ROWS({ sign: { type: 'string', enum: ['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces'] }, text: { type: 'string' } }, 'Horoscopes: what the week holds for each sign.'),
+      labels: { type: 'array', items: { type: 'string' }, description: 'Before and after: the two pictures\' labels.' }, url: { type: 'string', description: 'A QR code\'s address.' },
+      age: { type: 'string', description: 'A reader\'s drawing: the age of who drew it (by: their name).' }, credit: { type: 'string', description: 'A picture or gallery: the photographer.' },
+      border: { type: 'string', enum: ['default', 'none', 'thin', 'thick', 'double', 'dashed'] }, background: { type: 'string', description: 'A color like #fff8e1, or "" for none.' },
+      rounded: { type: 'boolean' }, shadow: { type: 'boolean' }, padding_mm: { type: 'number', description: '0 to 8; null for the automatic one.' },
+      locked: { type: 'boolean', description: 'A locked frame can\'t be moved, sized or deleted by mistake.' },
+      text_align: { type: 'string', enum: ['justify', 'start', 'center'] }, text_size: { type: 'number', description: 'An article\'s text in points, 6 to 16 (9.5 by default).' },
+      line_spacing: { type: 'number', description: '1 to 2.2 (1.32 by default).' }, drop_cap: { type: 'boolean', description: 'A big first letter.' }, column_rules: { type: 'boolean', description: 'Lines between the columns (on by default).' },
+      headline_color: { type: 'string', description: 'A color like #c62828, or "" for black.' }, headline_centered: { type: 'boolean' },
+      kicker_style: { type: 'string', enum: ['default', 'pill', 'bar', 'line'], description: 'How the small label over the headline looks.' },
+      picture_filter: { type: 'string', enum: ['color', 'bw', 'sepia'] }, picture_position: { type: 'string', enum: ['center', 'top', 'bottom', 'start', 'end'], description: 'Which part of the picture shows.' },
+      caption_on_picture: { type: 'boolean' },
+      paper: { type: 'string', enum: ['white', 'cream', 'old', 'gray'] }, page_border: { type: 'string', enum: ['none', 'thin', 'double', 'dots'] },
+      page_numbers: { type: 'string', enum: ['center', 'dash', 'word', 'side', 'none'], description: 'center "3", dash "— 3 —", word "Page 3", side, or none.' },
+      columns: { type: 'number', description: 'The grid\'s columns, 4 to 8 (frames move with them).' }, section: { type: 'string', description: 'set_page with page: the page\'s section, on its running head, like "Sport".' },
+      next_issue: { type: 'string', description: 'A line about the next issue at the bottom of the last page ("" takes it away).' }, hebrew_date: { type: 'boolean', description: 'Add today\'s Hebrew date to the masthead (false takes it away).' } },
       required: ['action'] } }, look_page: { type: 'number', description: 'The page whose picture comes back (default: the one on screen).' } },
       required: ['actions'] } },
   { name: 'create_presentation', description: 'Create a new presentation and open it on the user\'s screen, where they watch the slides come in one by one. ' +
