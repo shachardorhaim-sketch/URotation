@@ -22,6 +22,7 @@
      ad     an advertisement: head, body, price, src, v (1..3, its border)
    An article can also have al, fs, lh, dc, cr (its text) and hc, ha, ks (its title). Any frame but a line can have st (its
    border, background, corners, shadow, padding), and any frame lk (locked). README "עיתון" has what each one means
+   The sections (sudoku, word search, poll, interview, QR code and the rest) are kinds of their own, each described in SEC
    Pages are laid out in HTML (columns, text and right to left come from the browser) and drawn to pictures for PDF, printing,
    pictures and the list through an SVG with the fonts inside (pageCanvas).
    It works with the app's own helpers from index.html (h, T, N_, toast, modal, markDirty, S, PREFS...) */
@@ -55,10 +56,10 @@ const KINDS = {
   quote: { n: N_('ציטוט'), ic: 'format_quote', w: 2, h: 40 },
   box: { n: N_('תיבה'), ic: 'sticky_note_2', w: 2, h: 56 },
   rule: { n: N_('קו'), ic: 'horizontal_rule', w: 6, h: 4 },
-  wx: { n: N_('מזג אוויר'), ic: 'thermostat', w: 2, h: 46 },
-  cx: { n: N_('תשבץ'), ic: 'grid_on', w: 4, h: 84 },
-  strip: { n: N_('רצועת קומיקס'), ic: 'view_column', w: 6, h: 62 },
-  ad: { n: N_('פרסומת'), ic: 'sell', w: 2, h: 52 },
+  wx: { n: N_('מזג אוויר'), ic: 'thermostat', w: 2, h: 46, d: N_('תחזית לכמה ימים. לחיצה על תמונה של יום מחליפה אותה') },
+  cx: { n: N_('תשבץ'), ic: 'grid_on', w: 4, h: 84, d: N_('כותבים מילים והגדרות, והתשבץ נבנה לבד') },
+  strip: { n: N_('רצועת קומיקס'), ic: 'view_column', w: 6, h: 62, d: N_('רצועת קומיקס: משבצות עם ציור או תמונה ובלון דיבור') },
+  ad: { n: N_('פרסומת'), ic: 'sell', w: 2, h: 52, d: N_('מודעה במסגרת, עם מחיר ותמונה') },
 };
 const ICONS = ['sun', 'part', 'cloud', 'rain', 'storm', 'snow', 'wind'];
 const ICON_N = { sun: N_('שמש'), part: N_('מעונן חלקית'), cloud: N_('מעונן'), rain: N_('גשם'), storm: N_('סערה'), snow: N_('שלג'), wind: N_('רוח') };
@@ -341,6 +342,7 @@ function normFrame(f, N, ids) {
       while (F.pn.length < 2) F.pn.push({ src: '', text: '' });
       break;
     case 'ad': F.head = str(f.head, 120); F.body = str(f.body, 600); F.price = str(f.price, 40); F.src = okSrc(f.src); F.v = Math.round(num(f.v, 1, 3, 1)); break;
+    default: if (SEC[f.t]) SEC[f.t].norm(F, f, N);
   }
   const st = f.t !== 'rule' && normSt(f.st);
   if (st) F.st = st;
@@ -522,7 +524,7 @@ const CSS = `
 .np-img{flex:1 1 0;min-height:0;position:relative;background:#e9ebef;overflow:hidden}
 .np-img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .np-img.np-contain img{object-fit:contain}
-.np-img .np-ph,.np-gi .np-ph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1mm;color:#7a808c;font:600 8pt/1.2 var(--np-kickf),sans-serif;text-align:center;padding:2mm}
+.np-img .np-ph,.np-gi .np-ph,.np-drwi .np-ph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1mm;color:#7a808c;font:600 8pt/1.2 var(--np-kickf),sans-serif;text-align:center;padding:2mm}
 .np-cap{font:italic 7.5pt/1.3 var(--np-kickf),sans-serif;color:#444;flex:none}
 .np-credit{font:600 6.2pt/1.2 var(--np-kickf),sans-serif;color:#666;text-align:end;flex:none}
 .np-page:not(.np-ed) .np-credit:has(.np-ce:empty),.np-ed .np-f:not(.np-sel) .np-credit:has(.np-ce:empty){display:none}
@@ -593,6 +595,127 @@ const CSS = `
 .np-adp{font:800 11pt/1 var(--np-kickf),sans-serif;color:#fff;background:var(--np-ac);border-radius:1.2mm;padding:1.2mm 2.4mm}
 .np-adp:empty{display:none}
 .np-ed .np-sel .np-adp:empty{display:inline-block}
+/* sections (SEC) */
+.np-sec{gap:1.2mm}
+.np-sech{font:700 10pt/1.2 var(--np-kickf),sans-serif;color:var(--np-ac);flex:none}
+.np-secb{flex:1 1 0;min-height:0;overflow:hidden}
+.np-sug{display:grid;grid-template-columns:repeat(9,var(--cell));grid-auto-rows:var(--cell);border:.6mm solid #111;align-self:center;direction:ltr;flex:none;background:#fff}
+.np-sug i{border:.15mm solid #9a9a9a;font:600 calc(var(--cell)*.58)/var(--cell) var(--np-kickf),sans-serif;text-align:center;font-style:normal;color:#111}
+.np-sug i.np-sur{border-right:.55mm solid #111}
+.np-sug i.np-sub{border-bottom:.55mm solid #111}
+.np-sug em{font-style:normal;font-weight:400;color:#8a909b}
+.np-sul{font:600 7pt/1 var(--np-kickf),sans-serif;color:#666;text-align:center;flex:none}
+.np-wsm{flex:1 1 0;min-height:0;display:flex;gap:2.4mm;align-items:flex-start}
+.np-wsm.np-tall{flex-direction:column;align-items:center}
+.np-wsg{display:grid;grid-auto-rows:var(--cell);direction:ltr;flex:none;border:.3mm solid #111;background:#fff}
+.np-wsg i{font:700 calc(var(--cell)*.6)/var(--cell) var(--np-kickf),sans-serif;text-align:center;font-style:normal;color:#111}
+.np-wsg i.np-wsh{background:#ffe066;border-radius:.8mm}
+.np-wsl{margin:0;padding:0;list-style:none;columns:2;column-gap:3mm;font:600 7.6pt/1.55 var(--np-kickf),sans-serif;flex:1 1 0;min-width:0}
+.np-wsm.np-tall .np-wsl{columns:3;width:100%;flex:none}
+.np-rdlq{font-size:10pt;line-height:1.35}
+.np-rdla{transform:rotate(180deg);font:600 7.5pt/1.3 var(--np-kickf),sans-serif;color:#666;border-bottom:.25mm dashed #999;padding-bottom:1mm;flex:none}
+.np-jk{background:var(--np-tint);padding:2.4mm;border-radius:1.6mm}
+.np-jkh{display:flex;align-items:center;gap:1.6mm;flex:none}
+.np-jkh svg{width:6mm;height:6mm;flex:none;color:var(--np-ac)}
+.np-jk .np-secb{font-size:9.5pt;line-height:1.35}
+.np-jk .np-secb p,.np-edn .np-secb p{margin:0 0 .8mm}
+.np-plr{margin-bottom:1.6mm}
+.np-plh{display:flex;justify-content:space-between;gap:2mm;font:600 8pt/1.25 var(--np-kickf),sans-serif}
+.np-plp{color:var(--np-ac);font-weight:800;flex:none}
+.np-plb{height:2.6mm;background:#e9ecef;border-radius:1.3mm;overflow:hidden;margin:.6mm 0}
+.np-plb i{display:block;height:100%;background:var(--np-ac);border-radius:1.3mm}
+.np-pln{font:7pt/1.2 var(--np-kickf),sans-serif;color:#666}
+.np-bcg{flex:1 1 0;min-height:0;display:flex;gap:2mm}
+.np-bcc{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center}
+.np-bcv{font:800 7.5pt/1.3 var(--np-kickf),sans-serif;flex:none}
+.np-bcb{align-self:stretch;flex:1 1 0;min-height:0;display:flex;align-items:flex-end;justify-content:center;border-bottom:.35mm solid #111}
+.np-bcb i{display:block;width:70%;background:var(--np-ac);border-radius:.8mm .8mm 0 0}
+.np-bct{font:600 7pt/1.2 var(--np-kickf),sans-serif;text-align:center;flex:none;margin-top:.6mm;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.np-lgt{width:100%;border-collapse:collapse;font:7.5pt/1.3 var(--np-kickf),sans-serif}
+.np-lgt th{font-weight:800;color:var(--np-ac);border-bottom:.35mm solid #111;padding:.6mm .8mm;text-align:center}
+.np-lgt td{border-bottom:.2mm solid #ddd;padding:.6mm .8mm;text-align:center}
+.np-lgt .np-lgn{text-align:start;width:42%}
+.np-lgt .np-lgp{font-weight:800}
+.np-brk{background:#e03131;color:#fff;flex-direction:row;align-items:center;gap:2mm;padding:0 2.4mm}
+.np-brkt{background:#111;color:#fff;font:800 8.5pt/1 var(--np-kickf),sans-serif;padding:1.2mm 2mm;border-radius:.6mm;flex:none}
+.np-brkx{font:700 10pt/1.2 var(--np-headf),serif;flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.np-stk{align-items:center;justify-content:center}
+.np-stk1{position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+.np-stk1 svg{position:absolute;inset:0;width:100%;height:100%}
+.np-stkt{position:relative;font:900 11pt/1.05 var(--np-kickf),sans-serif;text-align:center;max-width:68%;color:#fff}
+.np-stky .np-stkt{color:#111}
+.np-tocl{margin:0;padding:0;list-style:none;font:7.8pt/1.35 var(--np-kickf),sans-serif}
+.np-tocl li{display:flex;align-items:baseline;gap:1mm;margin-bottom:1mm}
+.np-tch{flex:0 1 auto;min-width:0}
+.np-tcd{flex:1 1 auto;min-width:3mm;border-bottom:.3mm dotted #888}
+.np-tcp{font-weight:800;color:var(--np-ac);flex:none}
+.np-tc0{color:#888;font-style:italic}
+.np-cd{align-items:center;justify-content:center;text-align:center;border:.5mm solid var(--np-ac);border-radius:2mm;padding:2mm;gap:.8mm}
+.np-cdx{font:600 10pt/1.15 var(--np-kickf),sans-serif}
+.np-cdx b{display:block;font:900 28pt/1 var(--np-headf),serif;color:var(--np-ac)}
+.np-cdw{font:700 9pt/1.25 var(--np-kickf),sans-serif}
+.np-cdd{font:7pt/1.2 var(--np-kickf),sans-serif;color:#666}
+.np-ivh{font-family:var(--np-headf),serif;font-weight:var(--np-hw);font-size:15pt;line-height:1.1;color:var(--np-hc,#111);flex:none}
+.np-ivw{font-style:italic;font-size:8.5pt;color:#444;flex:none}
+.np-iv .np-secb{column-gap:3.6mm;column-fill:auto;font-size:9pt;line-height:1.35}
+.np-ivq{font-weight:700;color:var(--np-ac);margin:0 0 .4mm;break-after:avoid}
+.np-iva{margin:0 0 1.6mm}
+.np-rcm{font:600 7.5pt/1.2 var(--np-kickf),sans-serif;color:#555;flex:none}
+.np-rcb{display:flex;gap:3mm}
+.np-rcb>div{flex:1 1 0;min-width:0}
+.np-rcb h4{margin:0 0 .8mm;font:700 8pt/1.2 var(--np-kickf),sans-serif;color:var(--np-ac)}
+.np-rcb p{margin:0 0 .6mm;font-size:8.5pt;line-height:1.3}
+.np-rci p::before{content:"•";color:var(--np-ac);margin-inline-end:1mm}
+.np-rcs .np-ce{counter-reset:st}
+.np-rcs p{counter-increment:st}
+.np-rcs p::before{content:counter(st) ".";font-weight:800;color:var(--np-ac);margin-inline-end:1mm}
+.np-scrr{display:flex;align-items:center;gap:1.6mm;padding:1mm 0;border-bottom:.2mm solid #ddd;font:600 8pt/1.2 var(--np-kickf),sans-serif}
+.np-scra,.np-scrb{flex:1 1 0;min-width:0}
+.np-scrb{text-align:end}
+.np-scrs{flex:none;display:flex;align-items:center;gap:.8mm;background:#111;color:#fff;border-radius:1mm;padding:.6mm 1.6mm;font-weight:800}
+.np-scrs i{font-style:normal}
+.np-tlo{margin:0;padding:0;list-style:none;border-inline-start:.5mm solid var(--np-ac);padding-inline-start:3mm}
+.np-tlo li{position:relative;margin-bottom:1.6mm;font-size:8.5pt;line-height:1.3}
+.np-tlo li::before{content:"";position:absolute;inset-inline-start:-4.15mm;top:.8mm;width:2.3mm;height:2.3mm;border-radius:50%;background:var(--np-ac);box-shadow:0 0 0 .4mm #fff}
+.np-tld{font:800 8pt/1.2 var(--np-kickf),sans-serif;color:var(--np-ac)}
+.np-evr{display:flex;gap:2mm;margin-bottom:1.6mm;font-size:8.5pt;line-height:1.3}
+.np-evd{flex:none;width:15mm;background:var(--np-ac);color:#fff;border-radius:1mm;padding:.8mm 1mm;font:800 7.2pt/1.2 var(--np-kickf),sans-serif;text-align:center;align-self:flex-start}
+.np-evm{flex:1 1 0;min-width:0}
+.np-evt{font-weight:700}
+.np-evp{font:7pt/1.2 var(--np-kickf),sans-serif;color:#666}
+.np-clg{display:grid;grid-template-columns:repeat(auto-fill,minmax(28mm,1fr));gap:1.6mm;align-content:start}
+.np-cli{border:.3mm dashed #555;padding:1.2mm 1.6mm;font-size:7.8pt;line-height:1.3}
+.np-clt{font:800 8pt/1.2 var(--np-kickf),sans-serif}
+.np-clc{font:600 7pt/1.2 var(--np-kickf),sans-serif;color:var(--np-ac);margin-top:.6mm}
+.np-cpn{border:.5mm dashed #111;padding:2.4mm;align-items:center;justify-content:center;text-align:center;gap:.8mm}
+.np-cpns{position:absolute;top:.6mm;inset-inline-start:1.2mm;font-size:10pt;line-height:1;color:#111}
+.np-cpnh{font:800 8pt/1.2 var(--np-kickf),sans-serif;color:var(--np-ac);letter-spacing:.06em}
+.np-cpnx{font:900 14pt/1.1 var(--np-headf),serif}
+.np-cpnc{font:700 8pt/1 ui-monospace,Consolas,monospace;border:.3mm solid #111;padding:1mm 2mm;letter-spacing:.1em}
+.np-cg{background:radial-gradient(circle,#ffd43b 0 .5mm,transparent .6mm) 0 0/7mm 7mm,radial-gradient(circle,#ff8787 0 .5mm,transparent .6mm) 3.5mm 3.5mm/7mm 7mm,#fffdf5;padding:2.4mm;border-radius:1.6mm}
+.np-cgr{margin:0 0 1.2mm;font-size:8.5pt;line-height:1.3;background:rgba(255,255,255,.88);border-radius:1mm;padding:.6mm 1mm}
+.np-cgt{color:var(--np-ac)}
+.np-edn .np-secb{font-size:9pt;line-height:1.4;font-style:italic}
+.np-ednsig{font:700 8pt/1.2 var(--np-kickf),sans-serif;text-align:end;border-top:.25mm solid #999;padding-top:1mm;flex:none}
+.np-zodg{display:grid;grid-template-columns:repeat(var(--zc,2),1fr);gap:1.2mm 2.4mm;align-content:start}
+.np-zodi{font-size:7.6pt;line-height:1.3;min-width:0}
+.np-zodi b{display:block;font:800 7.8pt/1.25 var(--np-kickf),sans-serif;color:var(--np-ac)}
+.np-big{align-items:center;justify-content:center;text-align:center}
+.np-bign{font:900 32pt/1 var(--np-headf),serif;color:var(--np-ac);white-space:nowrap}
+.np-bigt{font:600 8.5pt/1.3 var(--np-kickf),sans-serif;margin-top:1mm}
+.np-bag{flex:1 1 0;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:1.6mm}
+.np-bal{position:absolute;top:1.2mm;inset-inline-start:1.2mm;z-index:1;background:#111;color:#fff;font:800 7.5pt/1 var(--np-kickf),sans-serif;padding:.8mm 1.6mm;border-radius:.8mm}
+.np-qr{align-items:center}
+.np-qrc{flex:none;display:flex;align-items:center;justify-content:center}
+.np-qrc svg{width:100%;height:100%;display:block}
+.np-qrph{font:600 7pt/1.2 var(--np-kickf),sans-serif;color:#7a808c;text-align:center;border:.3mm dashed #aaa;padding:1.6mm;width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+.np-qru{font:6.5pt/1.2 ui-monospace,Consolas,monospace;color:#555;width:100%;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:ltr;flex:none}
+.np-qr .np-cap{text-align:center}
+.np-page:not(.np-ed) .np-edonly,.np-ed .np-f:not(.np-sel) .np-edonly{display:none}
+.np-drwi{flex:1 1 0;min-height:0;position:relative;border:1mm dashed;border-color:#e8590c #1c7ed6 #2f9e44 #f59f00;border-radius:2mm;background:#fff;overflow:hidden}
+.np-drwi img{position:absolute;inset:1mm;width:calc(100% - 2mm);height:calc(100% - 2mm);object-fit:contain}
+.np-drwn{font:700 8pt/1.2 var(--np-kickf),sans-serif;text-align:center;flex:none}
+.np-drwa:has(.np-ce:not(:empty))::before{content:"· "}
 /* the looks */
 .np-l-classic .np-mbar{border-top:1.1mm double #111;border-bottom:1.1mm double #111}
 .np-l-classic .np-art,.np-l-classic .np-cont{border-top:.25mm solid #111}
@@ -647,6 +770,466 @@ function lookVars(N) {
 }
 /* the size of a title in a frame w columns wide, when no size was chosen */
 const headSize = (F, N) => F.hs || [0, 13, 16, 20, 24, 28, 32, 34, 36][Math.min(8, F.w)] * ((N.size === 'a3') ? 1.3 : 1);
+
+/* =========================================================
+   sections (README "עיתון", "מדורים"): games, numbers, columns and corners. Each kind in SEC says how it is read (norm),
+   drawn (html), what its bar has (tools), which words it holds (words), what Claude reads of it (info) and what a new one
+   starts with (make). A kind with a list of rows (list) gets − and + for them. A kind whose numbers change what is drawn
+   (live) updates as they are typed. Pictures go in ims (before and after) or src (a reader's drawing)
+   ========================================================= */
+const row0 = keys => Object.fromEntries(keys.map(k => [k, '']));
+function rowsOf(a, L) {
+  const out = (Array.isArray(a) ? a : []).slice(0, L.max).map(r => Object.fromEntries(L.keys.map((k, i) => [k, str(r && r[k], (L.lens && L.lens[i]) || 300)])));
+  while (out.length < L.min) out.push(row0(L.keys));
+  return out;
+}
+const numOf = v => { const x = parseFloat(String(v == null ? '' : v).replace(/[^\d.\-]/g, '')); return Number.isFinite(x) ? x : 0; };
+const htmlList = (items, max = 4000) => cleanHtml(items.map(s => '<p>' + esc(s) + '</p>').join(''), max);
+const isoDay = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+/* sudoku: a full grid filled at random, then digits taken away while the answer stays the only one */
+const SU_LVL = [N_('קל'), N_('בינוני'), N_('קשה')], SU_KEEP = [40, 32, 26];
+const suBox = i => ((i / 27) | 0) * 3 + (((i % 9) / 3) | 0);
+function suCount(g0, limit = 2) {
+  const g = g0.slice(), R = Array(9).fill(0), C = Array(9).fill(0), B = Array(9).fill(0);
+  for (let i = 0; i < 81; i++) if (g[i]) { const d = 1 << g[i]; R[(i / 9) | 0] |= d; C[i % 9] |= d; B[suBox(i)] |= d; }
+  let found = 0;
+  const go = () => {
+    let best = -1, opts = 0, bestN = 10;
+    for (let i = 0; i < 81 && bestN > 1; i++) if (!g[i]) {
+      const o = ~(R[(i / 9) | 0] | C[i % 9] | B[suBox(i)]) & 0x3FE;
+      let n = 0; for (let x = o; x; x &= x - 1) n++;
+      if (n < bestN) { bestN = n; best = i; opts = o; }
+    }
+    if (best < 0) return ++found >= limit;
+    if (!bestN) return false;
+    const r = (best / 9) | 0, c = best % 9, b = suBox(best);
+    for (let d = 1; d <= 9; d++) if (opts & (1 << d)) {
+      g[best] = d; R[r] |= 1 << d; C[c] |= 1 << d; B[b] |= 1 << d;
+      if (go()) return true;
+      g[best] = 0; R[r] &= ~(1 << d); C[c] &= ~(1 << d); B[b] &= ~(1 << d);
+    }
+    return false;
+  };
+  go();
+  return found;
+}
+function suMake(lvl = 1) {
+  const g = Array(81).fill(0), R = Array(9).fill(0), C = Array(9).fill(0), B = Array(9).fill(0);
+  const fill = i => {
+    if (i === 81) return true;
+    const r = (i / 9) | 0, c = i % 9, b = suBox(i), used = R[r] | C[c] | B[b];
+    for (const d of shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9])) {
+      if (used & (1 << d)) continue;
+      g[i] = d; R[r] |= 1 << d; C[c] |= 1 << d; B[b] |= 1 << d;
+      if (fill(i + 1)) return true;
+      R[r] &= ~(1 << d); C[c] &= ~(1 << d); B[b] &= ~(1 << d);
+    }
+    g[i] = 0;
+    return false;
+  };
+  fill(0);
+  const s = g.join(''), keep = SU_KEEP[clamp(lvl, 1, 3) - 1];
+  let left = 81;
+  for (const i of shuffle([...Array(81).keys()])) {
+    if (left <= keep) break;
+    const v = g[i];
+    g[i] = 0;
+    if (suCount(g) === 1) left--; else g[i] = v;
+  }
+  return { g: g.join(''), s };
+}
+
+/* word search: the words hidden in a square of letters, in all eight directions, and the rest filled with letters of the
+   same alphabet. Words are written as in crosswords (cxNorm: capitals, no final letters) */
+const WS_ABC = [[/[֐-׿]/, 'אבגדהוזחטיכלמנסעפצקרשת'], [/[؀-ۿ]/, 'ابتثجحخدذرزسشصضطظعغفقكلمنهوي'], [/[Ѐ-ӿ]/, 'АБВГДЕЖЗИКЛМНОПРСТУФХЦЧШЭЮЯ']];
+const WS_DIRS = [[0, 1], [1, 0], [1, 1], [-1, 1], [0, -1], [-1, 0], [-1, -1], [1, -1]];
+function wsBuild(words) {
+  const W = [...new Set((words || []).map(cxNorm).filter(w => [...w].length >= 2 && [...w].length <= 14))].slice(0, 16);
+  const n = clamp(Math.max(9, ...W.map(w => [...w].length + 1)), 6, 15);
+  const all = W.join('');
+  const abc = [...((WS_ABC.find(([re]) => re.test(all)) || [null, /[぀-鿿]/.test(all) ? all : 'ABCDEFGHIJKLMNOPRSTUVWY'])[1])];
+  let best = null;
+  for (let tr = 0; tr < 30 && !(best && best.pl.length === W.length); tr++) {
+    const g = Array(n * n).fill(''), pl = [];
+    for (const w of [...W].sort((p, q) => q.length - p.length)) {
+      const ch = [...w];
+      for (let k = 0; k < 300; k++) {
+        const [dr, dc] = WS_DIRS[Math.floor(Math.random() * 8)], r = Math.floor(Math.random() * n), c = Math.floor(Math.random() * n);
+        const er = r + dr * (ch.length - 1), ec = c + dc * (ch.length - 1);
+        if (er < 0 || er >= n || ec < 0 || ec >= n) continue;
+        if (ch.some((x, i) => { const y = g[(r + dr * i) * n + c + dc * i]; return y && y !== x; })) continue;
+        ch.forEach((x, i) => { g[(r + dr * i) * n + c + dc * i] = x; });
+        pl.push({ w, r, c, dr, dc });
+        break;
+      }
+    }
+    if (!best || pl.length > best.pl.length) best = { g, pl };
+  }
+  const g = best ? best.g.map(x => x || abc[Math.floor(Math.random() * abc.length)]) : [];
+  return { n, g, pl: best ? best.pl : [], left: W.filter(w => !(best && best.pl.some(p => p.w === w))) };
+}
+function wsOk(F) {
+  if (!Array.isArray(F.g) || F.g.length !== F.n * F.n) return false;
+  return F.pl.every(p => { const ch = [...p.w]; return ch.every((x, i) => { const r = p.r + p.dr * i, c = p.c + p.dc * i; return r >= 0 && r < F.n && c >= 0 && c < F.n && F.g[r * F.n + c] === x; }); });
+}
+function wsApply(F, words) { const b = wsBuild(words); Object.assign(F, { words, n: b.n, g: b.g, pl: b.pl }); return b.left; }
+
+/* a QR code, drawn by qrcode-generator (loaded the first time one is needed) */
+const QR_LIB = 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';
+let QR_WANT = null;
+function qrLoad() {
+  if (!QR_WANT) QR_WANT = loadScript(QR_LIB).then(() => { const q = window.qrcode; if (q && q.stringToBytesFuncs && q.stringToBytesFuncs['UTF-8']) q.stringToBytes = q.stringToBytesFuncs['UTF-8']; }).catch(e => { QR_WANT = null; throw e; });
+  return QR_WANT;
+}
+const hasQr = n => n.pages.some(P => P.fr.some(F => F.t === 'qr' && F.url));
+function qrSvg(text) {
+  if (!text) return `<div class="np-qrph">${esc(T('כותבים כתובת, והקוד נוצר לבד'))}</div>`;
+  if (!window.qrcode) {
+    qrLoad().then(() => { if (!N || !V.pages) return; for (const P of N.pages) for (const F of P.fr) if (F.t === 'qr') { const el = frameEl(F.id), c = el && el.querySelector('.np-qrc'); if (c) c.innerHTML = qrSvg(F.url); } }).catch(() => {});
+    return '<div class="np-qrph">…</div>';
+  }
+  let q;
+  try { q = window.qrcode(0, 'M'); q.addData(text); q.make(); } catch { return `<div class="np-qrph">${esc(T('הכתובת ארוכה מדי לקוד'))}</div>`; }
+  const n = q.getModuleCount();
+  let d = '';
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c + 2} ${r + 2}h1v1h-1z`;
+  return `<svg viewBox="0 0 ${n + 4} ${n + 4}" shape-rendering="crispEdges" aria-hidden="true"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#111"/></svg>`;
+}
+
+/* the articles of the newspaper, by page and place: the table of contents, always up to date */
+function tocRows(N) {
+  const out = [];
+  N.pages.forEach((P, pi) => { for (const F of [...P.fr].sort((a, b) => a.y - b.y || a.x - b.x)) if (F.t === 'art' && (F.head || '').trim()) out.push({ h: F.head.trim(), p: pi + 1 }); });
+  return out;
+}
+const tocHtml = N => tocRows(N).map(o => `<li><span class="np-tch">${esc(o.h)}</span><span class="np-tcd"></span><span class="np-tcp">${o.p}</span></li>`).join('') || `<li class="np-tc0">${esc(T('עוד אין כתבות עם כותרת'))}</li>`;
+/* days until a day (yyyy-mm-dd), counted from today */
+function cdDays(s) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || '');
+  if (!m) return null;
+  const t = new Date();
+  return Math.round((Date.UTC(+m[1], +m[2] - 1, +m[3]) - Date.UTC(t.getFullYear(), t.getMonth(), t.getDate())) / 864e5);
+}
+const lgPts = r => 3 * numOf(r.w) + numOf(r.d);
+const STAR = (() => { const p = []; for (let i = 0; i < 32; i++) { const a = Math.PI * i / 16 - Math.PI / 2, r = i % 2 ? 39 : 49; p.push((50 + r * Math.cos(a)).toFixed(1) + ',' + (50 + r * Math.sin(a)).toFixed(1)); } return p.join(' '); })();
+const STK_COL = ['#e03131', '#fcc419', '#1c7ed6', '#2f9e44'], STK_ROT = [-12, 0, 12, -20, 20];
+const ZOD = [N_('טלה@zod'), N_('שור@zod'), N_('תאומים@zod'), N_('סרטן@zod'), N_('אריה@zod'), N_('בתולה@zod'), N_('מאזניים@zod'), N_('עקרב@zod'), N_('קשת@zod'), N_('גדי@zod'), N_('דלי@zod'), N_('דגים@zod')];
+const ZOD_AI = ['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces'];
+const ZOD_SYM = ['♈', '♉', '♊', '♋', '♌', '♍', '♎', '♏', '♐', '♑', '♒', '♓'];
+const SMILE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M8 14.5c1 1.6 2.4 2.4 4 2.4s3-.8 4-2.4"/><circle cx="9" cy="9.6" r=".6" fill="currentColor"/><circle cx="15" cy="9.6" r=".6" fill="currentColor"/></svg>';
+const solBtn = F => tb(F.sol ? 'visibility_off' : 'visibility', F.sol ? T('הסתרת הפתרון') : T('הצגת הפתרון'), () => edit(() => { F.sol = !F.sol; }), { on: F.sol });
+
+const SEC = {
+  su: { n: N_('סודוקו'), ic: 'grid_3x3', w: 3, h: 78, ai: 'sudoku', d: N_('משחק מספרים: בכל שורה, עמודה וריבוע מ-1 עד 9'),
+    make: () => ({ head: T('סודוקו'), lvl: 1 }),
+    norm: (F, f) => {
+      F.head = str(f.head, 80); F.lvl = Math.round(num(f.lvl, 1, 3, 1)); F.sol = !!f.sol;
+      const g = str(f.g, 81), s = str(f.s, 81);
+      const ok = /^[0-9]{81}$/.test(g) && /^[1-9]{81}$/.test(s) && [...g].every((x, i) => x === '0' || x === s[i]);
+      Object.assign(F, ok ? { g, s } : suMake(F.lvl));
+    },
+    html: (F, N, ed, ce) => {
+      const gr = grid(N), cell = Math.max(3, Math.min(gr.span(F.w) - 1, F.h - 12) / 9);
+      let cells = '';
+      for (let i = 0; i < 81; i++) {
+        const v = F.g[i], r = (i / 9) | 0, c = i % 9, cls = (c % 3 === 2 && c < 8 ? ' np-sur' : '') + (r % 3 === 2 && r < 8 ? ' np-sub' : '');
+        cells += `<i${cls ? ` class="${cls.trim()}"` : ''}>${v !== '0' ? v : F.sol ? `<em>${F.s[i]}</em>` : ''}</i>`;
+      }
+      return ce('head', N_('סודוקו'), 'np-sech', F.head) + `<div class="np-sug" style="--cell:${cell.toFixed(2)}mm">${cells}</div><div class="np-sul">${esc(T(SU_LVL[F.lvl - 1]))}</div>`;
+    },
+    tools: F => [tb('refresh', T('סודוקו חדש'), () => edit(() => { Object.assign(F, suMake(F.lvl)); F.sol = false; }), { text: T('חדש') }),
+      tb(null, T('רמת הקושי'), () => edit(() => { F.lvl = F.lvl % 3 + 1; Object.assign(F, suMake(F.lvl)); F.sol = false; }), { text: T(SU_LVL[F.lvl - 1]) }), solBtn(F)],
+    words: F => [F.head],
+    info: F => ({ title: F.head, level: ['easy', 'medium', 'hard'][F.lvl - 1], show_answers: F.sol }),
+  },
+  wsr: { n: N_('תפזורת'), ic: 'manage_search', w: 4, h: 90, ai: 'word_search', d: N_('מילים מוסתרות בין האותיות, לכל הכיוונים'),
+    make: () => ({ head: T('תפזורת'), words: CX_WORDS.map(([a]) => T(a)) }),
+    norm: (F, f) => {
+      F.head = str(f.head, 80); F.sol = !!f.sol;
+      F.words = (Array.isArray(f.words) ? f.words : []).map(w => str(w, 20).trim()).filter(Boolean).slice(0, 16);
+      F.n = Math.round(num(f.n, 6, 15, 10));
+      F.g = Array.isArray(f.g) ? f.g.map(x => str(x, 2)) : [];
+      F.pl = (Array.isArray(f.pl) ? f.pl : []).slice(0, 16).map(p => ({ w: cxNorm(p && p.w), r: Math.round(num(p && p.r, 0, 14, 0)), c: Math.round(num(p && p.c, 0, 14, 0)), dr: Math.sign(num(p && p.dr, -1, 1, 0)), dc: Math.sign(num(p && p.dc, -1, 1, 0)) })).filter(p => p.w && (p.dr || p.dc));
+      if (!wsOk(F) || !F.pl.length) wsApply(F, F.words.length ? F.words : CX_WORDS.map(([a]) => T(a)));
+    },
+    html: (F, N, ed, ce) => {
+      const gr = grid(N), W = gr.span(F.w), H = F.h - 9, wide = W > H * 1.25;
+      const cell = Math.max(2.6, Math.min(wide ? W * 0.62 / F.n : W / F.n, (wide ? H : H * 0.74) / F.n));
+      const hit = new Set();
+      if (F.sol) for (const p of F.pl) [...p.w].forEach((_, i) => hit.add((p.r + p.dr * i) * F.n + p.c + p.dc * i));
+      const shown = F.words.filter(w => F.pl.some(p => p.w === cxNorm(w)));
+      return ce('head', N_('תפזורת'), 'np-sech', F.head) + `<div class="np-wsm${wide ? '' : ' np-tall'}"><div class="np-wsg" style="--cell:${cell.toFixed(2)}mm;grid-template-columns:repeat(${F.n},var(--cell))">` +
+        F.g.map((x, i) => `<i${hit.has(i) ? ' class="np-wsh"' : ''}>${esc(x)}</i>`).join('') + `</div><ul class="np-wsl">${shown.map(w => `<li>${esc(w)}</li>`).join('')}</ul></div>`;
+    },
+    tools: F => [tb('edit_note', T('המילים בתפזורת'), () => wsDialog(F.id), { text: T('מילים@cx') }), tb('shuffle', T('לערבב מחדש את האותיות'), () => edit(() => { wsApply(F, F.words); })), solBtn(F)],
+    dbl: F => wsDialog(F.id),
+    words: F => [F.head, ...F.words],
+    info: F => ({ title: F.head, words: F.words, show_answers: F.sol }),
+  },
+  rdl: { n: N_('חידה'), ic: 'quiz', w: 2, h: 44, ai: 'riddle', d: N_('שאלה, והתשובה כתובה הפוך בתחתית'),
+    make: () => ({ head: T('חידה'), q: T('יש לו עמודים ושורות, אבל הוא לא בניין. מה זה?'), a: T('עיתון') }),
+    norm: (F, f) => { F.head = str(f.head, 80); F.q = str(f.q, 600); F.a = str(f.a, 300); },
+    html: (F, N, ed, ce) => ce('head', N_('חידה'), 'np-sech', F.head) + ce('q', N_('החידה'), 'np-rdlq np-secb', F.q) +
+      `<div class="np-rdla"><span>${esc(T('תשובה:'))}</span> ${ce('a', N_('התשובה'), '', F.a, { tag: 'span' })}</div>`,
+    words: F => [F.head, F.q, F.a],
+    info: F => ({ title: F.head, question: F.q, answer: F.a }),
+  },
+  jk: { n: N_('בדיחה'), ic: 'sentiment_very_satisfied', w: 2, h: 38, ai: 'joke', d: N_('משהו מצחיק לקוראים'),
+    make: () => ({ head: T('בדיחה'), body: htmlList(['— ' + T('מה אמר האפס לשמונה?'), '— ' + T('איזו חגורה יפה!')]) }),
+    norm: (F, f) => { F.head = str(f.head, 80); F.body = cleanHtml(f.body, 2000); },
+    html: (F, N, ed, ce) => `<div class="np-jkh">${SMILE}${ce('head', N_('בדיחה'), 'np-sech', F.head)}</div>` + ce('body', N_('הבדיחה'), 'np-secb', F.body, { html: true, multi: true }),
+    words: F => [F.head, htmlText(F.body)],
+    info: F => ({ title: F.head, text: htmlText(F.body) }),
+  },
+  pl: { n: N_('סקר'), ic: 'how_to_vote', w: 2, h: 56, ai: 'poll', d: N_('שאלה, תשובות, וגרף של מי שהצביע'),
+    list: { key: 'opts', keys: ['t', 'v'], lens: [80, 8], min: 2, max: 6 },
+    make: () => ({ head: T('איזה מדור אתם הכי אוהבים?'), opts: [{ t: T('חדשות'), v: '12' }, { t: T('ספורט'), v: '9' }, { t: T('חידות'), v: '15' }] }),
+    norm: (F, f) => { F.head = str(f.head, 200); F.opts = rowsOf(f.opts, SEC.pl.list); },
+    html: (F, N, ed, ce) => {
+      const tot = F.opts.reduce((s, o) => s + Math.max(0, numOf(o.v)), 0);
+      return ce('head', N_('השאלה'), 'np-sech', F.head) + '<div class="np-secb">' + F.opts.map((o, i) => {
+        const pc = tot ? Math.round(Math.max(0, numOf(o.v)) / tot * 100) : 0;
+        return `<div class="np-plr"><div class="np-plh">${ce('opts.' + i + '.t', N_('תשובה'), 'np-plt', o.t, { tag: 'span' })}<span class="np-plp">${pc}%</span></div><div class="np-plb"><i style="width:${pc}%"></i></div>` +
+          `<div class="np-pln">${ce('opts.' + i + '.v', '0', 'np-plv', o.v, { tag: 'span' })} ${esc(T('קולות'))}</div></div>`;
+      }).join('') + '</div>';
+    },
+    live: (F, el) => {
+      const tot = F.opts.reduce((s, o) => s + Math.max(0, numOf(o.v)), 0);
+      el.querySelectorAll('.np-plr').forEach((r, i) => { const pc = tot && F.opts[i] ? Math.round(Math.max(0, numOf(F.opts[i].v)) / tot * 100) : 0; r.querySelector('.np-plp').textContent = pc + '%'; r.querySelector('.np-plb i').style.width = pc + '%'; });
+    },
+    words: F => [F.head, ...F.opts.map(o => o.t)],
+    info: F => ({ question: F.head, options: F.opts.map(o => ({ text: o.t, votes: numOf(o.v) })) }),
+  },
+  bc: { n: N_('גרף עמודות'), ic: 'bar_chart', w: 3, h: 60, ai: 'bar_chart', d: N_('מספרים שנראים כעמודות'),
+    list: { key: 'rows', keys: ['t', 'v'], lens: [40, 10], min: 2, max: 10 },
+    make: () => ({ head: T('ספרים שקראנו'), rows: [1, 2, 3, 4].map((i, k) => ({ t: T('שבוע {0}', i), v: String([8, 12, 10, 15][k]) })) }),
+    norm: (F, f) => { F.head = str(f.head, 120); F.rows = rowsOf(f.rows, SEC.bc.list); },
+    html: (F, N, ed, ce) => {
+      const max = Math.max(1, ...F.rows.map(r => numOf(r.v)));
+      return ce('head', N_('שם הגרף'), 'np-sech', F.head) + '<div class="np-bcg">' + F.rows.map((r, i) =>
+        `<div class="np-bcc">${ce('rows.' + i + '.v', '0', 'np-bcv', r.v, { tag: 'span' })}<div class="np-bcb"><i style="height:${Math.max(0, numOf(r.v)) / max * 100}%"></i></div>${ce('rows.' + i + '.t', N_('שם'), 'np-bct', r.t, { tag: 'span' })}</div>`).join('') + '</div>';
+    },
+    live: (F, el) => { const max = Math.max(1, ...F.rows.map(r => numOf(r.v))); el.querySelectorAll('.np-bcb i').forEach((b, i) => { b.style.height = (F.rows[i] ? Math.max(0, numOf(F.rows[i].v)) / max * 100 : 0) + '%'; }); },
+    words: F => [F.head, ...F.rows.map(r => r.t)],
+    info: F => ({ title: F.head, bars: F.rows.map(r => ({ label: r.t, value: numOf(r.v) })) }),
+  },
+  lg: { n: N_('טבלת ליגה'), ic: 'emoji_events', w: 3, h: 50, ai: 'league_table', d: N_('קבוצות, ניצחונות ונקודות'),
+    list: { key: 'rows', keys: ['n', 'w', 'd', 'l'], lens: [40, 4, 4, 4], min: 2, max: 12 },
+    make: () => ({ head: T('טבלת הליגה'), rows: [{ n: T('הכחולים'), w: '5', d: '1', l: '0' }, { n: T('האדומים'), w: '3', d: '2', l: '1' }, { n: T('הירוקים'), w: '1', d: '1', l: '4' }] }),
+    norm: (F, f) => { F.head = str(f.head, 120); F.rows = rowsOf(f.rows, SEC.lg.list); },
+    html: (F, N, ed, ce) => ce('head', N_('שם הטבלה'), 'np-sech', F.head) +
+      `<table class="np-lgt"><thead><tr><th>#</th><th class="np-lgn">${esc(T('קבוצה@lg'))}</th><th>${esc(T('מש׳@lg'))}</th><th>${esc(T('נ׳@lg'))}</th><th>${esc(T('ת׳@lg'))}</th><th>${esc(T('ה׳@lg'))}</th><th>${esc(T('נק׳@lg'))}</th></tr></thead><tbody>` +
+      F.rows.map((r, i) => `<tr><td>${i + 1}</td><td class="np-lgn">${ce('rows.' + i + '.n', N_('שם הקבוצה'), '', r.n, { tag: 'span' })}</td><td class="np-lgg">${numOf(r.w) + numOf(r.d) + numOf(r.l)}</td>` +
+        ['w', 'd', 'l'].map(k => `<td>${ce('rows.' + i + '.' + k, '0', '', r[k], { tag: 'span' })}</td>`).join('') + `<td class="np-lgp">${lgPts(r)}</td></tr>`).join('') + '</tbody></table>',
+    live: (F, el) => el.querySelectorAll('.np-lgt tbody tr').forEach((tr, i) => { const r = F.rows[i]; if (!r) return; tr.querySelector('.np-lgg').textContent = numOf(r.w) + numOf(r.d) + numOf(r.l); tr.querySelector('.np-lgp').textContent = lgPts(r); }),
+    tools: F => [tb('sort', T('מיון לפי הנקודות'), () => edit(() => { F.rows.sort((a, b) => lgPts(b) - lgPts(a)); }))],
+    words: F => [F.head, ...F.rows.map(r => r.n)],
+    info: F => ({ title: F.head, teams: F.rows.map(r => ({ team: r.n, wins: numOf(r.w), draws: numOf(r.d), losses: numOf(r.l), points: lgPts(r) })) }),
+  },
+  brk: { n: N_('מבזק'), ic: 'campaign', w: 6, h: 12, ai: 'breaking_news', d: N_('פס אדום לחדשות חמות'),
+    make: () => ({ tag: T('מבזק'), text: T('ההפסקה הגדולה תהיה היום ארוכה בעשר דקות!') }),
+    norm: (F, f) => { F.tag = str(f.tag, 30); F.text = str(f.text, 300); },
+    html: (F, N, ed, ce) => ce('tag', N_('מבזק'), 'np-brkt', F.tag, { tag: 'span' }) + ce('text', N_('מה קרה'), 'np-brkx', F.text, { tag: 'span' }),
+    words: F => [F.tag, F.text],
+    info: F => ({ label: F.tag, text: F.text }),
+  },
+  stk: { n: N_('מדבקה'), ic: 'new_releases', w: 1, h: 26, ai: 'sticker', d: N_('כוכב צבעוני ומסובב עם מילה אחת'),
+    make: () => ({ text: T('חדש!'), c: 0, r: -12 }),
+    norm: (F, f) => { F.text = str(f.text, 30); F.c = Math.round(num(f.c, 0, STK_COL.length - 1, 0)); F.r = STK_ROT.includes(+f.r) ? +f.r : -12; },
+    html: (F, N, ed, ce) => `<div class="np-stk1${F.c === 1 ? ' np-stky' : ''}" style="transform:rotate(${F.r}deg)"><svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><polygon points="${STAR}" fill="${STK_COL[F.c]}" stroke="#111" stroke-width="1.4" stroke-linejoin="round"/></svg>` +
+      ce('text', N_('מילה'), 'np-stkt', F.text) + '</div>',
+    tools: F => [tb('format_color_fill', T('הצבע של המדבקה'), () => edit(() => { F.c = (F.c + 1) % STK_COL.length; })), tb('rotate_right', T('לסובב את המדבקה'), () => edit(() => { F.r = STK_ROT[(STK_ROT.indexOf(F.r) + 1) % STK_ROT.length]; }))],
+    words: F => [F.text],
+    info: F => ({ text: F.text }),
+  },
+  toc: { n: N_('תוכן עניינים'), ic: 'toc', w: 2, h: 50, ai: 'table_of_contents', d: N_('הכתבות של העיתון והעמוד של כל אחת, מתעדכן לבד'),
+    make: () => ({ head: T('בגיליון הזה') }),
+    norm: (F, f) => { F.head = str(f.head, 80); },
+    html: (F, N, ed, ce) => ce('head', N_('כותרת'), 'np-sech', F.head) + `<ol class="np-tocl np-secb">${tocHtml(N)}</ol>`,
+    words: F => [F.head],
+    info: F => ({ title: F.head }),
+  },
+  cd: { n: N_('ספירה לאחור'), ic: 'timer', w: 2, h: 40, ai: 'countdown', d: N_('כמה ימים נשארו עד יום חשוב'),
+    make: () => ({ what: T('לטיול השנתי'), date: isoDay(new Date(Date.now() + 30 * 864e5)) }),
+    norm: (F, f) => { F.what = str(f.what, 120); F.date = /^\d{4}-\d{2}-\d{2}$/.test(f.date || '') ? f.date : isoDay(new Date(Date.now() + 30 * 864e5)); },
+    html: (F, N, ed, ce) => {
+      const d = cdDays(F.date), [y, m, dd] = F.date.split('-').map(Number);
+      const big = d == null ? '' : d > 0 ? esc(TN('עוד {n} ימים', d)).replace(String(d), `<b>${d}</b>`) : d === 0 ? `<b>${esc(T('היום!'))}</b>` : esc(T('התאריך כבר עבר'));
+      let when = '';
+      try { when = new Intl.DateTimeFormat(I18N_LANG(), { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(y, m - 1, dd)); } catch { when = F.date; }
+      return `<div class="np-cdx">${big}</div>` + ce('what', N_('עד מה סופרים'), 'np-cdw', F.what) + `<div class="np-cdd">${esc(when)}</div>`;
+    },
+    tools: F => [tb('calendar_month', T('בחירת התאריך'), () => cdDialog(F.id), { text: T('תאריך') })],
+    dbl: F => cdDialog(F.id),
+    words: F => [F.what],
+    info: F => ({ what: F.what, date: F.date, days_left: cdDays(F.date) }),
+  },
+  iv: { n: N_('ראיון'), ic: 'mic', w: 3, h: 80, ai: 'interview', d: N_('שאלות ותשובות עם מישהו מעניין'),
+    list: { key: 'rows', keys: ['q', 'a'], lens: [300, 1500], min: 1, max: 12 },
+    make: () => ({ head: T('ראיון עם המורה'), who: T('שאלנו את המורה כמה שאלות על בית הספר'), rows: [{ q: T('מה הכי אהבת כשהיית ילד?'), a: T('לקרוא ספרים מתחת לשמיכה, עם פנס.') }, { q: T('מה הכי כיף ללמד?'), a: T('שיעור שבו התלמידים שואלים שאלות טובות.') }] }),
+    norm: (F, f) => { F.head = str(f.head, 200); F.who = str(f.who, 300); F.rows = rowsOf(f.rows, SEC.iv.list); },
+    html: (F, N, ed, ce) => ce('head', N_('ראיון עם…'), 'np-ivh', F.head) + ce('who', N_('כמה מילים על המרואיין (לא חובה)'), 'np-ivw np-opt', F.who) +
+      `<div class="np-secb" style="column-count:${F.w >= 4 ? 2 : 1}">` + F.rows.map((r, i) => ce('rows.' + i + '.q', N_('שאלה'), 'np-ivq', r.q, { tag: 'p' }) + ce('rows.' + i + '.a', N_('תשובה'), 'np-iva', r.a, { tag: 'p' })).join('') + '</div>',
+    words: F => [F.head, F.who, ...F.rows.flatMap(r => [r.q, r.a])],
+    info: F => ({ title: F.head, intro: F.who, questions: F.rows.map(r => ({ question: r.q, answer: r.a })) }),
+  },
+  rc: { n: N_('מתכון'), ic: 'restaurant', w: 3, h: 84, ai: 'recipe', d: N_('מצרכים ושלבים, מסודרים'),
+    make: () => ({ head: T('עוגיות שוקולד'), meta: T('20 עוגיות · 30 דקות'), ing: htmlList([T('2 כוסות קמח'), T('כוס סוכר'), T('2 ביצים'), T('חבילת שוקולד צ׳יפס')]), steps: htmlList([T('מערבבים הכול בקערה.'), T('יוצרים כדורים ומניחים בתבנית.'), T('אופים 12 דקות.')]) }),
+    norm: (F, f) => { F.head = str(f.head, 120); F.meta = str(f.meta, 120); F.ing = cleanHtml(f.ing, 3000); F.steps = cleanHtml(f.steps, 4000); },
+    html: (F, N, ed, ce) => ce('head', N_('שם המאכל'), 'np-ivh', F.head) + ce('meta', N_('כמה מנות וכמה זמן (לא חובה)'), 'np-rcm np-opt', F.meta) +
+      `<div class="np-secb np-rcb"><div class="np-rci"><h4>${esc(T('מצרכים'))}</h4>${ce('ing', N_('מצרך בכל שורה'), '', F.ing, { html: true, multi: true })}</div>` +
+      `<div class="np-rcs"><h4>${esc(T('אופן ההכנה'))}</h4>${ce('steps', N_('שלב בכל שורה'), '', F.steps, { html: true, multi: true })}</div></div>`,
+    words: F => [F.head, F.meta, htmlText(F.ing), htmlText(F.steps)],
+    info: F => ({ title: F.head, info: F.meta, ingredients: htmlText(F.ing), steps: htmlText(F.steps) }),
+  },
+  scr: { n: N_('תוצאות'), ic: 'scoreboard', w: 2, h: 44, ai: 'scores', d: N_('תוצאות המשחקים'),
+    list: { key: 'rows', keys: ['a', 'x', 'y', 'b'], lens: [40, 4, 4, 40], min: 1, max: 10 },
+    make: () => ({ head: T('תוצאות'), rows: [{ a: T('הכחולים'), x: '2', y: '1', b: T('האדומים') }, { a: T('הירוקים'), x: '0', y: '0', b: T('הצהובים') }] }),
+    norm: (F, f) => { F.head = str(f.head, 80); F.rows = rowsOf(f.rows, SEC.scr.list); },
+    html: (F, N, ed, ce) => ce('head', N_('תוצאות'), 'np-sech', F.head) + '<div class="np-secb">' + F.rows.map((r, i) =>
+      `<div class="np-scrr">${ce('rows.' + i + '.a', N_('קבוצה@lg'), 'np-scra', r.a, { tag: 'span' })}<span class="np-scrs">${ce('rows.' + i + '.x', '0', '', r.x, { tag: 'span' })}<i>:</i>${ce('rows.' + i + '.y', '0', '', r.y, { tag: 'span' })}</span>${ce('rows.' + i + '.b', N_('קבוצה@lg'), 'np-scrb', r.b, { tag: 'span' })}</div>`).join('') + '</div>',
+    words: F => [F.head, ...F.rows.flatMap(r => [r.a, r.b])],
+    info: F => ({ title: F.head, games: F.rows.map(r => ({ home: r.a, home_score: r.x, away: r.b, away_score: r.y })) }),
+  },
+  tl: { n: N_('ציר זמן'), ic: 'timeline', w: 2, h: 70, ai: 'timeline', d: N_('מה קרה ומתי, לפי הסדר'),
+    list: { key: 'rows', keys: ['d', 't'], lens: [40, 400], min: 2, max: 12 },
+    make: () => ({ head: T('השנה שלנו'), rows: [{ d: T('ספטמבר'), t: T('פתיחת שנת הלימודים') }, { d: T('דצמבר'), t: T('מסיבת חנוכה') }, { d: T('יוני'), t: T('הטיול השנתי') }] }),
+    norm: (F, f) => { F.head = str(f.head, 120); F.rows = rowsOf(f.rows, SEC.tl.list); },
+    html: (F, N, ed, ce) => ce('head', N_('כותרת'), 'np-sech', F.head) + '<ol class="np-tlo np-secb">' + F.rows.map((r, i) => `<li>${ce('rows.' + i + '.d', N_('מתי'), 'np-tld', r.d)}${ce('rows.' + i + '.t', N_('מה קרה'), '', r.t)}</li>`).join('') + '</ol>',
+    words: F => [F.head, ...F.rows.flatMap(r => [r.d, r.t])],
+    info: F => ({ title: F.head, events: F.rows.map(r => ({ when: r.d, what: r.t })) }),
+  },
+  ev: { n: N_('לוח אירועים'), ic: 'event', w: 2, h: 60, ai: 'events', d: N_('מה קורה, מתי ואיפה'),
+    list: { key: 'rows', keys: ['d', 't', 'p'], lens: [40, 200, 80], min: 1, max: 10 },
+    make: () => ({ head: T('לוח אירועים'), rows: [{ d: T('יום ראשון'), t: T('טורניר כדורגל'), p: T('במגרש') }, { d: T('יום שלישי'), t: T('הצגה של השכבה'), p: T('באולם') }] }),
+    norm: (F, f) => { F.head = str(f.head, 120); F.rows = rowsOf(f.rows, SEC.ev.list); },
+    html: (F, N, ed, ce) => ce('head', N_('כותרת'), 'np-sech', F.head) + '<div class="np-secb">' + F.rows.map((r, i) =>
+      `<div class="np-evr">${ce('rows.' + i + '.d', N_('מתי'), 'np-evd', r.d)}<div class="np-evm">${ce('rows.' + i + '.t', N_('מה'), 'np-evt', r.t)}${ce('rows.' + i + '.p', N_('איפה (לא חובה)'), 'np-evp np-opt', r.p)}</div></div>`).join('') + '</div>',
+    words: F => [F.head, ...F.rows.flatMap(r => [r.d, r.t, r.p])],
+    info: F => ({ title: F.head, events: F.rows.map(r => ({ when: r.d, what: r.t, where: r.p })) }),
+  },
+  cl: { n: N_('מודעות קטנות'), ic: 'feed', w: 3, h: 56, ai: 'small_ads', d: N_('מוכרים, מחפשים, מצאו ואיבדו'),
+    list: { key: 'rows', keys: ['t', 'b', 'c'], lens: [60, 300, 80], min: 1, max: 9 },
+    make: () => ({ head: T('מודעות קטנות'), rows: [{ t: T('למכירה'), b: T('אופניים כחולים, כמו חדשים'), c: T('לדבר עם דני') }, { t: T('נמצא'), b: T('קלמר ירוק ליד הספרייה'), c: T('אצל המזכירה') }] }),
+    norm: (F, f) => { F.head = str(f.head, 120); F.rows = rowsOf(f.rows, SEC.cl.list); },
+    html: (F, N, ed, ce) => ce('head', N_('כותרת'), 'np-sech', F.head) + '<div class="np-clg np-secb">' + F.rows.map((r, i) =>
+      `<div class="np-cli">${ce('rows.' + i + '.t', N_('כותרת'), 'np-clt', r.t)}${ce('rows.' + i + '.b', N_('המודעה'), '', r.b)}${ce('rows.' + i + '.c', N_('למי פונים (לא חובה)'), 'np-clc np-opt', r.c)}</div>`).join('') + '</div>',
+    words: F => [F.head, ...F.rows.flatMap(r => [r.t, r.b, r.c])],
+    info: F => ({ title: F.head, ads: F.rows.map(r => ({ title: r.t, text: r.b, contact: r.c })) }),
+  },
+  cpn: { n: N_('קופון'), ic: 'content_cut', w: 2, h: 40, ai: 'coupon', d: N_('גוזרים ומקבלים משהו'),
+    make: () => ({ head: T('קופון'), text: T('שתייה חינם בהפסקה'), code: 'NEWS2026' }),
+    norm: (F, f) => { F.head = str(f.head, 60); F.text = str(f.text, 200); F.code = str(f.code, 30); },
+    html: (F, N, ed, ce) => '<span class="np-cpns" aria-hidden="true">✂</span>' + ce('head', N_('קופון'), 'np-cpnh', F.head) + ce('text', N_('מה מקבלים'), 'np-cpnx', F.text) + ce('code', N_('קוד (לא חובה)'), 'np-cpnc np-opt', F.code),
+    words: F => [F.head, F.text, F.code],
+    info: F => ({ title: F.head, text: F.text, code: F.code }),
+  },
+  cg: { n: N_('פינת הברכות'), ic: 'celebration', w: 2, h: 54, ai: 'greetings', d: N_('ברכות ליום הולדת, להצלחה ולכל דבר'),
+    list: { key: 'rows', keys: ['to', 't'], lens: [60, 400], min: 1, max: 10 },
+    make: () => ({ head: T('פינת הברכות'), rows: [{ to: T('לנועה'), t: T('מזל טוב ליום ההולדת!') }, { to: T('לקבוצת הכדורסל'), t: T('כל הכבוד על הניצחון!') }] }),
+    norm: (F, f) => { F.head = str(f.head, 120); F.rows = rowsOf(f.rows, SEC.cg.list); },
+    html: (F, N, ed, ce) => ce('head', N_('כותרת'), 'np-sech', F.head) + '<div class="np-secb">' + F.rows.map((r, i) =>
+      `<p class="np-cgr">${ce('rows.' + i + '.to', N_('למי'), 'np-cgt', r.to, { tag: 'b' })} ${ce('rows.' + i + '.t', N_('הברכה'), '', r.t, { tag: 'span' })}</p>`).join('') + '</div>',
+    words: F => [F.head, ...F.rows.flatMap(r => [r.to, r.t])],
+    info: F => ({ title: F.head, greetings: F.rows.map(r => ({ to: r.to, text: r.t })) }),
+  },
+  edn: { n: N_('דבר העורך'), ic: 'history_edu', w: 2, h: 60, ai: 'editors_note', d: N_('כמה מילים מהעורך לקוראים'),
+    make: () => ({ head: T('דבר העורך'), body: htmlList([T('ברוכים הבאים לגיליון החדש! עבדנו קשה כדי להביא לכם כתבות, חידות והפתעות. קריאה נעימה!')]), sig: T('העורך הראשי') }),
+    norm: (F, f) => { F.head = str(f.head, 80); F.body = cleanHtml(f.body, 4000); F.sig = str(f.sig, 120); },
+    html: (F, N, ed, ce) => ce('head', N_('דבר העורך'), 'np-sech', F.head) + ce('body', N_('מה העורך רוצה להגיד'), 'np-secb', F.body, { html: true, multi: true }) + ce('sig', N_('החתימה'), 'np-ednsig', F.sig),
+    words: F => [F.head, htmlText(F.body), F.sig],
+    info: F => ({ title: F.head, text: htmlText(F.body), signature: F.sig }),
+  },
+  zod: { n: N_('מזלות'), ic: 'auto_awesome', w: 3, h: 92, ai: 'horoscopes', d: N_('מה מחכה השבוע לכל אחד מ-12 המזלות'),
+    make: () => ({ head: T('המזלות'), rows: ZOD.map((_, i) => ({ t: T([N_('שבוע מלא בהפתעות טובות.'), N_('זה הזמן לנסות משהו חדש.'), N_('חבר טוב יבקש ממך עזרה.')][i % 3]) })) }),
+    norm: (F, f) => { F.head = str(f.head, 80); F.rows = rowsOf(f.rows, { keys: ['t'], lens: [300], min: 12, max: 12 }); },
+    html: (F, N, ed, ce) => ce('head', N_('המזלות'), 'np-sech', F.head) + `<div class="np-zodg np-secb" style="--zc:${F.w >= 4 ? 3 : 2}">` + F.rows.map((r, i) =>
+      `<div class="np-zodi"><b>${ZOD_SYM[i]}︎ ${esc(T(ZOD[i]))}</b>${ce('rows.' + i + '.t', N_('מה מחכה השבוע'), '', r.t)}</div>`).join('') + '</div>',
+    words: F => [F.head, ...F.rows.map(r => r.t)],
+    info: F => ({ title: F.head, signs: F.rows.map((r, i) => ({ sign: ZOD_AI[i], text: r.t })) }),
+  },
+  big: { n: N_('מספר גדול'), ic: '123', w: 2, h: 36, ai: 'big_number', d: N_('עובדה אחת, במספר ענק'),
+    make: () => ({ num: '1,000', text: T('ילדים קראו את הגיליון הקודם') }),
+    norm: (F, f) => { F.num = str(f.num, 16); F.text = str(f.text, 200); },
+    html: (F, N, ed, ce) => ce('num', '0', 'np-bign', F.num) + ce('text', N_('מה המספר אומר'), 'np-bigt', F.text),
+    words: F => [F.num, F.text],
+    info: F => ({ number: F.num, text: F.text }),
+  },
+  ba: { n: N_('לפני ואחרי'), ic: 'compare', w: 4, h: 56, ai: 'before_after', d: N_('שתי תמונות זו ליד זו'),
+    make: () => ({ ims: [{ t: T('לפני') }, { t: T('אחרי') }] }),
+    norm: (F, f) => { F.head = str(f.head, 120); F.cap = str(f.cap, 400); F.ims = [0, 1].map(i => { const p = (Array.isArray(f.ims) && f.ims[i]) || {}; return { src: okSrc(p.src), t: str(p.t, 30) }; }); },
+    html: (F, N, ed, ce) => ce('head', N_('כותרת (לא חובה)'), 'np-sech np-opt', F.head) + '<div class="np-bag">' + F.ims.map((p, i) =>
+      `<div class="np-gi" data-gi="${i}">${p.src ? `<img src="${p.src}" alt="">` : ed ? `<div class="np-ph">${esc(T('לחיצה כפולה להוספת תמונה'))}</div>` : ''}${ce('ims.' + i + '.t', '', 'np-bal', p.t, { tag: 'span' })}</div>`).join('') + '</div>' +
+      ce('cap', N_('מה רואים בתמונות (לא חובה)'), 'np-cap np-opt', F.cap),
+    tools: F => [tb('add_photo_alternate', T('הוספת תמונה'), () => pickImage(F.id)), tb('swap_horiz', T('החלפת הצדדים'), () => edit(() => { F.ims.reverse(); }))],
+    dbl: (F, e) => { const gi = e.target.closest('.np-gi'); pickImage(F.id, gi ? +gi.dataset.gi : undefined); },
+    words: F => [F.head, F.cap, ...F.ims.map(p => p.t)],
+    info: F => ({ title: F.head, caption: F.cap, labels: F.ims.map(p => p.t), with_picture: F.ims.filter(p => p.src).length }),
+  },
+  qr: { n: N_('קוד QR'), ic: 'qr_code_2', w: 1, h: 36, ai: 'qr_code', d: N_('קוד שהטלפון סורק ומגיע לאתר'),
+    make: () => ({ url: 'https://floatingrotations.com/ink/', cap: T('סורקים ומגיעים לאתר') }),
+    norm: (F, f) => { F.url = str(f.url, 300).trim(); F.cap = str(f.cap, 120); },
+    html: (F, N, ed, ce) => {
+      const s = Math.max(8, Math.min(grid(N).span(F.w), F.h - (F.cap || ed ? 6 : 1)));
+      return `<div class="np-qrc" style="width:${s.toFixed(2)}mm;height:${s.toFixed(2)}mm">${qrSvg(F.url)}</div>` + ce('url', N_('כתובת אתר'), 'np-qru np-edonly', F.url) + ce('cap', N_('מה יש שם (לא חובה)'), 'np-cap np-opt', F.cap);
+    },
+    live: (F, el, f) => { if (f !== 'url') return; clearTimeout(qrLive); qrLive = setTimeout(() => { const c = el.querySelector('.np-qrc'); if (c) c.innerHTML = qrSvg(F.url); }, 250); },
+    words: F => [F.cap],
+    info: F => ({ url: F.url, caption: F.cap }),
+  },
+  drw: { n: N_('פינת הציורים'), ic: 'brush', w: 2, h: 70, ai: 'readers_drawing', d: N_('ציור של קורא, עם השם והגיל'),
+    make: () => ({ head: T('פינת הציורים') }),
+    norm: (F, f) => { F.head = str(f.head, 80); F.src = okSrc(f.src); F.name = str(f.name, 60); F.age = str(f.age, 20); },
+    html: (F, N, ed, ce) => ce('head', N_('פינת הציורים'), 'np-sech', F.head) + `<div class="np-drwi">${F.src ? `<img src="${F.src}" alt="">` : ed ? `<div class="np-ph">${esc(T('לחיצה כפולה להוספת ציור'))}</div>` : ''}</div>` +
+      `<div class="np-drwn">${ce('name', N_('מי צייר'), '', F.name, { tag: 'span' })} <span class="np-drwa">${ce('age', N_('גיל'), '', F.age, { tag: 'span' })}</span></div>`,
+    tools: F => [tb('add_photo_alternate', F.src ? T('החלפת הציור') : T('הוספת ציור'), () => pickImage(F.id)), ...(F.src ? [tb('broken_image', T('הסרת הציור'), () => edit(() => { F.src = ''; }))] : [])],
+    dbl: F => pickImage(F.id),
+    words: F => [F.head, F.name, F.age],
+    info: F => ({ title: F.head, by: F.name, age: F.age, has_picture: !!F.src }),
+  },
+};
+let qrLive = 0;
+for (const [k, s] of Object.entries(SEC)) KINDS[k] = { n: s.n, ic: s.ic, w: s.w, h: s.h, d: s.d };
+/* kinds whose text decides how tall they should be ("לפי הטקסט") */
+const SEC_FITS = ['rdl', 'jk', 'pl', 'lg', 'toc', 'iv', 'rc', 'scr', 'tl', 'ev', 'cl', 'cg', 'edn', 'zod'];
+
+/* the words of a word search, and the day a countdown counts to */
+function wsDialog(id) {
+  const it = at(id);
+  if (!it || it.F.t !== 'wsr') return;
+  const ta = h('textarea', { class: 'field', rows: '9', 'aria-label': T('המילים בתפזורת') });
+  ta.value = it.F.words.join('\n');
+  modal({ title: T('המילים בתפזורת'), body: h('div', { class: 'nw-cxd' }, h('p', { class: 'muted small', text: T('מילה בכל שורה, עד 16 מילים. התפזורת מסתירה אותן לבד.') }), ta),
+    actions: [{ label: T('בניית התפזורת'), kind: 'primary', icon: 'manage_search', run: () => {
+      const words = ta.value.split(/\n+/).map(s => s.trim()).filter(Boolean).slice(0, 16);
+      if (!words.some(w => [...cxNorm(w)].length >= 2)) { toast(T('צריך לפחות מילה אחת עם שתי אותיות')); return false; }
+      const cur = at(id);
+      if (!cur) return;
+      let left = [];
+      edit(() => { left = wsApply(cur.F, words); });
+      if (left.length) toast(TN('{n} מילים לא נכנסו לתפזורת', left.length) + ': ' + left.join(', '), { ms: 8000 });
+    } }, { label: T('ביטול'), value: false }] });
+}
+function cdDialog(id) {
+  const it = at(id);
+  if (!it || it.F.t !== 'cd') return;
+  const inp = h('input', { class: 'field', type: 'date', value: it.F.date, 'aria-label': T('תאריך') });
+  modal({ title: T('עד איזה יום סופרים'), body: h('div', {}, inp), actions: [{ label: T('שמירה'), kind: 'primary', run: () => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(inp.value)) { toast(T('צריך לבחור תאריך')); return false; }
+    const cur = at(id);
+    if (cur) edit(() => { cur.F.date = inp.value; });
+  } }, { label: T('ביטול'), value: false }] });
+}
+/* every section, to choose from ("עוד מדורים") */
+function secDialog() {
+  let m = null;
+  const kinds = ['wx', 'cx', 'strip', 'ad', ...Object.keys(SEC)];
+  const list = h('div', { class: 'nw-secs', role: 'list' }, kinds.map(k => h('button', { class: 'nw-seci', type: 'button', role: 'listitem', 'data-kind': k, onclick: () => { m.close(true); COMMANDS.nwAdd(k); } },
+    icon(KINDS[k].ic), h('b', { text: T(KINDS[k].n) }), h('span', { class: 'muted', text: KINDS[k].d ? T(KINDS[k].d) : '' }))));
+  m = modal({ title: T('מדורים'), wide: true, body: list });
+}
 
 /* =========================================================
    pages in HTML. ed: the editor's page (words can be written in, empty fields show what goes there)
@@ -715,6 +1298,7 @@ function frameHtml(N, F, ed) {
     case 'ad':
       return open('np-ad np-v' + F.v) + ce('head', N_('כותרת הפרסומת'), 'np-adh', F.head) + (F.src ? `<div class="np-adi"><img src="${F.src}" alt=""></div>` : '') +
         ce('body', N_('מה מפרסמים'), 'np-adb', F.body) + ce('price', N_('מחיר (לא חובה)'), 'np-adp', F.price, { tag: 'span' }) + '</div>';
+    default: if (SEC[F.t]) return open('np-' + F.t + ' np-sec') + SEC[F.t].html(F, N, ed, ce) + '</div>';
   }
   return '';
 }
@@ -1069,6 +1653,14 @@ function toolsUI() {
     tb('add', T('עוד משבצת'), () => edit(() => { F.pn.push({ src: '', text: '' }); }), { off: F.pn.length >= 6 }), sep());
   if (F.t === 'wx') kids.push(tb('remove', T('יום אחד פחות'), () => edit(() => { F.days.pop(); }), { off: F.days.length <= 1 }),
     tb('add', T('עוד יום'), () => edit(() => { const d = defDays(new Date(Date.now() + F.days.length * 864e5))[0]; F.days.push(d); }), { off: F.days.length >= 7 }), sep());
+  const SK = SEC[F.t];
+  if (SK) {
+    const L = SK.list, n0 = kids.length;
+    if (L) kids.push(tb('remove', T('שורה אחת פחות'), () => edit(() => { F[L.key].pop(); }), { off: F[L.key].length <= L.min }), h('span', { class: 'nw-tl', text: TN('{n} שורות', F[L.key].length) }),
+      tb('add', T('עוד שורה'), () => edit(() => { F[L.key].push(row0(L.keys)); }), { off: F[L.key].length >= L.max }));
+    if (SK.tools) kids.push(...SK.tools(F));
+    if (kids.length > n0) kids.push(sep());
+  }
   if (F.t !== 'rule') kids.push(tb('palette', T('עיצוב: קו, רקע, טקסט, כותרת ותמונה'), () => { POP = !POP; toolsUI(); }, { on: POP, text: T('עיצוב@news') }));
   kids.push(tb(F.lk ? 'lock' : 'lock_open', F.lk ? T('שחרור המסגרת') : T('נעילה: אי אפשר להזיז את המסגרת, לשנות את הגודל שלה או למחוק אותה'), () => edit(() => { if (F.lk) delete F.lk; else F.lk = true; }), { on: !!F.lk }));
   kids.push(tb('flip_to_front', T('הבאה קדימה'), () => orderFrame(F.id, 1)), tb('flip_to_back', T('שליחה אחורה'), () => orderFrame(F.id, -1)));
@@ -1111,7 +1703,7 @@ const pstep = (text, dec, inc, o = {}) => h('div', { class: 'nw-pstep' }, tb('re
 const pswatch = (colors, cur, set, none) => h('div', { class: 'nw-psw', role: 'radiogroup' },
   h('button', { type: 'button', class: 'nw-sw nw-sw0', role: 'radio', 'aria-checked': String(!cur), title: none, 'aria-label': none, onmousedown: noFocus, onclick: () => { if (cur) set(''); } }),
   colors.map(c => h('button', { type: 'button', class: 'nw-sw', role: 'radio', 'aria-checked': String(cur === c), title: c, 'aria-label': c, style: { background: c }, onmousedown: noFocus, onclick: () => { if (cur !== c) set(c); } })));
-const FITS = ['art', 'cont', 'box', 'quote'];
+const FITS = ['art', 'cont', 'box', 'quote', ...SEC_FITS];
 function popParts(F) {
   const out = [], A = artOfFrame(F), set = fn => edit(fn);
   if (F.t === 'art') {
@@ -1366,6 +1958,7 @@ function onDbl(e) {
   if (it.F.t === 'pic' || it.F.t === 'ad') pickImage(it.F.id);
   else if (it.F.t === 'strip' && pan) pickImage(it.F.id, +pan.dataset.pn);
   else if (it.F.t === 'gal') pickImage(it.F.id, gi ? +gi.dataset.gi : undefined);
+  else if (SEC[it.F.t] && SEC[it.F.t].dbl) SEC[it.F.t].dbl(it.F, e);
   else if (it.F.t === 'cx') cxDialog(it.F.id);
 }
 
@@ -1380,6 +1973,7 @@ function setPath(F, path, v) {
   o[ks[ks.length - 1]] = v;
 }
 const reflowSoon = debounce(() => { if (CHAIN) reflowChain(CHAIN); }, 110);
+const tocSoon = debounce(() => { if (N && V.pages) for (const el of V.pages.querySelectorAll('.np-toc .np-tocl')) el.innerHTML = tocHtml(N); }, 300);
 function chainAreas(art) {
   return chainOf(N, art).map(F => { const el = frameEl(F.id); return el && el.querySelector('.np-txt'); }).filter(Boolean);
 }
@@ -1435,10 +2029,11 @@ function onInput(e) {
   startTyping();
   const F = it.F, f = el.dataset.f;
   if (f === 'body' && (F.t === 'art' || F.t === 'cont')) { CHAIN = F.t === 'art' ? F.id : F.of; reflowSoon(); }
-  else if (f === 'body' && F.t === 'box') F.body = cleanHtml(el.innerHTML, 4000);
+  else if (el.dataset.multi) setPath(F, f, cleanHtml(el.innerHTML, 4000));   // a box, a joke, a recipe: paragraphs
   else if (F.t === 'mast') { N[f] = plain(el); if (f === 'name') fitMast(fr); runUI(); }
   else setPath(F, f, plain(el));
-  if (F.t === 'art' && f === 'head') flowChain(V.pages, N, F, index(N));   // the frames it goes on in repeat its title
+  if (F.t === 'art' && f === 'head') { flowChain(V.pages, N, F, index(N)); tocSoon(); }   // the frames it goes on in repeat its title, and the contents list it
+  if (SEC[F.t] && SEC[F.t].live) SEC[F.t].live(F, fr, f);
   changed();
 }
 function onPaste(e) {
@@ -1524,7 +2119,7 @@ function findPlace(w, hh, pi = PG, n = N) {
 function newFrame(t, rest = {}) {
   const K = KINDS[t], g = grid(N);
   const w = Math.min(N.cols, rest.w || K.w || 2), hh = Math.min(g.H, rest.h || K.h || 40);
-  const base = { t, w, h: hh, x: 0, y: 0, ...(t === 'wx' ? { days: defDays() } : {}), ...(t === 'strip' ? { pn: [{}, {}, {}] } : {}), ...(t === 'gal' ? { ims: [{}, {}, {}] } : {}), ...rest };
+  const base = { t, w, h: hh, x: 0, y: 0, ...(t === 'wx' ? { days: defDays() } : {}), ...(t === 'strip' ? { pn: [{}, {}, {}] } : {}), ...(t === 'gal' ? { ims: [{}, {}, {}] } : {}), ...(SEC[t] && SEC[t].make ? SEC[t].make() : {}), ...rest };
   return normFrame(base, N, allIds());
 }
 function addFrame(t, o = {}) {
@@ -1609,7 +2204,7 @@ function fitsAt(F, el, hh, m) {
   el.style.height = hh + 'mm';
   const art = artOfFrame(F);
   if (art) return !flowChain(V.pages, N, art, m);
-  return [el, ...el.querySelectorAll('.np-bb')].every(e => e.scrollHeight <= e.clientHeight + 1);
+  return [el, ...el.querySelectorAll('.np-bb,.np-secb')].every(e => e.scrollHeight <= e.clientHeight + 1 && (!e.classList.contains('np-secb') || e.scrollWidth <= e.clientWidth + 1));
 }
 function fitText(id) {
   const it = at(id), el = frameEl(id);
@@ -1720,14 +2315,14 @@ function pickImage(id, pn) {
   document.body.append(inp);
   inp.click();
 }
-const PICTURED = ['pic', 'ad', 'strip', 'gal'];
+const PICTURED = ['pic', 'ad', 'strip', 'gal', 'ba', 'drw'];
 async function putImage(f, id, pn) {
   let src;
   try { src = await readImage(f); } catch { toast(T('לא הצלחתי לפתוח את התמונה')); return; }
   const it = at(id);
   if (!it || !live()) return;
   edit(() => {
-    const F = it.F, list = F.t === 'strip' ? F.pn : F.t === 'gal' ? F.ims : null;
+    const F = it.F, list = F.t === 'strip' ? F.pn : F.t === 'gal' || F.t === 'ba' ? F.ims : null;
     if (list) { const i = pn != null ? pn : Math.max(0, list.findIndex(p => !p.src)); if (list[i]) list[i].src = src; }
     else F.src = src;
   });
@@ -1840,7 +2435,8 @@ function ribbonPanels() {
     group(T('מדורים'), '', rbtn('nwAdd', 'thermostat', T('מזג אוויר'), { big: true, arg: 'wx', title: T('תחזית לכמה ימים. לחיצה על תמונה של יום מחליפה אותה') }),
       rbtn('nwAdd', 'grid_on', T('תשבץ'), { big: true, arg: 'cx', title: T('כותבים מילים והגדרות, והתשבץ נבנה לבד') }),
       rbtn('nwAdd', 'view_column', T('קומיקס'), { big: true, arg: 'strip', title: T('רצועת קומיקס: משבצות עם ציור או תמונה ובלון דיבור') }),
-      rbtn('nwAdd', 'sell', T('פרסומת'), { big: true, arg: 'ad', title: T('מודעה במסגרת, עם מחיר ותמונה') })),
+      rbtn('nwAdd', 'sell', T('פרסומת'), { big: true, arg: 'ad', title: T('מודעה במסגרת, עם מחיר ותמונה') }),
+      rbtn('nwSecs', 'widgets', T('עוד מדורים'), { big: true, title: T('סודוקו, תפזורת, סקר, ראיון, מתכון ועוד הרבה מדורים') })),
     group(T('עמודים'), '', rbtn('nwPageAdd', 'note_add', T('עמוד חדש'), { big: true, title: T('עמוד חדש אחרי העמוד הזה') }),
       h('div', { class: 'nw-col' }, rbtn('nwPageDup', 'content_copy', T('שכפול העמוד'), { text: T('שכפול'), cls: 'txt' }), rbtn('nwPageDel', 'delete', T('מחיקת העמוד'), { text: T('מחיקה'), cls: 'txt' }))),
     group(T('שם העיתון'), '', rbtn('nwAdd', 'title', T('שם העיתון'), { big: true, arg: 'mast', title: T('השם הגדול בראש העמוד הראשון, עם הגיליון והתאריך') })));
@@ -1942,6 +2538,12 @@ const EDCSS = `
 .nw-sw{width:22px;height:22px;border-radius:50%;border:1px solid rgba(0,0,0,.22);cursor:pointer;padding:0;background:#fff}
 .nw-sw[aria-checked="true"]{outline:2px solid var(--accent);outline-offset:2px}
 .nw-sw0{background:linear-gradient(135deg,#fff 44%,#e03131 44%,#e03131 56%,#fff 56%)}
+.nw-secs{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;max-height:min(62vh,640px);overflow:auto;padding:2px}
+.nw-seci{display:grid;grid-template-columns:auto 1fr;column-gap:10px;row-gap:2px;align-items:center;text-align:start;border:1px solid var(--line);border-radius:10px;padding:9px 10px;background:var(--surface);color:var(--text);font:inherit;cursor:pointer}
+.nw-seci .ms{grid-row:span 2;font-size:28px;color:var(--accent)}
+.nw-seci b{font-size:13.5px}
+.nw-seci span:not(.ms){font-size:12px;line-height:1.3}
+.nw-seci:hover{border-color:var(--accent);background:var(--accent-soft)}
 `;
 let edDone = false;
 function edCss() { if (edDone) return; edDone = true; document.head.append(h('style', { id: 'news-ed-css', text: EDCSS })); }
@@ -1952,7 +2554,7 @@ const COMMANDS = {
     if (!KINDS[a] || a === 'cont') return;
     const F = addFrame(a);
     if (!F) return;
-    if (a === 'pic' || a === 'gal') pickImage(F.id);
+    if (a === 'pic' || a === 'gal' || a === 'drw') pickImage(F.id);
     else if (a === 'cx') cxDialog(F.id);
     else setTimeout(() => { const el = frameEl(F.id), f = el && el.querySelector('.np-ce'); if (f) f.focus(); }, 30);
   },
@@ -1962,6 +2564,7 @@ const COMMANDS = {
   nwDir: a => { if (N && (a === 'rtl' || a === 'ltr') && N.dir !== a) edit(() => { N.dir = a; }); ribbonUI(); },
   nwZoom: a => { if (a === 'in') zoomBy(1.2); else if (a === 'out') zoomBy(1 / 1.2); else { ZOOM = 0; layoutZoom(); placeTools(); } },
   nwPng: () => pngDialog(),
+  nwSecs: () => secDialog(),
 };
 function mount() {
   if (V.vp) return;
@@ -2022,6 +2625,7 @@ const htmlText = s => { const d = h('div'); d.innerHTML = s || ''; return [...d.
 function textOf(n) {
   const out = [n.name, n.tag];
   for (const P of n.pages) for (const F of P.fr) {
+    if (SEC[F.t]) { out.push(...SEC[F.t].words(F)); continue; }
     out.push(F.kick, F.head, F.sub, F.by, F.cap, F.credit, F.text, F.who, F.city, F.price);
     if (F.t === 'art' || F.t === 'box') out.push(htmlText(F.body));
     else if (F.t === 'ad') out.push(F.body);
@@ -2106,6 +2710,7 @@ async function fontFaces(n) {
 /* the pages laid out out of sight, for pictures, PDF and Claude's look */
 async function offscreen(n) {
   ensureCss(); edCss();
+  if (hasQr(n)) await qrLoad().catch(() => {});
   const host = h('div', { class: 'nw-off', 'aria-hidden': 'true' });
   host.innerHTML = n.pages.map((_, i) => pageHtml(n, i, false)).join('');
   document.body.append(host);
@@ -2192,6 +2797,7 @@ async function print() {
   if (!N) return null;
   flush();
   const z = SIZES[N.size] || SIZES.a4, rule = $('#pageRule'), before = rule.textContent;
+  if (hasQr(N)) await qrLoad().catch(() => {});
   V.print.innerHTML = N.pages.map((_, i) => pageHtml(N, i, false)).join('');
   if (document.fonts) await document.fonts.ready;
   flowAll(V.print, N);
@@ -2237,7 +2843,7 @@ function chooser(box, close) {
 /* =========================================================
    Claude (README "עיתון", "קלוד"): a whole newspaper from its articles, reading it, and changing it in steps
    ========================================================= */
-const AI_KINDS = { mast: 'masthead', art: 'article', cont: 'continuation', pic: 'picture', gal: 'gallery', quote: 'quote', box: 'box', rule: 'line', wx: 'weather', cx: 'crossword', strip: 'comic_strip', ad: 'ad' };
+const AI_KINDS = { mast: 'masthead', art: 'article', cont: 'continuation', pic: 'picture', gal: 'gallery', quote: 'quote', box: 'box', rule: 'line', wx: 'weather', cx: 'crossword', strip: 'comic_strip', ad: 'ad', ...Object.fromEntries(Object.entries(SEC).map(([k, s]) => [k, s.ai])) };
 const FROM_AI = Object.fromEntries(Object.entries(AI_KINDS).map(([k, v]) => [v, k]));
 const ICON_AI = { sun: 'sun', sunny: 'sun', clear: 'sun', partly_cloudy: 'part', part: 'part', cloud: 'cloud', cloudy: 'cloud', rain: 'rain', rainy: 'rain', storm: 'storm', thunder: 'storm', snow: 'snow', wind: 'wind', windy: 'wind' };
 const ICON_NAME = { sun: 'sunny', part: 'partly_cloudy', cloud: 'cloudy', rain: 'rain', storm: 'storm', snow: 'snow', wind: 'windy' };
@@ -2365,6 +2971,7 @@ function aiInfo() {
       else if (F.t === 'cx') Object.assign(o, { title: F.head, words: F.ws.map(w => ({ answer: w.a, clue: w.c, direction: w.d === 'a' ? 'across' : 'down' })), show_answers: F.sol });
       else if (F.t === 'strip') Object.assign(o, { title: F.head, panels: F.pn.map(p => ({ text: p.text, has_picture: !!p.src })) });
       else if (F.t === 'ad') Object.assign(o, { title: F.head, text: F.body, price: F.price, has_picture: !!F.src });
+      else if (SEC[F.t]) Object.assign(o, SEC[F.t].info(F));
       if (F.lk) o.locked = true;
       return noEmpty(o);
     }) })) };
@@ -2524,7 +3131,7 @@ window.INK_NEWS = {
   // what is on screen, read only (for checking it from outside)
   peek: () => N && { sel: SEL, pg: PG, undo: UNDO.length, redo: REDO.length, typing: !!TYPING, over: V.pages ? [...V.pages.querySelectorAll('.np-over')].map(e => e.dataset.over) : [], n: JSON.parse(JSON.stringify(N)) },
   ai: { blank: aiBlank, info: () => aiInfo(), edit: aiEdit, look: aiLook, settle },
-  _t: { cxBuild, cxNorm, norm, fromTemplate, cleanHtml, textToHtml, joinParts, storyOffset, posAt, pageCanvas, offscreen,
+  _t: { cxBuild, cxNorm, norm, fromTemplate, cleanHtml, textToHtml, joinParts, storyOffset, posAt, pageCanvas, offscreen, suCount, wsOk, tocRows,
     // would the frame's words fit at height hh (it goes back to its own height after)
     fitsAt: (id, hh) => { const it = at(id), el = frameEl(id); if (!it || !el) return null; const r = fitsAt(it.F, el, hh, index(N)); fitsAt(it.F, el, it.F.h, index(N)); return r; } },
 };
