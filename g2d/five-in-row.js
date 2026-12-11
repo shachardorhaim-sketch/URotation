@@ -10,7 +10,7 @@
   // ---------- הלוח: 15×15, וכל "חלון" של 5 משבצות ברצף ----------
   const N = 15, NN = N * N, CENTER = 7 * N + 7;
   const WS = [0, 1, 12, 120, 1500, 1e6];   // ערך חלון לפי מספר האבנים שלי בו (כשאין בו אבן של היריב)
-  const WC = [], CW = [];
+  const WC = [], CW = [], WDIAG = [];   // WDIAG: האם החלון באלכסון
   for (let c = 0; c < NN; c++) CW.push([]);
   for (const [dx, dy] of [[1, 0], [0, 1], [1, 1], [1, -1]]) {
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
@@ -18,6 +18,7 @@
       if (ex < 0 || ex >= N || ey < 0 || ey >= N) continue;
       const w = WC.length / 5;
       for (let k = 0; k < 5; k++) { const c = (y + k * dy) * N + x + k * dx; WC.push(c); CW[c].push(w); }
+      WDIAG.push(dx && dy ? 1 : 0);
     }
   }
   const NW = WC.length / 5;
@@ -103,13 +104,9 @@
   }
 
   // ---------- המחשב ----------
-  // קל ובינוני: בוחרים את המשבצת עם הכי הרבה התקפה+הגנה, עם "רעש" וטעויות. קשה: חיפוש.
-  // (נבדקו מול שחקנים מתוסרטים, ראה g2dtools/tests/five-in-row/sim.mjs)
-  const LV = [
-    { def: 0.4, noise: 0.6, random: 0.2, missWin: 0.3, missBlock: 0.45 },
-    { def: 0.8, noise: 0.4, random: 0.05, missWin: 0, missBlock: 0.1 },
-    { search: true, depth: 10, budget: 140 },
-  ];
+  // שחקן "חמדן" פשוט: בוחר את המשבצת עם הכי הרבה התקפה+הגנה, עם "רעש" וטעויות קבועות (missWin/missBlock/random).
+  // זה הבוט של הבדיקות (GK.bot, BOT) והילדים המתוסרטים של g2dtools/tests/five-in-row; המחשב עצמו משחק כמו בן אדם (cpuTurn).
+  const BOT = { def: 0.8, noise: 0.4, random: 0.05, missWin: 0, missBlock: 0.1 };
   function greedyPick(P, L, rnd) {
     const me = P.turn, op = 3 - me;
     const win = fiveCells(P, me);
@@ -241,19 +238,81 @@
     return self;
   }
   const doneWith = c => ({ done: true, best: c, run: () => true });
-  // מחזיר "מחשבה": run(ms) עד שהיא done, ואז best
-  function cpuThink(P, diff, rnd) {
-    const L = LV[diff] || LV[0];
-    if (!P.n) return doneWith(CENTER);
-    if (!L.search) return doneWith(greedyPick(P, L, rnd));
+
+  // ---------- המחשב משחק כמו בן אדם (HumanBot מ-g2d/human.js; המחקר: GameResearch\human-like-bots) ----------
+  // כל רמה היא "בן אדם" (HumanBot.Human, הכישרון לפי HumanBot.Human.SKILLS): קל = מתחיל, בינוני = אדם רגיל, קשה = גיימר חזק.
+  // זמן מחשבה: H.ponder(מספר הנקודות ששווה לשקול — ליד אבנים) — יותר אפשרויות = יותר זמן; אף פעם לא מיד.
+  // מה הוא רואה: "ארבע" (שלו, או של השחקן שצריך לחסום) הוא מגלה אחרי זמן אקראי — בממוצע H.glance (מתחיל לאט, גיימר
+  // מהר) כפול look של הרמה, ויותר כשהיא רחוקה מהאבן האחרונה שלו (שם הוא מסתכל) ובאלכסון. ארבע חדשה (נוצרה באבן
+  // האחרונה של השחקן) הייתה מול העיניים שלו רק בזמן המחשבה הזאת; ישנה — גם בקודמת. גילה בזמן — עונה מהר (ניצחון או
+  // חסימה); לא גילה — הנקודה הזאת לא קיימת בשבילו והוא ממשיך בתוכנית שלו, כמו אדם שמתרכז בהתקפה של עצמו.
+  // בקל ובבינוני גם שאר הנקודות מתגלות כך (view, לפי המרחק מהאבן האחרונה של השחקן ושלו; נקודה מהתור הקודם — כבר מוכרת),
+  // והוא בוחר מבין מה שגילה את הנקודה עם הכי הרבה התקפה+הגנה (def), בעין לא מדויקת (noise) — בלי מהלכים אקראיים.
+  // קשה: חיפוש אלפא-בטא + רצף איומים, כמו קודם; רק ארבע שלא גילה עלולה לעבור לו.
+  // רמות נבדקו מול שחקנים מתוסרטים, ראה g2dtools/tests/five-in-row/sim.mjs
+  const LV = [
+    { def: 0.4, noise: 0.6, look: 0.4, view: 0.5 },
+    { def: 0.75, noise: 0.45, look: 0.1, view: 0.2 },
+    { search: true, depth: 10, budget: 140, def: 0.9, noise: 0.15, look: 0.1 },
+  ];
+  const QUICK = { base: 0.2, max: 0.9 };   // מהלך כפוי, או ניצחון/חסימה שהוא כבר ראה: הפסקה קצרה
+  const dist = (a, b) => Math.max(Math.abs(a % N - b % N), Math.abs(((a / N) | 0) - ((b / N) | 0)));
+  // המשבצות שבהן p משלים חמש → כמה קשה לראות כל אחת (באלכסון — יותר)
+  function fours(P, p) {
+    const out = new Map();
+    if (!P.f4[p]) return out;
+    const mine = P.cnt[p], th = P.cnt[3 - p];
+    for (let w = 0; w < NW; w++) {
+      if (mine[w] !== 4 || th[w] !== 0) continue;
+      const f = WDIAG[w] ? 1.6 : 1;
+      for (let k = 0; k < 5; k++) { const c = WC[w * 5 + k], was = out.get(c); if (!P.b[c] && (was === undefined || f < was)) out.set(c, f); }
+    }
+    return out;
+  }
+  // "הראש" של מחשב אחד: מי הוא (H), כמה זמן חשב בתור הקודם, האבן האחרונה שלו (own), והנקודות שכבר הכיר (known)
+  function newMind(diff, seed) { return { diff, H: new HumanBot.Human(HumanBot.Human.SKILLS[diff], seed), Tprev: 0, own: -1, known: new Uint8Array(NN) }; }
+  // הבחירה ה"חמדנית" שלו מבין נקודות שגילה (בלי הנקודות שלא ראה)
+  function bestOf(P, L, H, cells) {
     const me = P.turn, op = 3 - me;
-    const win = fiveCells(P, me);
-    if (win.length) return doneWith(win[0]);
-    const block = fiveCells(P, op);
-    if (block.length) return doneWith(block[0]);
-    const v = vcf(P, 12, { n: 1500, until: performance.now() + 12 });
-    if (v >= 0) return doneWith(v);
-    return makeSearch(G, P, L.depth, L.budget);
+    let best = cells[0], bv = -Infinity;
+    for (const c of cells) {
+      const v = (gain(P, c, me) + L.def * gain(P, c, op)) * (1 + L.noise * (H.uniform() * 2 - 1));
+      if (v > bv) { bv = v; best = c; }
+    }
+    return best;
+  }
+  // תור של המחשב: מחזיר plan ("מחשבה": run(ms) עד שהיא done, ואז best) ו-wait (שניות מחשבה)
+  function cpuTurn(P, mind) {
+    const L = LV[mind.diff], H = mind.H, me = P.turn, op = 3 - me;
+    if (!P.n) return { plan: doneWith(CENTER), wait: H.ponder(1, QUICK) };
+    const last = P.hist[P.hist.length - 1], cand = candidates(P), T = H.ponder(cand.length), Tprev = mind.Tprev, known = mind.known;
+    // הארבע של השחקן מלפני האבן האחרונה שלו: כל מה שלא היה שם — חדש
+    undo(P); const old = fours(P, op); play(P, last);
+    const blind = new Uint8Array(NN);
+    const noticed = (c, pat, isNew) => {
+      const t = H.exponential(H.glance * L.look * pat * Math.max(1, mind.own >= 0 ? dist(c, mind.own) : 2)) - (isNew ? 0 : Tprev);
+      if (t > T) blind[c] = 1;
+      return t;
+    };
+    let win = -1, block = -1, first = Infinity;
+    for (const [c, pat] of fours(P, me)) { const t = noticed(c, pat, false); if (t <= T && t < first) { first = t; win = c; } }
+    if (win < 0) for (const [c, pat] of fours(P, op)) { const t = noticed(c, pat, !old.has(c)); if (t <= T && t < first) { first = t; block = c; } }
+    const quick = () => Math.min(T, Math.max(0, first) + H.ponder(1, QUICK));
+    mind.Tprev = T; mind.known = new Uint8Array(NN); for (const c of cand) mind.known[c] = 1;
+    if (win >= 0 || block >= 0) return { plan: doneWith(win >= 0 ? win : block), wait: quick() };
+    const open = cand.filter(c => !blind[c]);
+    if (L.search) {
+      // ארבע של השחקן שלא גילה: הוא ממשיך בתוכנית שלו (בלי לחסום)
+      if (fours(P, op).size) return { plan: doneWith(bestOf(P, L, H, open.length ? open : cand)), wait: T };
+      const v = vcf(P, 12, { n: 1500, until: performance.now() + 12 });
+      return { plan: v >= 0 ? doneWith(v) : makeSearch(G, P, L.depth, L.budget), wait: T };
+    }
+    // הנקודות שגילה: ליד האבן האחרונה של השחקן ושלו — מהר, רחוק — לאט (ותמיד לפחות הראשונה)
+    const focus = [last, mind.own].filter(x => x >= 0);
+    const looks = open.map(c => ({ c, t: H.exponential(H.glance * L.view * Math.max(1, Math.min(...focus.map(f => dist(c, f))))) - (known[c] ? Tprev : 0) }));
+    looks.sort((x, y) => x.t - y.t);
+    const seen = looks.filter((x, i) => i === 0 || x.t <= T).map(x => x.c);
+    return { plan: doneWith(bestOf(P, L, H, seen.length ? seen : cand)), wait: T };
   }
 
   // ---------- טקסטים ----------
@@ -341,16 +400,21 @@
   function beginTurn(g) {
     const S = g.s;
     if (S.over || g.demo) return;
-    if (!isHuman(g, S.P.turn)) { S.think = cpuThink(S.P, g.diff, Math.random); S.thinkT = g.time; }
+    if (!isHuman(g, S.P.turn)) {
+      if (!S.mind) S.mind = newMind(g.diff);
+      const turn = cpuTurn(S.P, S.mind);
+      S.think = turn.plan; S.thinkT = g.time; S.thinkWait = turn.wait;
+    }
   }
   function stepCpu(g) {
     const S = g.s, th = S.think;
     if (!th) return;
     if (!th.done && performance.now() - (S.sliceEnd || 0) > 5) { th.run(6); S.sliceEnd = performance.now(); }
-    if (th.done && g.time - S.thinkT >= 0.45) {
+    if (th.done && g.time - S.thinkT >= S.thinkWait) {
       S.think = null;
       let c = th.best;
       if (c == null || c < 0 || S.P.b[c]) { const a = candidates(S.P); c = a[0]; }
+      S.mind.own = c;
       place(g, c);
     }
   }
@@ -691,7 +755,7 @@
     bot(g) {
       const S = g.s;
       if (!canAct(g) || g.frame % 10) return;
-      place(g, S.P.n ? greedyPick(S.P, LV[1], Math.random) : CENTER);
+      place(g, S.P.n ? greedyPick(S.P, BOT, Math.random) : CENTER);
     },
 
     onPointer(g, type, p) {
@@ -778,6 +842,6 @@
     },
 
     // לבדיקות בלבד
-    dev: { N, NN, CENTER, newPos, play, undo, fiveCells, gain, candidates, nearOne, winLine, greedyPick, cpuThink, vcf, makeSearch, G, LV, WIN },
+    dev: { N, NN, CENTER, newPos, play, undo, fiveCells, fours, gain, candidates, nearOne, winLine, greedyPick, newMind, cpuTurn, vcf, makeSearch, G, LV, BOT, WIN },
   });
 })();

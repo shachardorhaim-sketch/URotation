@@ -1132,7 +1132,7 @@
   const viewOf = B => ({ t: B.t, cur: B.cur, p: B.p.map(P => ({ hp: P.hp, max: P.max, mana: P.mana, mm: P.mm, deckN: P.deck.length, hand: P.hand.map(c => ({ u: c.u, id: c.id })), b: P.b.map(u => (u ? Object.assign({}, u) : null)) })) });
   function newState(g) {
     return {
-      phase: 'prep', clock: 0, B: null, V: null, opp: OPP[Math.max(0, Math.min(OPP.length - 1, g.level - 1))], q: [], wait: 0, synced: true, aiT: 0,
+      phase: 'prep', clock: 0, B: null, V: null, opp: OPP[Math.max(0, Math.min(OPP.length - 1, g.level - 1))], q: [], wait: 0, synced: true, aiT: 0, plan: null, mind: null, aiFirst: false,
       fxu: new Map(), hpos: new Map(), heroHit: [-9, -9], ghosts: [], shots: [], flys: [], sweeps: [], banner: null, show: null, say: null, reveal: null, lost: null,
       drag: null, sel: null, pend: null, peek: null, hover: null, hoverT: 0, idleT: 0, castAt: null, done: false, botT: 0, turbo: 0, tut: false,
       deck: g.load('deck', 'forest'), ed: null, btns: [], btnHover: null,
@@ -1314,7 +1314,7 @@
         for (const u of P.b) if (u) { u.sick = false; u.done = false; }
         S.banner = { txt: g.t(e.s === 0 ? 'yourTurn' : 'enemyTurn'), t0: cl, col: e.s === 0 ? '#ffd84d' : '#ff8a8a' };
         if (e.s === 0) g.sfx('score'); else g.tone({ f: 330, f2: 220, dur: 0.25, type: 'triangle', vol: 0.12 });
-        S.aiT = 0;
+        S.aiT = 0; S.aiFirst = e.s === 1; S.plan = null;
         return e.s === 0 ? 0.7 : 0.6;
       }
     }
@@ -1358,11 +1358,46 @@
     S.legal = canAct(S) ? R.legal(S.B) : null;   // מה אפשר לעשות עכשיו (זוהר על קלפים, רמזים)
     if (busy(S) || S.done) return;
     if (S.B.win >= 0) return finish(g, S);
-    if (S.B.cur === 1) {
-      S.aiT += dt;
-      if (S.aiT >= 0.62) { S.aiT = 0; act(g, S, R.aiAction(S.B, S.opp.ai, Math.random, S.opp.err)); }
-    } else S.idleT += dt;
+    if (S.B.cur === 1) aiStep(g, S, dt);
+    else S.idleT += dt;
   }
+  // ---------- היריב משחק כמו אדם (human.js) ----------
+  // לפני כל פעולה הוא חושב (ponder): יותר קלפים שאפשר לשחק ויותר מטרות = יותר זמן; הפעולה הראשונה בתור (תכנון) ארוכה יותר.
+  // בזמן שהוא חושב: ענן מחשבה ליד הגיבור שלו, והעיניים עוברות על הקלפים ביד. ברגע האחרון רואים את היד שלו:
+  // הקלף שבחר יורד מהיד, או שהיצור שתוקף מתרומם וחץ יוצא ממנו אל המטרה. רק אז הפעולה קורית — אחת בכל פעם.
+  // הרמה לפי מקומו במסע: הצב איטי ומתחיל, הדרקון בסוף שחקן חזק. בלי human.js — הזמן הישן (0.62 שנ').
+  const AI_SKILL = [0.15, 0.25, 0.35, 0.45, 0.55, 0.7, 0.8, 0.9];
+  function aiMind(S) {
+    const HB = window.HumanBot;
+    if (!HB) return null;
+    if (!S.mind) { const k = OPP.indexOf(S.opp); S.mind = new HB.Human(k >= 0 ? AI_SKILL[k] : 0.5); }
+    return S.mind;
+  }
+  function aiStep(g, S, dt) {
+    S.aiT += dt;
+    if (!S.plan) {
+      const H = aiMind(S), n = R.legal(S.B).length + 1;   // כל המהלכים האפשריים, וגם "סיים תור"
+      const a = R.aiAction(S.B, S.opp.ai, Math.random, S.opp.err);
+      const think = H ? H.ponder(n, S.aiFirst ? { base: 0.6, max: 2.8 } : { base: 0.3, max: 2.2 }) : 0.62;
+      S.plan = { a, n, think, first: S.aiFirst, reach: think - Math.min(0.45, think * 0.45), look: -1, lookAt: 0.15 + Math.random() * 0.3 };
+      S.aiFirst = false; S.aiT = 0;
+    }
+    const P = S.plan;
+    if (S.aiT >= P.lookAt && S.aiT < P.reach) {   // עובר בעיניים על הקלפים ביד (בעיקר אלה שאפשר לשחק)
+      const hand = S.B.p[1].hand, can = hand.map((c, k) => k).filter(k => CARDS[hand[k].id].c <= S.B.p[1].mana);
+      P.look = can.length && Math.random() < 0.8 ? can[Math.floor(Math.random() * can.length)] : hand.length ? Math.floor(Math.random() * hand.length) : -1;
+      P.lookAt = S.aiT + 0.45 + Math.random() * 0.45;
+    }
+    if (S.aiT < P.think) return;
+    const a = P.a, B = S.B;
+    S.plan = null; S.aiT = 0;
+    // ביטוח: אם משהו השתנה בזמן שחשב, חושבים מחדש במקום לעשות מהלך לא חוקי
+    if (a.t === 'play' ? !R.canPlay(B, a.hi, a.slot, a.tg) : a.t === 'atk' ? !R.canAttack(B, a.i, a.tg) : false) return;
+    act(g, S, a);
+  }
+  // מה היריב "מחזיק" עכשיו: בשלב האחרון של המחשבה (null = עוד חושב או לא תורו)
+  const aiReach = S => (S.plan && S.aiT >= S.plan.reach ? S.plan.a : null);
+  const aiReachK = S => (S.plan ? Math.max(0, Math.min(1, (S.aiT - S.plan.reach) / Math.max(0.05, S.plan.think - S.plan.reach))) : 0);
   function tidy(S) {   // אנימציות שנגמרו יוצאות מהרשימות
     const c = S.clock;
     if (S.ghosts.length) S.ghosts = S.ghosts.filter(o => c - o.t0 < 0.6);
@@ -1431,8 +1466,11 @@
       lerp(p, L, snap ? 0.6 : 0.22);
     });
     const his = V.p[1].hand;
+    const reach = aiReach(S), look = S.plan && !reach ? S.plan.look : -1;
     his.forEach((c, k) => {
       const L = enemyHandLayout(his.length, k);
+      if (reach && reach.t === 'play' && reach.hi === k) { L.y += 64; L.s = 0.56; L.r = 0; }   // הקלף שבחר יורד מהיד
+      else if (look === k) L.y += 14;   // הקלף שהוא מסתכל עליו
       let p = S.hpos.get(c.u);
       if (!p) { p = Object.assign({}, L); S.hpos.set(c.u, p); }
       lerp(p, L, 0.2);
@@ -1835,9 +1873,24 @@
     g.rr(c, -9, -26, 9, 28, 4.5); fl(c, '#ffe2c6', 2.5);
     c.restore();
   }
+  // ענן מחשבה ליד הגיבור של היריב בזמן שהוא חושב, עם שלוש נקודות שקופצות בתורן
+  function thinkCloud(g, c, S) {
+    const t = S.aiT, x = 268, y = 96, a = Math.min(1, t * 5, (S.plan.reach - t) * 6);
+    if (a <= 0) return;
+    c.save(); c.globalAlpha = a;
+    E(c, 200, 128, 6, 6); fl(c, '#fffaf0', 2.5);
+    E(c, 220, 114, 9, 9); fl(c, '#fffaf0', 2.5);
+    g.rr(c, x - 44, y - 25, 88, 50, 25); fl(c, '#fffaf0', 3);
+    for (let i = 0; i < 3; i++) {
+      const k = (S.clock * 2.2 - i * 0.22) % 1, j = k < 0.4 ? Math.sin(k / 0.4 * Math.PI) : 0;
+      E(c, x - 20 + i * 20, y + 2 - j * 7, 6, 6); c.fillStyle = '#5a4a78'; c.fill();
+    }
+    c.restore();
+  }
   function drawBattle(g, c, S) {
     const V = S.V, tg = targetsNow(g, S), ready = canAct(S);
     const tset = new Map(); if (tg) for (const r of tg.refs) tset.set(r, tg.buff ? 2 : 1);
+    const rc = aiReach(S);   // היריב ברגע האחרון לפני המהלך
     drawTable(g, c, S);
     drawPile(g, c, S, 1); drawPile(g, c, S, 0);
     drawEndBtn(g, c, S);
@@ -1852,8 +1905,8 @@
     for (const s of [1, 0]) for (let i = 0; i < MAXB; i++) {
       const u = V.p[s].b[i];
       if (!u) continue;
-      const mine = s === 0, lifted = D && D.moved && D.kind === 'unit' && D.i === i && mine || (S.sel && S.sel.kind === 'unit' && S.sel.i === i && mine);
-      drawUnit(g, c, S, u, SLOTX(i), ROWY[s] - (lifted ? 8 : 0), { tgt: tset.get(R.ref(s, i)), ready: mine && ready && R.canAtk(u) && !lifted, zz: mine && u.sick && !u.sw && V.cur === 0, scale: lifted ? 1.06 : 0, bob: !lifted });
+      const mine = s === 0, lifted = D && D.moved && D.kind === 'unit' && D.i === i && mine || (S.sel && S.sel.kind === 'unit' && S.sel.i === i && mine) || (!mine && rc && rc.t === 'atk' && rc.i === i);
+      drawUnit(g, c, S, u, SLOTX(i), ROWY[s] + (lifted ? (mine ? -8 : 10) : 0), { tgt: tset.get(R.ref(s, i)), ready: mine && ready && R.canAtk(u) && !lifted, zz: mine && u.sick && !u.sw && V.cur === 0, scale: lifted ? 1.06 : 0, bob: !lifted });
     }
     for (const o of S.ghosts) {
       const t = (S.clock - o.t0) / 0.5;
@@ -1897,6 +1950,13 @@
       drawCardAt(g, c, card.id, p.x, p.y, p.s, p.r, { glow: play.has(top) ? 'rgba(110,255,120,.85)' : 'rgba(255,255,255,.5)' });
       if (p.s > 1.15 && !D) kwTips(g, c, card.id, p.x + CW * p.s / 2 + 8, p.y - CH * p.s / 2 + 6, true);
     }
+    if (rc && rc.tg >= 0) {   // חץ מהיצור / מהקלף של היריב אל המטרה, שנמתח בזמן שהוא מכוון
+      const card = rc.t === 'play' && V.p[1].hand[rc.hi], hp = card && S.hpos.get(card.u);
+      const from = rc.t === 'atk' ? { x: SLOTX(rc.i), y: ROWY[1] + 10 } : hp ? { x: hp.x, y: hp.y + 20 } : null, to = posOf(rc.tg), k = g.ease.out(aiReachK(S));
+      const buff = rc.t === 'play' && R.sideOf(rc.tg) === 1;
+      if (from && k > 0.05) drawArrow(g, c, S, from.x, from.y, g.lerp(from.x, to.x, k), g.lerp(from.y, to.y, k), buff ? '#7dff6a' : '#ff5a5a');
+    }
+    if (S.plan && !rc && S.phase === 'battle' && !(S.say && S.clock - S.say.t0 < 4)) thinkCloud(g, c, S);
     if (tg && tg.from) {
       const px = D && D.moved ? D.x : g.ptr.x, py = D && D.moved ? D.y : g.ptr.y;
       if ((D && D.moved) || S.pend || (S.sel && g.ptr.over && !g.touch)) drawArrow(g, c, S, tg.from.x, tg.from.y, px, py, tg.col);

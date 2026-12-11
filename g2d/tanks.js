@@ -24,12 +24,6 @@
     { body: '#3d8bfd', lt: '#a9cdff', dk: '#1b4c9e' },
     { body: '#ff5a4e', lt: '#ffb4aa', dk: '#a3261d' },
   ];
-  // המחשב: כמה רחוק (בפיקסלים) הוא מחטיא. ירייה ראשונה, כמה מהטעות נשאר בכל ירייה, ורעש קבוע שלא נעלם
-  const AI = [
-    { first: 340, keep: 0.86, floor: 240, special: 0.05 },   // קל — מחטיא הרבה
-    { first: 170, keep: 0.7, floor: 80, special: 0.25 },     // בינוני
-    { first: 90, keep: 0.5, floor: 24, special: 0.45 },      // קשה
-  ];
   const THEMES = [
     { id: 'meadow', sky: ['#3d8fde', '#8fcbf5', '#dcf2ff'], sun: '#fff3c4', far: 'peaks', farC: '#7f9fc6', farD: '#6886ad', cap: '#f4f8ff', mid: '#5c8c69', midD: '#3f6d4c', tree: 'pine',
       top: '#63c23f', topD: '#3b8a27', blade: '#8de35f', dirt: ['#ae7843', '#88592f', '#5c3b1f'], strata: 'rgba(70,40,15,.16)', peb: 'rgba(80,50,25,.55)', scorch: '#3a2715', bed: '#4b5058', haze: 'rgba(220,240,255,' },
@@ -49,8 +43,6 @@
     fire: { x: 776, y: 546, w: 174, h: 48 },
   };
   const inR = (r, p) => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
-
-  function gauss() { let u = 0; while (!u) u = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * PI * Math.random()); }
 
   // ================= האדמה =================
   function genWorld(rnd) {
@@ -179,33 +171,35 @@
     for (let i = 0; i <= MAX_FLY + 2 && !ev; i++) ev = moveShell(S, sh);
     return { x: sh.x, y: sh.y, ev: ev || 'out', hit: sh.hit };
   }
-  // הירייה המושלמת (זווית וכוח בשלמים, כמו שבן אדם יכול לכוון), עם הרוח והאדמה של עכשיו
-  function solve(S, me, foe, wi) {
-    const dir = foe.x >= me.x ? 1 : -1, tx = foe.x, ty = foe.y - 9, w = WPN[wi];
-    const score = (el, p) => {
-      const a = dir > 0 ? el : 180 - el, r = simShot(S, me, a, p, wi);
-      let d;
-      if (r.ev === 'tank' && r.hit === foe) d = 0;
-      else if (r.ev === 'out') d = 2000 + Math.abs(r.x - tx);
-      else d = Math.hypot(r.x - tx, r.y - ty);
-      if (r.ev === 'tank' && r.hit === me) d += 3000;
-      else if (r.ev !== 'out' && Math.hypot(r.x - me.x, r.y - me.y + 9) < w.r + 26) d += 1500;
-      return { a, el, p, d: d + Math.abs(el - 52) * 0.12, x: r.x, miss: d };
-    };
-    let best = null;
-    for (let el = 18; el <= 82; el += 4) for (let p = 22; p <= 100; p += 3) { const c = score(el, p); if (!best || c.d < best.d) best = c; }
-    const b0 = best;
-    for (let el = b0.el - 3; el <= b0.el + 3; el++) for (let p = b0.p - 3; p <= b0.p + 3; p++) {
-      if (p < PMIN || p > 100 || el < 5 || el > 88 || (el === b0.el && p === b0.p)) continue;
-      const c = score(el, p);
-      if (c.d < best.d) best = c;
+  // ----- מה שבן אדם "מרגיש" כשהוא מסתכל על המפה (המחשב-האדם בונה מזה את הניחוש שלו, עם טעויות) -----
+  // הכוח שמנחית את הפגז הכי קרוב לאויב בזווית הזאת, עם רוח נתונה (בלי רוח = מה שקשת הכיוון מרמזת)
+  function powerAt(S, me, foe, el, wi, wind) {
+    const w0 = S.wind, dir = foe.x >= me.x ? 1 : -1, a = dir > 0 ? el : 180 - el, tx = foe.x, ty = foe.y - 9;
+    S.wind = wind;
+    const miss = p => { const r = simShot(S, me, a, p, wi); return r.ev === 'tank' && r.hit === foe ? 0 : r.ev === 'out' ? 2000 + Math.abs(r.x - tx) : Math.hypot(r.x - tx, r.y - ty); };
+    let bp = PMIN, bd = 1e9;
+    for (let p = 16; p <= 100; p += 3) { const d = miss(p); if (d < bd) { bd = d; bp = p; } }
+    const b0 = bp;
+    for (let p = b0 - 2; p <= b0 + 2; p++) { if (p < PMIN || p > 100 || p === b0) continue; const d = miss(p); if (d < bd) { bd = d; bp = p; } }
+    S.wind = w0;
+    return { p: bp, d: bd, a };
+  }
+  // כמה פיקסלים זזה הנחיתה לכל יחידת כוח (מה שאדם לומד אחרי כמה יריות: "5 כוח ≈ 100 פיקסלים")
+  function slopeAt(S, me, a, p, wi, dir) {
+    const hi = Math.min(100, p + 2), lo = Math.max(PMIN, p - 2);
+    const ra = simShot(S, me, a, hi, wi), rb = simShot(S, me, a, lo, wi);
+    const s = (ra.x - rb.x) / ((hi - lo) || 1) * dir;
+    return ra.ev === 'out' || rb.ev === 'out' || !(s > 3) ? 12 : Math.min(s, 40);
+  }
+  // בעין: מאיזו זווית קשת (בלי רוח) עוברת מעל כל גבעה שבדרך. קשת דרך שתי נקודות עולה מעל הקו שביניהן בדיוק x·(R−x)
+  function clearEl(S, me, foe) {
+    const pv = pivot(me), dir = foe.x >= me.x ? 1 : -1, R = Math.max(60, Math.abs(foe.x - pv.x)), up = pv.y - (foe.y - 9);
+    let k = 0;
+    for (let x = 24; x < R - 24; x += 6) {
+      const h = pv.y - surf(S.T, pv.x + dir * x) - up * x / R;
+      if (h > 0) k = Math.max(k, h / (x * (1 - x / R)));
     }
-    // כמה פיקסלים זזה הנחיתה לכל יחידת כוח (כדי שהטעות של המחשב תהיה בפיקסלים)
-    const ra = simShot(S, me, best.a, Math.min(100, best.p + 2), wi), rb = simShot(S, me, best.a, Math.max(PMIN, best.p - 2), wi);
-    let slope = (ra.x - rb.x) / ((Math.min(100, best.p + 2) - Math.max(PMIN, best.p - 2)) || 1) * dir;
-    if (!(slope > 3) || ra.ev === 'out' || rb.ev === 'out') slope = 16;
-    best.slope = Math.min(slope, 40);
-    return best;
+    return Math.atan(up / R + k) / D2R;
   }
 
   // ================= מצב המשחק =================
@@ -217,7 +211,7 @@
       wins: keep.wins, matches: keep.matches, th, kind: wd.kind, T: wd.T,
       tanks: [newTank(0, wd.xs[0], wd.T), newTank(1, wd.xs[1], wd.T)],
       turn: 0, turns: 0, phase: 'aim', aimT: 0, wind: Math.round((rnd() - 0.5) * 8), windShown: 0, shells: [], main: null,
-      booms: [], parts: [], smoke: [], debris: [], trace: [[], []], land: [null, null], plan: null, aiBias: null, aiN: 0,
+      booms: [], parts: [], smoke: [], debris: [], trace: [[], []], land: [null, null], plan: null, hands: null,
       drag: null, hold: null, hover: null, rep: {}, showAim: 0, settleT: 0, dieT: 0, clock: 0, shooter: 0, done: false,
       back: genBack(rnd, th), deco: genDeco(rnd),
     };
@@ -381,30 +375,153 @@
     g.end({ result: w === 0 ? 'win' : w < 0 ? 'draw' : 'lose', score: g.score, text: txt, delay: 400 });
   }
 
-  // ================= תור המחשב =================
-  function cpuPlan(g, S, me, foe) {
-    const P = AI[g.demo ? 1 : g.diff];
-    let wi = 0;
+  // ================= המחשב הוא בן אדם (HumanBot מ-g2d/human.js) =================
+  // ברמת קושי d הוא "בן אדם" ברמה HumanBot.Human.SKILLS[d] (מתחיל, אדם רגיל, גיימר חזק). התור שלו כמו של שחקן:
+  // חושב (ponder), בוחר נשק, מזיז זווית וכוח באותם כפתורים (מחזיק, משחרר קצת מאוחר ומתקן בלחיצות), בודק ויורה.
+  // הירייה: ניחוש בעין בפעם הראשונה, ואחר כך תיקון לפי איפה שהפגז הקודם נחת. גודל הטעות לפי הרמה, ורעש של יד מ-aim().
+  // אותו "בן אדם" ברמה 0.6 יושב בכיסא שלך בבדיקות (bot) — כך נמדד האיזון.
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const CPU_DEMO = 0.55;
+  function newHuman(skill) { return new window.HumanBot.Human(skill, (Math.random() * 4294967296) >>> 0); }
+  // איך בן אדם ברמה s שופט ירייה
+  function judgeOf(s) {
+    return {
+      first: lerp(0.36, 0.04, s),      // טעות בניחוש הכוח הראשון (חלק מהכוח)
+      gain: lerp(0.95, 0.08, s),       // כמה הוא טועה בכמה כוח צריך להוסיף או להוריד אחרי החטאה
+      wind: lerp(0, 0.95, s),          // כמה משינוי הרוח הוא לוקח בחשבון
+      windFirst: lerp(0, 0.8, s),      // ובירייה הראשונה
+      special: lerp(0.15, 0.55, s),    // כמה פעמים הוא לוקח נשק מיוחד
+      smart: lerp(0.3, 1, s),          // ואם הוא בוחר אותו בחוכמה (הענק כשהוא קרוב) או סתם
+      lo: lerp(38, 45, s), hi: lerp(66, 56, s),   // הזוויות שנוח לו לירות בהן
+      margin: lerp(2, 7, s),           // כמה מעלות מעל הגבעה הוא מכוון
+      sloppy: lerp(0.45, 0.04, s),     // סיכוי שהוא מסתפק ב-±1 בכפתורים
+      fiddle: 1.2 * (1 - s) ** 4,      // מתחיל משנה גם את הזווית בין יריות (ומאבד את מה שלמד מהקודמת)
+    };
+  }
+  // הירייה שהוא מתכנן (M = מה שהוא זוכר מהיריות הקודמות שלו)
+  function humanShot(S, me, foe, H, M) {
+    const J = judgeOf(H.skill), dir = foe.x >= me.x ? 1 : -1;
+    if (M.pending) {   // איפה נחת הפגז הקודם שלו, ביחס לאויב (חיובי = רחוק מדי)
+      const P = M.pending, L = S.land[me.i], tr = S.trace[me.i];
+      const lx = L ? L.x : tr.length >= 2 ? tr[tr.length - 2] : P.dir > 0 ? W + 120 : -120;
+      const miss = (lx - foe.x) * P.dir;
+      const blocked = !!L && (L.x - P.mx) * P.dir < Math.abs(foe.x - P.mx) * 0.6 && miss < -80;
+      M.last = { el: P.el, p: P.p, solW: P.solW, miss, blocked };
+      M.bad = Math.abs(miss) > 100 || blocked ? (M.bad || 0) + 1 : 0;
+      M.pending = null;
+    }
+    const L = M.last;
+    // נשק: מיוחד לפעמים — הענק כשהוא כבר קרוב, המשולש כשהוא בערך שם
     const avail = [1, 2, 3].filter(i => me.ammo[i] !== 0);
-    if (avail.length && Math.random() < P.special) wi = avail[Math.floor(Math.random() * avail.length)];
-    const sol = solve(S, me, foe, wi);
-    // הטעות בפיקסלים: מתחילה גדולה, קטנה מירייה לירייה (כמו בן אדם שמתקן), ותמיד נשאר רעש לפי הרמה
-    S.aiBias = S.aiBias == null ? gauss() * P.first : S.aiBias * P.keep;
-    const errPx = S.aiBias + gauss() * P.floor;
-    const p = clamp(Math.round(sol.p + errPx / sol.slope), PMIN, 100);
-    return { wi, a: sol.a, p, err: errPx };
+    let wi = 0;
+    if (avail.length && H.uniform() < J.special) {
+      const smart = H.uniform() < J.smart;
+      if (smart && L && Math.abs(L.miss) < 45 && me.ammo[1] !== 0) wi = 1;
+      else if (smart && L && Math.abs(L.miss) < 140 && me.ammo[2] !== 0) wi = 2;
+      else wi = avail[Math.floor(H.uniform() * avail.length)];
+    }
+    // זווית: נוחה לו ומעל הגבעות שהוא רואה. פגע בגבעה — מרים. 3 החטאות גדולות ברצף — חושב מחדש
+    const rethink = !!L && M.bad >= 3;
+    if (rethink) M.bad = 0;
+    let el, fresh = !L || rethink;
+    if (fresh) el = J.lo + H.uniform() * (J.hi - J.lo) + (rethink ? 4 + H.uniform() * 10 : 0);
+    else if (L.blocked) { el = L.el + 8 + H.uniform() * 6; fresh = true; }
+    else if (H.uniform() < J.fiddle) { el = L.el + (H.uniform() < 0.5 ? -1 : 1) * (3 + H.uniform() * 6); fresh = true; }
+    else el = L.el;
+    if (fresh) el = Math.max(el, clearEl(S, me, foe) + J.margin + H.aim(0) / D2R);
+    el = clamp(Math.round(el), 15, 80);
+    // כוח: מה שהקשת מרמזת בלי רוח ועוד חלק מהרוח; אחרי החטאה — מתקן לפי כמה רחוק נחת (לא יותר מ-20 בבת אחת)
+    const calm = powerAt(S, me, foe, el, wi, 0), windy = powerAt(S, me, foe, el, wi, S.wind), solW = windy.p - calm.p;
+    let p;
+    if (fresh) p = calm.p * (1 + H.gauss() * J.first * (L ? 0.7 : 1)) + J.windFirst * solW;
+    else {
+      const slope = slopeAt(S, me, windy.a, windy.p, wi, dir) * (1 + (H.uniform() * 2 - 1) * J.gain);
+      p = L.p + clamp(-L.miss / slope, -20, 20) + J.wind * (solW - L.solW);
+    }
+    p += p * H.aim(0) * (1.1 - 0.7 * H.skill);   // רעש של יד ועין: aim() של המודל (ומתחיל גם לא זוכר בדיוק את המספרים)
+    return { wi, el, a: dir > 0 ? el : 180 - el, p: clamp(Math.round(p), PMIN, 100), solW, dir };
+  }
+
+  // ----- הידיים: אותם כפתורי זווית וכוח שבן אדם לוחץ, באותה חזרה אוטומטית של מקש מוחזק -----
+  // הפרש גדול: מחזיק, ומשחרר כשנראה לו שעוד רגע יגיע (לפי זמן התגובה שלו) — לפעמים עובר קצת ומתקן. הפרש קטן: לחיצות.
+  const HOLD_MIN = 5;
+  function repeatFrames(n, left) {   // כמה צעדים עד שהמקש המוחזק יזיז עוד left יחידות
+    let k = n, c = 0, f = 0;
+    while (c < left && f < 900) { k++; f++; if (k > 16 && k % (k > 70 ? 1 : 3) === 0) c++; }
+    return f;
+  }
+  function newHand(H, a, p, at) {
+    const J = judgeOf(H.skill);
+    return { a, p, key: null, rel: null, next: at, acts: 0, done: false, tol: [H.uniform() < J.sloppy ? 1 : 0, H.uniform() < J.sloppy ? 1 : 0] };
+  }
+  // מה הידיים עושות בצעד הזה: { id, hit (נלחץ עכשיו), held (מוחזק) } או null
+  function handStep(H, S, tk, hd, now) {
+    if (hd.done) return null;
+    if (hd.key) {
+      const id = hd.key, isA = id[0] === 'a', left = ((isA ? hd.a : hd.p) - (isA ? tk.aim : tk.pow)) * (id === 'aL' || id === 'pU' ? 1 : -1);
+      if (hd.rel == null && repeatFrames(S.rep[id] || 1, Math.max(0, left)) * DT <= H.typical) hd.rel = now + H.reaction(false);
+      if (hd.rel != null && now >= hd.rel) { hd.key = null; hd.rel = null; hd.next = now + 0.75 * H.reaction(false); return { id, hit: false, held: false }; }
+      return { id, hit: false, held: true };
+    }
+    if (now < hd.next) return null;
+    if (++hd.acts > 40) { hd.done = true; return null; }
+    const da = hd.a - tk.aim, dp = hd.p - tk.pow;
+    let id, d;
+    if (Math.abs(da) > hd.tol[0]) { id = da > 0 ? 'aL' : 'aR'; d = Math.abs(da); }
+    else if (Math.abs(dp) > hd.tol[1]) { id = dp > 0 ? 'pU' : 'pD'; d = Math.abs(dp); }
+    else { hd.done = true; return null; }
+    if (d >= HOLD_MIN) { hd.key = id; hd.rel = null; return { id, hit: true, held: true }; }
+    hd.next = now + lerp(0.21, 0.12, H.skill) * (0.85 + 0.3 * H.uniform());
+    return { id, hit: true, held: false };
+  }
+
+  // התור של בן אדם: חושב → נשק → ידיים → בודק → אש. act = איך הידיים מגיעות למשחק:
+  // למחשב ישר לפונקציות של הכפתורים, ולבוט של הבדיקות דרך המקלדת (g.keys) — אותו קלט של שחקן
+  function personTurn(g, S, tk, H, act) {
+    const now = S.clock * DT, M = tk.mem || (tk.mem = {});
+    let P = S.plan;
+    if (!P) {
+      const opts = 1 + [1, 2, 3].filter(i => tk.ammo[i] !== 0).length + (M.last ? 0 : 2);
+      S.plan = { phase: 'think', until: now + H.ponder(opts, { base: M.last ? 0.5 : 0.9, max: 3 }) };
+      return;
+    }
+    if (P.phase === 'think') {
+      if (now < P.until) return;
+      P.shot = humanShot(S, tk, S.tanks[1 - tk.i], H, M);
+      P.hand = newHand(H, P.shot.a, P.shot.p, now + H.reaction(false));
+      if (P.shot.wi !== tk.w) { P.phase = 'weapon'; P.until = now + H.reaction(true); } else P.phase = 'hands';
+    } else if (P.phase === 'weapon') {
+      if (now < P.until) return;
+      act.weapon(P.shot.wi);
+      P.phase = 'hands'; P.hand.next = now + H.reaction(false);
+    } else if (P.phase === 'hands') {
+      const k = handStep(H, S, tk, P.hand, now);
+      if (k) act.key(k.id, k.hit, k.held);
+      if (P.hand.done) { P.phase = 'check'; P.until = now + 0.6 * H.reaction(false) + 0.05 + 0.15 * H.uniform(); }
+    } else if (P.phase === 'check' && now >= P.until) {
+      M.pending = { el: tk.aim <= 90 ? tk.aim : 180 - tk.aim, p: tk.pow, solW: P.shot.solW, dir: P.shot.dir, mx: tk.x };
+      P.phase = 'fire';
+      act.fire();
+    }
   }
   function cpuStep(g, S, tk) {
-    if (!S.plan) { S.plan = cpuPlan(g, S, tk, S.tanks[1 - tk.i]); S.from = { a: tk.aim, p: tk.pow }; }
-    const P = S.plan, t0 = 26, t1 = 74;
-    if (S.aimT === 16 && P.wi !== tk.w) { tk.w = P.wi; g.sfx('click'); }
-    if (S.aimT > t0 && S.aimT <= t1) {
-      const u = GK.U.ease.inOut((S.aimT - t0) / (t1 - t0));
-      tk.aim = Math.round(S.from.a + (P.a - S.from.a) * u);
-      tk.pow = Math.round(S.from.p + (P.p - S.from.p) * u);
-      if (S.aimT % 6 === 0) g.sfx('tick', { p: 0.6 + tk.pow / 120 });
-    }
-    if (S.aimT === t1 + 18) { tk.aim = P.a; tk.pow = P.p; fire(g, S); }
+    if (S.aimT < 1) return;   // בתפריט מחכים רגע לפני שמתחילים
+    if (!tk.H) tk.H = newHuman(g.demo ? CPU_DEMO : window.HumanBot.Human.SKILLS[g.diff]);
+    if (!S.hands) S.hands = {
+      key: (id, hit, held) => { keyRepeat(g, S, S.tanks[S.turn], id, hit, held); S.lit = { id, until: S.clock + (held ? 1 : 7) }; },
+      weapon: wi => pickWeapon(g, S, S.tanks[S.turn], wi),
+      fire: () => fire(g, S),
+    };
+    personTurn(g, S, tk, tk.H, S.hands);
+  }
+  // הבוט של הבדיקות (בכיסא של השחקן): אותו בן אדם, דרך המקשים
+  const KEY_OF = { aL: 'ArrowLeft', aR: 'ArrowRight', pU: 'ArrowUp', pD: 'ArrowDown' };
+  function keyHands(g) {
+    return {
+      key(id, hit, held) { const c = KEY_OF[id]; if (hit) g.hits.add(c); if (held) g.keys.add(c); else g.keys.delete(c); },
+      weapon(wi) { g.hits.add('Digit' + (wi + 1)); },
+      fire() { g.hits.add('Space'); },
+    };
   }
 
   // ================= שליטה של שחקן =================
@@ -435,14 +552,15 @@
     S.showAim = 90;
   }
   const ACTS = [['ArrowLeft', 'KeyA', 'aL'], ['ArrowRight', 'KeyD', 'aR'], ['ArrowUp', 'KeyW', 'pU'], ['ArrowDown', 'KeyS', 'pD']];
+  // מקש מוחזק חוזר לבד: אחרי רבע שנייה 20 פעמים בשנייה, ואחרי יותר משנייה 60 (גם למחשב, שלוחץ על אותם כפתורים)
+  function keyRepeat(g, S, tk, id, hit, held) {
+    if (hit) { adjust(g, S, tk, id); S.rep[id] = 1; return; }
+    if (!held) { S.rep[id] = 0; return; }
+    const n = S.rep[id] = (S.rep[id] || 0) + 1;
+    if (n > 16 && n % (n > 70 ? 1 : 3) === 0) adjust(g, S, tk, id);
+  }
   function humanStep(g, S, tk) {
-    for (const [k1, k2, id] of ACTS) {
-      const hit = g.hit(k1) || g.hit(k2), held = g.key(k1) || g.key(k2) || (S.hold && S.hold.id === id);
-      if (hit) { adjust(g, S, tk, id); S.rep[id] = 1; continue; }
-      if (!held) { S.rep[id] = 0; continue; }
-      const n = S.rep[id] = (S.rep[id] || 0) + 1;
-      if (n > 16 && n % (n > 70 ? 1 : 3) === 0) adjust(g, S, tk, id);
-    }
+    for (const [k1, k2, id] of ACTS) keyRepeat(g, S, tk, id, g.hit(k1) || g.hit(k2), g.key(k1) || g.key(k2) || (S.hold && S.hold.id === id));
     if (g.hit('KeyQ')) cycleWeapon(g, S, tk, -1);
     if (g.hit('KeyE')) cycleWeapon(g, S, tk, 1);
     for (let i = 0; i < 4; i++) if (g.hit('Digit' + (i + 1)) || g.hit('Numpad' + (i + 1))) pickWeapon(g, S, tk, i);
@@ -958,12 +1076,12 @@
     ctx.fillStyle = SKIN[S.turn].body; ctx.globalAlpha = 0.85; ctx.fillRect(0, FH, W, 3); ctx.globalAlpha = 1;
     ctx.fillStyle = 'rgba(255,255,255,.07)';
     for (const x of [198, 412, 768]) ctx.fillRect(x, FH + 10, 1.5, 40);
-    const hv = S.hover;
-    // זווית
+    const hv = S.hover, lit = S.lit && S.lit.until >= S.clock && !human ? S.lit.id : null;
+    // זווית (כשהמחשב לוחץ על כפתור, רואים אותו נדלק)
     for (const id of ['aL', 'aR', 'pD', 'pU']) {
-      const r = DB[id];
-      btnBox(g, ctx, r, live, hv === id || (S.hold && S.hold.id === id));
-      ctx.globalAlpha = live ? 1 : 0.4;
+      const r = DB[id], on = live || lit === id;
+      btnBox(g, ctx, r, on, hv === id || (S.hold && S.hold.id === id) || lit === id);
+      ctx.globalAlpha = on ? 1 : 0.4;
       ctx.fillStyle = '#e8eef8';
       if (id === 'aL' || id === 'aR') tri(ctx, r.x + r.w / 2, r.y + r.h / 2, 8, id === 'aL' ? -1 : 1, false);
       else { ctx.fillRect(r.x + 12, r.y + r.h / 2 - 2.2, 16, 4.4); if (id === 'pU') ctx.fillRect(r.x + r.w / 2 - 2.2, r.y + 13, 4.4, 16); }
@@ -1028,7 +1146,8 @@
     for (const tk of S.tanks) drawTank(g, ctx, tk, t, { wind: S.windShown });
     drawDebris(g, ctx, S);
     drawSmoke(g, ctx, S);
-    if (aiming && (S.aimT > 26 || !isCpu(g, S, S.turn))) drawGuide(g, ctx, S, act);
+    const cpuTurn = aiming && isCpu(g, S, S.turn), thinking = cpuTurn && (!S.plan || S.plan.phase === 'think');
+    if (aiming && !thinking) drawGuide(g, ctx, S, act);
     if (S.drag && aiming) {
       const pv = pivot(act);
       ctx.save(); ctx.setLineDash([4, 6]); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,255,255,.55)';
@@ -1061,8 +1180,10 @@
       for (const f of S.back.flakes) { ctx.moveTo(f.x + f.r, f.y); ctx.arc(f.x, f.y, f.r, 0, 2 * PI); }
       ctx.fill();
     }
-    // זווית וכוח ליד הטנק כשמכוונים
-    if (aiming && S.showAim > 0 && !isCpu(g, S, S.turn)) {
+    // המחשב חושב: בועת מחשבה עם שלוש נקודות
+    if (thinking && S.aimT > 0) drawThink(g, ctx, act, S.clock);
+    // זווית וכוח ליד הטנק כשמכוונים (גם כשהמחשב מזיז אותם)
+    if (aiming && S.showAim > 0) {
       const el = act.aim <= 90 ? act.aim : 180 - act.aim;
       ctx.globalAlpha = Math.min(1, S.showAim / 20);
       g.text(ctx, el + '° · ' + act.pow, act.x, act.y - 84, { size: 16, weight: 900, color: '#fff', stroke: 'rgba(10,14,22,.7)', strokeW: 4 });
@@ -1070,6 +1191,21 @@
     }
     if (!g.demo) { drawTop(g, ctx, S); drawDash(g, ctx, S); }
     else drawDashIdle(g, ctx);
+  }
+  function drawThink(g, ctx, tk, t) {
+    const side = tk.x > W / 2 ? -1 : 1, x = clamp(tk.x + side * 38, 30, W - 30), y = Math.max(76, tk.y - 98);
+    ctx.save();
+    ctx.shadowColor = 'rgba(10,14,22,.35)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 2;
+    ctx.fillStyle = 'rgba(255,255,255,.94)';
+    g.rr(ctx, x - 22, y - 12, 44, 24, 12); ctx.fill();
+    g.circle(ctx, x - side * 15, y + 17, 4.5); ctx.fill();
+    g.circle(ctx, x - side * 22, y + 25, 2.8); ctx.fill();
+    ctx.restore();
+    for (let i = 0; i < 3; i++) {
+      const ph = Math.max(0, Math.sin(t * 0.12 - i * 0.9));
+      g.circle(ctx, x - 11 + i * 11, y - ph * 3, 3.2); ctx.fillStyle = SKIN[tk.i].dk; ctx.globalAlpha = 0.45 + 0.55 * ph; ctx.fill();
+    }
+    ctx.globalAlpha = 1;
   }
   function drawDashIdle(g, ctx) {
     const gr = ctx.createLinearGradient(0, FH, 0, H);
@@ -1109,7 +1245,7 @@
     touch: [['ArrowLeft', '◀'], ['ArrowRight', '▶'], ['ArrowDown', '▼'], ['ArrowUp', '▲'], null, ['KeyE', '🔄'], ['Space', '🔥']],
     text: TXT,
     // לבדיקות (Node): הפיזיקה, הפותר והמחשב — אותן פונקציות שהמשחק משתמש בהן
-    test: { WPN, AI, THEMES, genWorld, surf, carve, support, newShell, moveShell, simShot, solve, cpuPlan, fire, newState, stepWorld, stepFlow, adjust, aimAt, pickWeapon, isCpu, PMIN, TURN_CAP, W, H, FH, BED },
+    test: { WPN, THEMES, genWorld, surf, carve, support, newShell, moveShell, simShot, powerAt, slopeAt, clearEl, judgeOf, humanShot, handStep, personTurn, keyHands, keyRepeat, fire, newState, stepWorld, stepFlow, adjust, aimAt, pickWeapon, isCpu, PMIN, TURN_CAP, W, H, FH, BED },
 
     setup(g) {
       g.s = { wins: [0, 0], matches: 0 };
@@ -1144,17 +1280,13 @@
       }
     },
 
-    // בוט לבדיקות (GK.bot): משחק את הצד האנושי דרך אותם כיוון וירייה, עם טעות קטנה
+    // בוט לבדיקות (GK.bot): "אדם רגיל" (HumanBot ברמה 0.6) בכיסא של השחקן — חושב, לוחץ על המקשים ומתקן אחרי החטאה
     bot(g) {
       const S = g.s;
-      if (!S || S.phase !== 'aim' || S.done || isCpu(g, S, S.turn) || S.aimT < 24) return;
-      const tk = S.tanks[S.turn], foe = S.tanks[1 - S.turn];
-      const avail = [1, 2, 3].filter(i => tk.ammo[i] !== 0);
-      tk.w = avail.length && Math.random() < 0.35 ? avail[Math.floor(Math.random() * avail.length)] : 0;
-      const sol = solve(S, tk, foe, tk.w);
-      tk.aim = sol.a;
-      tk.pow = clamp(Math.round(sol.p + gauss() * 2.2), PMIN, 100);
-      fire(g, S);
+      if (!S || S.phase !== 'aim' || S.done || isCpu(g, S, S.turn)) return;
+      const tk = S.tanks[S.turn];
+      if (!tk.H) tk.H = newHuman(0.6);
+      personTurn(g, S, tk, tk.H, keyHands(g));
     },
 
     onKey(g, e) {

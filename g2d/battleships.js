@@ -2,7 +2,7 @@
 //  צוללות — משחק 2D של URotation (המנוע: g2d/kit.js)
 //  מציבים 5 ספינות (גרירה, סיבוב בלחיצה, או הצבה אקראית) ויורים בתורות במים של האויב.
 //  פגיעה = עוד ירייה. ספינות לא נוגעות זו בזו, וסביב ספינה שטבעה המים מסומנים לבד.
-//  נגד המחשב (קל: יורה כמעט סתם, בינוני: רודף אחרי פגיעות, קשה: מפת הסתברות)
+//  נגד המחשב, שמשחק כמו אדם וחושב לפני כל ירייה (קל: מתחיל, בינוני: אדם רגיל, קשה: מפת הסתברות)
 //  או 2 שחקנים על מחשב אחד, עם מסך "העבר את המחשב" בין התורות כדי שאף אחד לא יציץ.
 // ============================================================
 (function () {
@@ -16,9 +16,14 @@
   const PORT = () => { try { return window.innerHeight > window.innerWidth * 1.15; } catch (e) { return false; } };
   // קצב (בצעדים של 1/60 שנייה)
   const T = { shell: 20, afterHit: 24, afterSunk: 62, afterMiss: 46, aim: 30, aimHold: 10, cpuAfterHit: 34, cpuAfterSunk: 66, cpuAfterMiss: 44, pass: 64, end: 120 };
-  // המחשב: follow = הסיכוי לרדוף אחרי פגיעה (קל/בינוני). קשה = מפת הסתברות מלאה.
-  // נבדק ב-tests/battleships/winrates.mjs: ילד (יורה סתם, ואחרי פגיעה סביבה) מנצח את הקל ~92%, את הבינוני ~54%
-  const AI = [{ follow: 0.18 }, { follow: 0.8 }, { map: true }];
+  // המחשב משחק כמו אדם: אחרי פגיעה הוא תמיד יורה ליד הפגיעה הטרייה, והטעויות הן טעויות של אנשים.
+  //   קל = מתחיל: סביב הפגיעה גם באלכסון (לא מבין שספינה ישרה ולא נוגעת), ובתחילת תור שוכח לפעמים פגיעה ישנה (forget).
+  //   בינוני = אדם רגיל: רק ישר ליד הפגיעה, ובדרך כלל ממשיך את השורה (line). קשה = שחקן חזק: מפת הסתברות מלאה.
+  // נבדק ב-tests/battleships/winrates.mjs: ילד (יורה סתם, ואחרי פגיעה סביבה) מנצח את הקל ~92%, את הבינוני ~55%, את הקשה ~18%
+  const AI = [{ diag: true, forget: 0.45 }, { line: 0.8 }, { map: true }];
+  // זמן מחשבה לפני כל ירייה (human.js): HumanBot.Human.ponder עם האפשרויות שבאמת שוקל.
+  // בציד, יותר מ-24 משבצות פתוחות לא הופכות את הבחירה לקשה יותר: אדם בוחר אזור, לא אחת מ-80 משבצות.
+  const PONDER = { base: 0.45, max: 2.4 }, HUNT_OPTS = 24;
 
   const cellsOf = (s, x = s.x, y = s.y, h = s.h) => { const a = []; for (let k = 0; k < s.len; k++) a.push(h ? y * N + x + k : (y + k) * N + x); return a; };
 
@@ -147,9 +152,26 @@
     }
     return D;
   }
-  function aiPick(side, diff, rnd) {
+  // המשבצות הפתוחות סביב פגיעות (diag = גם באלכסון), בלי להבין לאיזה כיוון הספינה הולכת
+  function ringCells(sh, cells, diag) {
+    const out = [];
+    for (const c of cells) {
+      const x = c % N, y = (c / N) | 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        if ((!dx && !dy) || (!diag && dx && dy)) continue;
+        const nx = x + dx, ny = y + dy, n = ny * N + nx;
+        if (nx < 0 || ny < 0 || nx >= N || ny >= N || sh[n] || out.includes(n)) continue;
+        out.push(n);
+      }
+    }
+    return out;
+  }
+  const hitCells = sh => { const a = []; for (let c = 0; c < NN; c++) if (sh[c] === HIT) a.push(c); return a; };
+  // הבחירה של המחשב: c = המשבצת, from = המשבצות שבחר ביניהן, follow = ירייה ליד פגיעה.
+  // mem = { fresh: הירייה הקודמת שלו בתור הזה פגעה (ולא הטביעה), last: איפה } — ככה הוא יודע מה הפגיעה הטרייה
+  function aiChoice(side, diff, rnd, mem) {
     const sh = side.shots, pick = a => a[Math.floor(rnd() * a.length)];
-    const L = AI[diff] || AI[0];
+    const L = AI[diff] || AI[0], fresh = !!(mem && mem.fresh && sh[mem.last] === HIT);
     if (L.map) {
       const D = densityMap(side);
       let mx = 0;
@@ -157,15 +179,18 @@
       if (mx > 0) {
         const thr = hasHit(sh) ? mx : mx * 0.9, top = [];
         for (let c = 0; c < NN; c++) if (!sh[c] && D[c] >= thr) top.push(c);
-        if (top.length) return pick(top);
+        if (top.length) return { c: pick(top), from: top, follow: hasHit(sh) };
       }
-    } else if (hasHit(sh) && rnd() < L.follow) {
-      const t = targetCells(sh);
-      if (t.length) return pick(t);
+    } else if (hasHit(sh) && (fresh || !(L.forget && rnd() < L.forget))) {
+      let t = L.line && rnd() < L.line ? targetCells(sh) : null;
+      if ((!t || !t.length) && fresh && L.diag) t = ringCells(sh, [mem.last], true);   // מתחיל: סביב הפגיעה האחרונה
+      if (!t || !t.length) t = ringCells(sh, hitCells(sh), !!L.diag);
+      if (t.length) return { c: pick(t), from: t, follow: true };
     }
     const u = unknownCells(sh);
-    return u.length ? pick(u) : -1;
+    return { c: u.length ? pick(u) : -1, from: u, follow: false };
   }
+  const aiPick = (side, diff, rnd, mem) => aiChoice(side, diff, rnd, mem).c;
   // שחקן "ילד" (לבדיקות ולבוט): יורה סתם, ואחרי פגיעה ממשיך סביבה
   function kidPick(side, rnd) {
     const sh = side.shots, pick = a => a[Math.floor(rnd() * a.length)];
@@ -245,7 +270,7 @@
   function newState(g, wins) {
     const S = {
       wins, phase: 'place', sides: [newSide(), newSide()], placer: 0, turn: 0, first: 0,
-      wait: 0, next: null, shell: null, cpuAim: null, cpuLast: -1, aim: -1, aimKb: false, fireDown: -1,
+      wait: 0, next: null, shell: null, cpuAim: null, cpuLast: -1, cpuMem: { fresh: false, last: -1 }, mind: null, aim: -1, aimKb: false, fireDown: -1,
       drag: null, sel: -1, pendH: true, hover: null, hoverShip: -1, btnDown: null, nudge: null, rings: [], dockFlash: 0,
       streakT: -9, clock: 0, winner: -1, reveal: -1, recent: [[], []], recentT: -9, started: false,
       passTo: 0, passNext: 'place', L: layout(g.W, g.H), botT: 0, mx: -1, my: -1,
@@ -378,6 +403,7 @@
     const att = S.sides[sh.att], tgt = S.sides[1 - sh.att];
     const r = shoot(tgt, sh.c);
     if (!r) { S.wait = 10; S.next = 'again'; return; }   // לא אמור לקרות; בלי זה המשחק היה נתקע
+    if (!isHuman(g, sh.att)) { S.cpuMem.fresh = r.hit && !r.ship; S.cpuMem.last = sh.c; }   // המחשב זוכר את הפגיעה הטרייה שלו
     att.fired++;
     tgt.at[sh.c] = S.clock;
     const G = gridOf(g, 1 - sh.att), p = cellCenter(G, sh.c), k = G.cs / 40;
@@ -436,10 +462,47 @@
     }
     if (nx === 'finish') finish(g);
   }
+  // המחשב חושב כמו אדם (human.js): אדם ברמה של הקושי. בלי human.js — הכוונת הישנה, בלי זמן מחשבה
+  function mind(g) {
+    const S = g.s, HB = window.HumanBot;
+    if (!HB) return null;
+    if (!S.mind) S.mind = new HB.Human(HB.Human.SKILLS[g.diff] != null ? HB.Human.SKILLS[g.diff] : 0.55);
+    return S.mind;
+  }
+  // כמה צעדים לוקח ליד להזיז את הכוונת (רחוק יותר = קצת יותר זמן)
+  const glide = (a, b) => Math.round(60 * (0.26 + 0.07 * Math.log2(1 + Math.hypot(a % N - b % N, ((a / N) | 0) - ((b / N) | 0)))));
   function cpuShot(g) {
-    const S = g.s, c = aiPick(S.sides[0], g.diff, Math.random);
+    const S = g.s, ch = aiChoice(S.sides[0], g.diff, Math.random, S.cpuMem), c = ch.c;
     if (c < 0) return;
-    S.cpuAim = { c, from: S.cpuLast >= 0 ? S.cpuLast : 44, t: 0, dur: T.aim + Math.floor(Math.random() * 12) };
+    const from = S.cpuLast >= 0 ? S.cpuLast : 44, H = mind(g);
+    if (!H) { const d = T.aim + Math.floor(Math.random() * 12); S.cpuAim = { c, t: 0, path: [[from, c, 0, d]], ts: 0, lock: d, fire: d + T.aimHold, think: 0, n: 0 }; return; }
+    // חושב: יותר אפשרויות = יותר זמן. ליד פגיעה יש 2–4 משבצות, אז ההמשך מהיר
+    const n = ch.follow ? ch.from.length : Math.min(ch.from.length, HUNT_OPTS);
+    const think = H.ponder(n, PONDER), ts = Math.round(think * 60), path = [];
+    // בזמן שהוא חושב, הכוונת עוברת לאט על משבצת או שתיים מאלה שהוא שוקל, ואז זזה למטרה
+    const looks = think > 1.5 ? 2 : think > 0.8 ? 1 : 0;
+    let at = from;
+    for (let i = 0; i < looks; i++) {
+      const q = ch.from[Math.floor(Math.random() * ch.from.length)], s0 = Math.round(ts * (i + 0.15) / looks);
+      if (q === at || q === c) continue;
+      path.push([at, q, s0, Math.min(glide(at, q) + 8, Math.round(ts * 0.45 / looks))]);
+      at = q;
+    }
+    const d = glide(at, c);
+    path.push([at, c, ts, d]);
+    S.cpuAim = { c, t: 0, path, ts, lock: ts + d, fire: ts + d + T.aimHold, think, n, follow: ch.follow };
+  }
+  // איפה הכוונת של המחשב בצעד t (במשבצות, עם שברים)
+  function aimPos(g, a, t) {
+    const p0 = a.path[0][0];
+    let x = p0 % N, y = (p0 / N) | 0;
+    for (const [f, to, s, d] of a.path) {
+      if (t < s) break;
+      const k = g.ease.inOut(d > 0 ? Math.min(1, (t - s) / d) : 1), fx = f % N, fy = (f / N) | 0;
+      x = fx + (to % N - fx) * k; y = fy + (((to / N) | 0) - fy) * k;
+    }
+    const w = 0.05 * Math.max(0, Math.min(1, (a.ts - t) / 12));   // יד על העכבר בזמן מחשבה: לא עומדת לגמרי
+    return { x: x + w * Math.sin(t * 0.11), y: y + w * Math.cos(t * 0.083) };
   }
   function finish(g) {
     const S = g.s, w = S.winner, you = S.sides[0];
@@ -965,9 +1028,8 @@
       ctx.beginPath(); ctx.arc(p.x + Math.sin(S.nudge.t * 1.4) * 4, p.y, L.enemy.cs * 0.42, 0, Math.PI * 2); ctx.stroke();
     }
     if (S.cpuAim) {
-      const a = S.cpuAim, k = g.ease.inOut(Math.min(1, (a.t + alpha) / a.dur));
-      const p0 = cellCenter(L.own, a.from), p1 = cellCenter(L.own, a.c);
-      drawReticle(ctx, p0.x + (p1.x - p0.x) * k, p0.y + (p1.y - p0.y) * k, L.own.cs, '#ff5e5e', t, a.t >= a.dur);
+      const a = S.cpuAim, q = aimPos(g, a, a.t + alpha), G = L.own;
+      drawReticle(ctx, G.x + (q.x + 0.5) * G.cs, G.y + (q.y + 0.5) * G.cs, G.cs, '#ff5e5e', t, a.t >= a.lock);
     }
     // הפגז באוויר
     if (S.shell) {
@@ -1180,7 +1242,7 @@
       }
       // פגז באוויר, כוונת של המחשב, המתנה
       if (S.shell && ++S.shell.t >= S.shell.dur) resolve(g);
-      if (S.cpuAim && ++S.cpuAim.t >= S.cpuAim.dur + T.aimHold) {
+      if (S.cpuAim && ++S.cpuAim.t >= S.cpuAim.fire) {
         const c = S.cpuAim.c;
         S.cpuAim = null; S.cpuLast = c;
         launch(g, 1, c);
@@ -1299,6 +1361,6 @@
     },
 
     // לבדיקות בלבד
-    dev: { N, FLEET, MISS, HIT, WATER, SUNK, newSide, rebuild, canPlace, autoPlace, allPlaced, validFleet, shoot, aiPick, kidPick, densityMap, targetCells, AI, layout },
+    dev: { N, FLEET, MISS, HIT, WATER, SUNK, newSide, rebuild, canPlace, autoPlace, allPlaced, validFleet, shoot, aiPick, aiChoice, kidPick, densityMap, targetCells, ringCells, AI, PONDER, HUNT_OPTS, layout },
   });
 })();

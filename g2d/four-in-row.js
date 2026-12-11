@@ -50,6 +50,14 @@
     return Int8Array.from(a);
   })();
   const QOF = (() => { const a = []; for (let i = 0; i < NCELL; i++) a.push([]); for (let q = 0; q < QUADS.length; q += 4) for (let k = 0; k < 4; k++) a[QUADS[q + k]].push(q); return a; })();
+  const QDIR = (() => {   // הכיוון של כל רביעייה (0 לרוחב, 1 לגובה, 2-3 אלכסונים), באותו סדר כמו QUADS
+    const a = [];
+    for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS; r++) for (let k = 0; k < 4; k++) {
+      const c3 = c + DC[k] * 3, r3 = r + DR[k] * 3;
+      if (c3 >= 0 && c3 < COLS && r3 >= 0 && r3 < ROWS) a.push(k);
+    }
+    return Int8Array.from(a);
+  })();
   // כמה "שלישיות פתוחות" (3 שלי + משבצת ריקה) עוברות במשבצת i
   function threatsThrough(cells, i, p) {
     let n = 0;
@@ -80,14 +88,17 @@
   // חיפוש אלפא-בטא עם מחסנית מפורשת, כדי שיוכל לרוץ כמה מילישניות בכל פריים ולהמשיך בפריים הבא (הדף לא קופא).
   // מעמיק בהדרגה (1, 2, 3...) עד opt.depth או עד שנגמר הזמן (opt.budget מילישניות של חישוב), ותמיד שומר את המהלך
   // הטוב ביותר של העומק האחרון שהסתיים. בכל צומת: ניצחון מיידי נלקח, איום יחיד של היריב נחסם, שני איומים = הפסד.
-  function makeSearch(P, opt, rnd) {
+  // blind = { me, op }: משבצות שבהן הוא לא שם לב שמישהו משלים 4 (ראה cpuTurn) — שם הוא לא רואה כלום, כמו אדם.
+  function makeSearch(P, opt, rnd, blind) {
     const cells = Int8Array.from(P.cells), h = Int8Array.from(P.h), me = P.turn;
     let n = P.n;
     const self = { done: false, best: -1, score: 0, depth: 0, nodes: 0, t: 0, run: () => true };
     const legal = ORDER.filter(c => h[c] < ROWS);
     self.best = legal[0];
     if (legal.length <= 1) { self.done = true; return self; }
-    const winHere = (c, p) => { const i = at(c, h[c]); cells[i] = p; const w = winsAt(cells, c, h[c], p); cells[i] = 0; return w; };
+    const SEES = new Int8Array(NCELL), bMe = (blind && blind.me) || SEES, bOp = (blind && blind.op) || SEES;
+    const blindOf = side => (side === me ? bMe : bOp);
+    const winHere = (c, p) => { const i = at(c, h[c]); if (blindOf(p)[i]) return false; cells[i] = p; const w = winsAt(cells, c, h[c], p); cells[i] = 0; return w; };
     for (const c of legal) if (winHere(c, me)) { self.best = c; self.score = WIN; self.done = true; return self; }
     const threats = legal.filter(c => winHere(c, 3 - me));
     if (threats.length) { self.best = threats[0]; self.score = threats.length > 1 ? -WIN : 0; self.done = true; return self; }
@@ -96,6 +107,7 @@
       const r = h[c];
       if (r >= ROWS - 1) return false;
       const i = at(c, r);
+      if (blindOf(3 - side)[i + 1]) return false;
       cells[i] = side; cells[i + 1] = 3 - side;
       const w = winsAt(cells, c, r + 1, 3 - side);
       cells[i] = 0; cells[i + 1] = 0;
@@ -115,16 +127,16 @@
     // נכנסים לצומת בגובה p: מחזיר ערך (מנקודת המבט של מי שתורו) או null אם נפתחה מסגרת חדשה במחסנית
     function enter(p, d, a, b) {
       self.nodes++;
-      const side = p & 1 ? 3 - me : me, o = 3 - side;
+      const side = p & 1 ? 3 - me : me, o = 3 - side, bs = blindOf(side), bo = blindOf(o);
       let forced = -1, nt = 0;
       for (let c = 0; c < COLS; c++) {
         const r = h[c];
         if (r >= ROWS) continue;
         const i = c * ROWS + r;
         cells[i] = side;
-        if (winsAt(cells, c, r, side)) { cells[i] = 0; return WIN - p - 1; }
+        if (!bs[i] && winsAt(cells, c, r, side)) { cells[i] = 0; return WIN - p - 1; }
         cells[i] = o;
-        if (winsAt(cells, c, r, o)) { nt++; forced = c; }
+        if (!bo[i] && winsAt(cells, c, r, o)) { nt++; forced = c; }
         cells[i] = 0;
       }
       if (nt > 1) return -(WIN - p - 2);
@@ -188,26 +200,62 @@
     return self;
   }
 
-  // רמות (נבדקו מול שחקנים מתוסרטים, ראה g2dtools/tests/four-in-row): קל — יותר מחצי מהמהלכים "סתם" (עמודה אקראית,
-  // האמצע יותר), ואחרת מסתכל 2 מהלכים קדימה. בינוני — מסתכל 4 קדימה בעין לא מדויקת ומפספס כל מהלך חמישי.
-  // קשה — מעמיק כמה שאפשר ב-0.25 שנייה (עד 200 אלף מצבים).
+  // ---------- המחשב משחק כמו בן אדם (HumanBot מ-g2d/human.js; המחקר: GameResearch\human-like-bots) ----------
+  // כל רמה היא "בן אדם" (HumanBot.Human, הכישרון לפי HumanBot.Human.SKILLS): קל = מתחיל, בינוני = אדם רגיל, קשה = גיימר חזק.
+  // זמן מחשבה: H.ponder(מספר העמודות הפנויות) — יותר אפשרויות = יותר זמן; מהלך כפוי = הפסקה קצרה; אף פעם לא מיד.
+  // מה הוא רואה: כל שלוש-בשורה שחסרה לה משבצת אחת (ניצחון שלו או איום של השחקן) הוא מגלה אחרי זמן אקראי:
+  // בממוצע H.glance (מתחיל לאט, גיימר מהר) כפול look של הרמה — ויותר כשהשורה רחוקה מהדיסקית האחרונה שלו (שם הוא מסתכל)
+  // ובאלכסון (הכי קשה לראות; עמודה — הכי קל). שורה חדשה (נוצרה בדיסקית האחרונה של השחקן) הייתה מול העיניים שלו רק
+  // בזמן המחשבה הזאת; ישנה — גם בזמן המחשבה הקודמת. מה שלא גילה עד שסיים לחשוב לא קיים בשבילו, גם בחיפוש,
+  // אז הוא מפספס כמו אדם ולא במהלכים אקראיים. כשהוא מגלה ניצחון או איום שחייבים לחסום — הוא עונה מהר.
+  // רמות (נבדקו מול שחקנים מתוסרטים, ראה g2dtools/tests/four-in-row/sim.mjs): depth/noise = כמה מהלכים קדימה ובאיזו עין,
+  // budget/nodes = תקרה למחשבה (קשה מעמיק כמה שאפשר ב-0.25 שנייה), look = כמה זמן לוקח לו לגלות שורה.
   const LEVELS = [
-    { random: 0.6, depth: 2, noise: 40, budget: 40, nodes: 5000, think: 0.42 },
-    { random: 0.2, depth: 4, noise: 14, budget: 80, nodes: 30000, think: 0.48 },
-    { random: 0, depth: 20, noise: 0, budget: 250, nodes: 200000, think: 0.52 },
+    { depth: 1, noise: 100, look: 1.8, budget: 40, nodes: 5000 },
+    { depth: 4, noise: 30, look: 0.8, budget: 80, nodes: 30000 },
+    { depth: 20, noise: 0, look: 0.1, budget: 250, nodes: 200000 },
   ];
-  function centerPick(P, rnd) {
-    const legal = ORDER.filter(c => P.h[c] < ROWS);
-    let tot = 0;
-    const w = legal.map(c => { const v = 4 - Math.abs(3 - c) * 0.8; tot += v; return v; });
-    let x = rnd() * tot;
-    for (let i = 0; i < legal.length; i++) { x -= w[i]; if (x <= 0) return legal[i]; }
-    return legal[legal.length - 1];
+  const QUICK = { base: 0.2, max: 0.9 };   // מהלך כפוי, או ניצחון/חסימה שהוא כבר ראה: הפסקה קצרה
+  const PAT = [1, 0.45, 1.7, 1.7];         // כמה קשה לראות שורה: לרוחב, לגובה (הכי קל), אלכסונים (הכי קשה)
+  // המשבצות הריקות שבהן p משלים 4 (גם כאלה שעוד אי אפשר להגיע אליהן) → כמה קשה לראות כל אחת
+  function fourCells(cells, p) {
+    const out = new Map();
+    for (let q = 0; q < QUADS.length; q += 4) {
+      let a = 0, e = -1;
+      for (let k = 0; k < 4; k++) { const i = QUADS[q + k], v = cells[i]; if (v === p) a++; else if (!v) e = i; }
+      if (a !== 3 || e < 0) continue;
+      const f = PAT[QDIR[q >> 2]], was = out.get(e);
+      if (was === undefined || f < was) out.set(e, f);
+    }
+    return out;
   }
-  function cpuPlan(P, diff, rnd) {
-    const L = LEVELS[diff];
-    if (L.random && rnd() < L.random) return { done: true, best: centerPick(P, rnd), depth: 0, careless: true, run: () => true };
-    return makeSearch(P, L, rnd);
+  // "הראש" של מחשב אחד: מי הוא (H), כמה זמן חשב בתור הקודם, ואיפה שם את הדיסקית האחרונה שלו (own = {c, r})
+  function newMind(diff, seed) { return { diff, H: new HumanBot.Human(HumanBot.Human.SKILLS[diff], seed), Tprev: 0, own: null }; }
+  // תור של המחשב. last = הדיסקית האחרונה של השחקן ({c, r}, או null). מחזיר plan (חיפוש שרץ בפרוסות) ו-wait (שניות מחשבה)
+  function cpuTurn(P, mind, last) {
+    const L = LEVELS[mind.diff], H = mind.H, me = P.turn, op = 3 - me, cells = P.cells;
+    let n = 0;
+    for (let c = 0; c < COLS; c++) if (P.h[c] < ROWS) n++;
+    const T = n > 1 ? H.ponder(n) : H.ponder(1, QUICK);
+    // השורות של השחקן מלפני הדיסקית האחרונה שלו: כל מה שלא היה שם — חדש
+    let old = new Map();
+    if (last) { const j = at(last.c, last.r); cells[j] = 0; old = fourCells(cells, op); cells[j] = op; }
+    const colOf = i => (i / ROWS) | 0, rowOf = i => i % ROWS;
+    const far = i => (mind.own ? Math.max(0, Math.max(Math.abs(colOf(i) - mind.own.c), Math.abs(rowOf(i) - mind.own.r)) - 1) / 2 : 0.5);
+    const blind = { me: new Int8Array(NCELL), op: new Int8Array(NCELL) };
+    let first = Infinity;   // מתי (בתוך זמן המחשבה) גילה ניצחון או איום שצריך לענות עליו עכשיו
+    for (const [side, flags] of [[me, blind.me], [op, blind.op]]) {
+      for (const [i, pat] of fourCells(cells, side)) {
+        // חדש: שורה שהשחקן יצר עכשיו, או ניצחון שלו שהשחקן רק עכשיו פתח (שם דיסקית בדיוק מתחתיו)
+        const isNew = side === op ? !old.has(i) : !!last && last.c === colOf(i) && last.r === rowOf(i) - 1;
+        const t = H.exponential(H.glance * L.look * pat * (1 + far(i))) - (isNew ? 0 : mind.Tprev);
+        if (t > T) flags[i] = 1;
+        else if (P.h[colOf(i)] === rowOf(i)) first = Math.min(first, t);
+      }
+    }
+    mind.Tprev = T;
+    const wait = first < Infinity ? Math.min(T, Math.max(0, first) + H.ponder(1, QUICK)) : T;
+    return { plan: makeSearch(P, L, () => H.uniform(), blind), wait };
   }
 
   // שחקן פשוט (לבדיקות, ו-GK.bot): מנצח אם אפשר, חוסם, לא שם מתחת לאיום, אוהב את האמצע ושלישיות פתוחות
@@ -517,9 +565,10 @@
     const S = g.s;
     if (S.over || g.demo) return;
     if (isCpu(S, S.P.turn)) {
-      const lv = LEVELS[g.diff];
+      if (!S.mind) S.mind = newMind(g.diff);
+      const turn = cpuTurn(S.P, S.mind, S.last && S.last.p !== S.P.turn ? S.last : null);
       S.cpuCol = S.last ? S.last.c : 3;
-      S.think = { plan: cpuPlan(S.P, g.diff, Math.random), t0: S.t, minT: lv.think + Math.random() * 0.18, target: -1, tT: 0, wander: S.t + 0.16 + Math.random() * 0.1 };
+      S.think = { plan: turn.plan, t0: S.t, minT: turn.wait, target: -1, tT: 0, wander: S.t + 0.16 + Math.random() * 0.1 };
     }
   }
 
@@ -638,6 +687,7 @@
       }
     } else if (Math.abs(S.gx - colX(S.L, th.target)) < 3 && S.t - th.tT > 0.12) {
       S.think = null;
+      S.mind.own = { c: th.target, r: S.P.h[th.target] };
       doDrop(g, th.target);
     }
   }
@@ -943,7 +993,7 @@
     },
 
     // לבדיקות בלבד
-    dev: { newPos, drop, winsAt, lineAt, evaluate, makeSearch, cpuPlan, botPick, centerPick, threatsThrough, LEVELS, ORDER, COLS, ROWS, at },
+    dev: { newPos, drop, winsAt, lineAt, evaluate, makeSearch, newMind, cpuTurn, fourCells, botPick, threatsThrough, LEVELS, ORDER, COLS, ROWS, at },
   });
 
   // אורות רכים לתמונת הכרטיס

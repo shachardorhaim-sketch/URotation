@@ -205,7 +205,7 @@ function mountChess(root) {
       $('#ch-lobby').classList.add('ch-hidden');
       shell.querySelector('.ch-app').classList.remove('ch-hidden');
       render();
-      if(mode==='computer'&&state.turn==='b')setTimeout(()=>{ if(alive) computerMove(); },380);
+      if(mode==='computer'&&state.turn==='b')computerMove();
     }catch(e){ LS.del('saved'); updateContinue(); }
   }
 
@@ -298,16 +298,17 @@ function mountChess(root) {
 
   function commit(from,move,promo,isRemote){
     const squares=$('#ch-board').children,fromEl=squares[from.r*8+from.c],toEl=squares[move.r*8+move.c];
-    const piece=state.board[from.r][from.c],capture=!!state.board[move.r][move.c]||move.special==='ep';
+    const piece=state.board[from.r][from.c],capture=!!state.board[move.r][move.c]||move.special==='ep',s0=state;
     const finish=()=>{
       if(!alive)return;
+      if(state!==s0||!piece){ thinking=false; render(); return; }   // הלוח התחלף בזמן שהכלי עף (ביטול, משחק חדש) או שאין כלי — המהלך כבר לא שייך ללוח
       history.push(clone(state));
       state=applyMove(state,from,move,promo);
       selected=null;legal=[];thinking=false;
       // משחק מרחוק: אם זה המהלך שלי (לא התקבל מהיריב) — שלח אותו ליריב
       if(mode==='remote'&&!isRemote&&net.conn&&net.conn.open){ try{ net.conn.send({type:'move',from,move,promo}); }catch(e){} }
       finishTurn();render();saveGame();playMoveSound(capture);
-      if(mode==='computer'&&!state.over&&state.turn==='b')setTimeout(()=>{ if(alive) computerMove(); },380);
+      if(mode==='computer'&&!state.over&&state.turn==='b')computerMove();
     };
     if(!fromEl||!toEl||!piece){finish();return;}
     thinking=true;
@@ -453,7 +454,8 @@ function mountChess(root) {
     master: {depth:4, time:1800, random:0}      // גיבוי אם Stockfish לא נטען
   };
   // ---------- Stockfish (מנוע אלוף עולם, לרמת "בלתי אפשרי") ----------
-  let sf=null, sfReady=false, sfReq=0, sfPending=false;
+  // sfQ: הבקשות שנשלחו למנוע, לפי הסדר (על כל go הוא עונה bestmove אחד). sfLive: הבקשה שעוד מחכים לתשובה שלה.
+  let sf=null, sfReady=false, sfReq=0, sfQ=[], sfLive=null;
   function toFEN(s){
     let fen='';
     for(let r=0;r<8;r++){ let e=0;
@@ -473,7 +475,7 @@ function mountChess(root) {
     if(sf||typeof Worker==='undefined')return;
     try{
       const blob=new Blob(["importScripts('https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js');"],{type:'text/javascript'});
-      sf=new Worker(URL.createObjectURL(blob));
+      sf=new Worker(URL.createObjectURL(blob)); sfQ=[];
       sf.onmessage=e=>{ const l=typeof e.data==='string'?e.data:((e.data&&e.data.data)||''); onSF(l); };
       sf.onerror=()=>{ sf=null; sfReady=false; };
       sf.postMessage('uci');
@@ -483,7 +485,11 @@ function mountChess(root) {
     if(!line)return;
     if(line.indexOf('uciok')>=0){ sf.postMessage('setoption name Skill Level value 20'); sf.postMessage('isready'); }
     else if(line.indexOf('readyok')>=0){ sfReady=true; }
-    else if(line.indexOf('bestmove')>=0){ sfPending=false; applySFMove(line.split(' ')[1]); }
+    else if(line.indexOf('bestmove')>=0){
+      const id=sfQ.shift(), L=sfLive; if(!L||L.id!==id)return;   // תשובה לבקשה שכבר לא רלוונטית (הגיבוי כבר שיחק, ביטול, משחק חדש) — לא מזיזה שום כלי
+      sfLive=null; const uci=line.split(' ')[1], go=()=>{ if(L.gone()){L.drop();return;} applySFMove(uci); }, d=L.due-performance.now();
+      if(d>0)setTimeout(go,d); else go();
+    }
   }
   function customMasterMove(){ const best=searchBest(state,AI.master); thinking=false; if(best)commit(best.from,best.m); }
   function applySFMove(uci){
@@ -496,24 +502,50 @@ function mountChess(root) {
     thinking=false;
     if(m)commit(from,m,promo); else customMasterMove(); // אם משהו לא תואם — נופל למנוע המקומי
   }
-  function sfGo(){
-    sfPending=true;
+  // job = { gone, drop, due } מ-computerMove: התשובה משוחקת רק אם זה עדיין תור המחשב על אותו לוח, ולא לפני due
+  function sfGo(job){
+    const L=sfLive={id:++sfReq, gone:job.gone, drop:job.drop, due:job.due};
     $('#ch-mode-label').textContent=chT('modeMaster');
+    sfQ.push(L.id);
     sf.postMessage('position fen '+toFEN(state));
     sf.postMessage('go movetime 1200');
-    const myReq=++sfReq;
-    setTimeout(()=>{ if(sfPending&&myReq===sfReq&&alive&&!state.over&&state.turn==='b'&&level==='master'){ sfPending=false; customMasterMove(); } },6000); // ביטחון: אם אין תשובה
+    setTimeout(()=>{ if(sfLive!==L)return; sfLive=null; if(L.gone()){L.drop();return;} customMasterMove(); },6000); // ביטחון: אין תשובה תוך 6 שניות — המנוע המקומי משחק, והתשובה המאוחרת לא תזיז כלום
+  }
+  // ---------- המחשב חושב כמו אדם (g2d/human.js, אותו מודל כמו בכל המשחקים באתר) ----------
+  // זמן המחשבה לפי מספר המהלכים החוקיים (חוק היק): מהלך יחיד = מהר, עמדה עם 40 אפשרויות = יותר זמן,
+  // ומתחיל חושב לאט יותר משחקן חזק. החיפוש של המנוע רץ בתוך הזמן הזה, ולכן כל רמה נשארת באותו כוח.
+  // human.js נטען כשהמחשב משחק בפעם הראשונה. אם הטעינה נכשלת — הזמן הישן (380 מ"ש, ואז חיפוש).
+  const HUMAN_SKILL={easy:0.2,medium:0.55,hard:0.9,master:1};
+  let humanLoad=null, humanMind=null, humanFor='', cmToken=0;
+  function loadHuman(){
+    if(window.HumanBot)return Promise.resolve(true);
+    if(!humanLoad){
+      try{ humanLoad=g2dScript('g2d/human.js?v='+window.G2D_HUMAN_V).then(()=>!!window.HumanBot,()=>false); }
+      catch(e){ humanLoad=Promise.resolve(false); }   // אין g2dScript: העמוד לא של האתר
+    }
+    return humanLoad;
+  }
+  function thinkMs(n){
+    if(!humanMind||humanFor!==level){ humanMind=new HumanBot.Human(HUMAN_SKILL[level]!=null?HUMAN_SKILL[level]:0.55); humanFor=level; }
+    return Math.round(humanMind.ponder(n)*1000);
   }
   function computerMove(){
     if(!alive||state.over||state.turn!=='b')return;
     thinking=true;render();
-    setTimeout(()=>{
-      if(!alive||state.over||state.turn!=='b'){thinking=false;return;}
-      if(level==='master'&&sfReady&&sf){ sfGo(); return; } // Stockfish
-      const best=searchBest(state,AI[level]||AI.medium); // מנוע מקומי
-      thinking=false;
-      if(best)commit(best.from,best.m);
-    },40);
+    const my=++cmToken, s0=state, t0=performance.now();
+    const gone=()=>!alive||my!==cmToken||state!==s0||state.over||state.turn!=='b';   // ביטול, מהלך אחר, יציאה
+    const drop=()=>{ if(alive&&my===cmToken)thinking=false; };
+    loadHuman().then(human=>{
+      if(gone()){drop();return;}
+      const wait=human?thinkMs(allMoves(state,'b').length):380+40;
+      setTimeout(()=>{
+        if(gone()){drop();return;}
+        if(level==='master'&&sfReady&&sf){ sfGo({gone,drop,due:human?t0+wait:0}); return; } // Stockfish
+        const best=searchBest(state,AI[level]||AI.medium); // מנוע מקומי
+        const rest=human?Math.max(0,t0+wait-performance.now()):0;
+        setTimeout(()=>{ if(gone()){drop();return;} thinking=false; if(best)commit(best.from,best.m); },rest);
+      },human?40:wait);
+    });
   }
 
   // ---------- שיעורים ----------
@@ -730,7 +762,11 @@ function mountChess(root) {
     $$('.ch-setup-panel').forEach(x=>x.classList.add('ch-hidden'));
     updateContinue();
   };
-  $('#ch-undo').onclick=()=>{if(mode==='remote')return;if(history.length){state=history.pop();selected=null;legal=[];render();saveGame();}};
+  $('#ch-undo').onclick=()=>{if(mode==='remote'||shell.querySelector('.ch-flying-piece'))return;if(history.length){   // כלי באוויר: מחכים שינחת (רבע שנייה)
+    if(thinking){cmToken++;thinking=false;}   // המחשב באמצע מחשבה: מפסיק לחשוב, ואפשר לשחק מיד
+    state=history.pop();
+    if(mode==='computer'&&state.turn==='b'&&history.length)state=history.pop();   // נגד המחשב: חוזרים עד התור שלך (בלי זה המשחק נתקע בתור של המחשב)
+    selected=null;legal=[];render();saveGame();}};
 
   const onUnload=()=>saveGame();
   window.addEventListener('beforeunload',onUnload);

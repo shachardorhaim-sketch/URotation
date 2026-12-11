@@ -18,13 +18,11 @@
     { main: '#2f8cff', dark: '#1550b8', light: '#a9d1ff', glow: 'rgba(47,140,255,' },
     { main: '#ff3d6b', dark: '#b3173f', light: '#ffb3c6', glow: 'rgba(255,61,107,' },
   ];
-  // המחשב: מהירות מחבט, עיכוב בתגובה, טעות בכיוון, נטייה לתקוף, חיזוי (0 בלי, 1 ישר, 2 עם קירות), עומק המכה,
-  // עד איזו מהירות הוא תוקף, טעות בהגנה, וכל כמה צעדים הוא מחשב מחדש איפה לעמוד
-  const AIP = [
-    { spd: 4.2, delay: 22, err: 90, atk: 0.4, predict: 0, strike: 26, slow: 5, derr: 55, plan: 30 },
-    { spd: 6.4, delay: 15, err: 55, atk: 0.7, predict: 1, strike: 36, slow: 7, derr: 30, plan: 16 },
-    { spd: 10.5, delay: 7, err: 20, atk: 1, predict: 2, strike: 62, slow: 14, derr: 18, plan: 9 },
-  ];
+  // המחשב לפי רמה: המוח שלו הוא "בן אדם עם עכבר" (g2d/human.js) בכישרון של הרמה — קל = מתחיל, בינוני = אדם רגיל,
+  // קשה = קצת יותר טוב מאדם רגיל. לא Human.SKILLS (0.2 / 0.9): נמדד מול "אדם רגיל" (0.6) — מול 0.9 הוא ניצח רק 3%
+  // מהמשחקים ומול 0.2 כ-97%; מול 0.3 / 0.55 / 0.7 כ-93% / 60% / 34% (g2dtools/tests/air-hockey/sim.mjs)
+  const CPU_SKILL = [0.3, 0.55, 0.7];
+  const TEST_SKILL = 0.6, DEMO_SKILL = 0.55;   // הבוט של הבדיקות = אדם רגיל; במסך התפריט משחקים שני אנשים רגילים
   const KEYS = [
     { l: 'KeyA', r: 'KeyD', u: 'KeyW', d: 'KeyS' },
     { l: 'ArrowLeft', r: 'ArrowRight', u: 'ArrowUp', d: 'ArrowDown' },
@@ -46,12 +44,16 @@
     return { nx: -dx / d, ny: -dy / d };
   }
 
-  function newMallet(side) { const x = side === 0 ? L + 110 : R - 110; return { x, y: CY, px: x, py: CY, vx: 0, vy: 0, kvx: 0, kvy: 0, side, useKeys: false, hitGlow: 0 }; }
+  function newMallet(side) { const x = side === 0 ? L + 110 : R - 110; return { x, y: CY, px: x, py: CY, vx: 0, vy: 0, kvx: 0, kvy: 0, side, useKeys: false, hitGlow: 0, brain: null }; }
 
   function placePuck(g, side) {
     const S = g.s, x = side === 0 ? CX - 170 : CX + 170;
     S.puck = { x, y: CY, px: x, py: CY, vx: 0, vy: 0, rot: 0, trail: [] };
     S.idle = 0;
+    // הדיסקית קפצה למקום חדש: מה שהעיניים זכרו כבר לא נכון, והפתעה ישנה כבר לא צריכה תשובה
+    S.trPuck.reset();
+    S.hitT[0] = S.hitT[1] = -1e9;
+    for (const A of [S.mallets[0].brain, S.mallets[1].brain, S.botA]) if (A) { A.pend = null; A.q.length = 0; A.seen = -1e9; A.mode = 'defend'; }
     // מחבט שעומד על המקום של הדיסקית זז ממנה אחורה
     for (const m of S.mallets || []) {
       const dx = m.x - x, dy = m.y - CY, d = Math.hypot(dx, dy), min = PR + MR + 6;
@@ -128,7 +130,11 @@
             const imp = -vn;
             clack(g, imp, false);
             m.hitGlow = 10;
-            S.lastHit = m.side; S.hits++;
+            // מכה אמיתית (לא נגיעה קלה): הפתעה בשביל הצד השני
+            if (imp > 1.5 && S.hitT[m.side] !== S.frame / 60) {
+              S.hitT[m.side] = S.frame / 60;
+              if (g.aiLog) g.aiLog.push({ k: 'touch', who: m.side, t: S.hitT[m.side] });
+            }
             if (S.phase === 'ready') S.phase = 'play';
             if (imp > 12 && !g.demo) { g.burst(p.x - nx * PR, p.y - ny * PR, { n: 10, color: ['#ffffff', COL[m.side].light], speed: 4, life: 18, gravity: 0 }); g.shake(Math.min(6, imp * 0.25)); }
           }
@@ -208,63 +214,121 @@
     let k = (y - lo) % (2 * span); if (k < 0) k += 2 * span;
     return lo + (k > span ? 2 * span - k : k);
   }
-  function aiTarget(g, m, prm) {
-    const S = g.s, side = m.side, dir = side === 1 ? -1 : 1;     // dir: כיוון ההתקפה
-    const hist = S.hist;
-    const p = hist.length ? hist[Math.max(0, hist.length - 1 - prm.delay)] : S.puck;
-    const st = m.ai || (m.ai = { mode: 'defend', t: 0, aimY: CY, slowT: 0 });
+  // ---------- המחשב: משחק כמו בן אדם עם עכבר (המודל: g2d/human.js) ----------
+  // הוא רואה את הדיסקית ואת המחבט של היריב רק כמו שהיו לפני רגע (Trail) — אף פעם לא איפה שהם עכשיו.
+  // ה"יד" שלו (עכבר) מקבלת מטרה חדשה רק בערך כל עשירית שנייה (loopDue), ובין לבין ממשיכה לאן שנשלחה, והמחבט
+  // הולך אחריה בדיוק כמו אחרי העכבר של השחקן. מכה של היריב היא הפתעה: הוא עונה עליה רק בזמן תגובה של אדם
+  // (answerAt, אף פעם לא מהר מ-0.15 שנ'), הפתעה אחת בכל פעם, ועד אז ממשיך בתוכנית הקודמת.
+  // למכות שלו יש טעות כיוון של יד (aim), ורק שחקן טוב מכוון קצת קדימה (expects).
+  const SEEN_MAX = 2600;   // יחידות לשנייה: "קפיצה" מהירה מזה בתמונה (הדיסקית חזרה לשולחן) היא לא תנועה
+
+  function newBrain(side, skill) {
+    const H = new window.HumanBot.Human(skill), s = H.skill, by = (a, b) => a + (b - a) * s;
+    const x = side === 0 ? L + 110 : R - 110, part = (a, b) => Math.max(0, Math.min(1, (s - a) / (b - a)));
+    return {
+      H, s,
+      hand: by(18, 30),                          // הכי מהר שהיד שלו מזיזה את המחבט (יחידות לצעד)
+      atk: by(0.45, 0.95),                       // כמה הוא אוהב לתקוף דיסקית שאצלו
+      slow: by(5, 12),                           // עד איזו מהירות דיסקית (לצעד) הוא מעז לתקוף אותה
+      gerr: by(60, 20),                          // כמה הכוונה שלו בתוך השער מתפזרת
+      derr: by(45, 12),                          // כמה הוא טועה בגובה כשהוא שומר על השער
+      depth: by(30, 60),                         // כמה עמוק היד ממשיכה אחרי הדיסקית במכה
+      line: part(0.15, 0.55),                    // כמה הוא קורא את הקו שהדיסקית בדרך אליו (0 = רק עוקב אחריה בעיניים)
+      bank: part(0.45, 0.9),                     // כמה הוא מבין קפיצה מהדופן בדרך
+      ptr: { x, y: CY }, tgt: { x, y: CY, v: 10 },
+      mode: 'defend', phase: 'go', aimA: 0, rollAt: -1, atkAt: 0, strikeAt: 0, hitsAt: 0, slowSince: -1, de: 0,
+      seen: -1e9, q: [], pend: null,
+    };
+  }
+
+  // המטרה של מחבט שמוח-אדם מזיז, צעד אחד (60 בשנייה)
+  function brainTarget(g, m, A) {
+    const S = g.s, H = A.H, now = S.frame / 60;
+    // היריב היכה בדיסקית: הפתעה. עונים עליה בזמן של אדם, הפתעה אחת בכל פעם
+    const te = S.hitT[1 - m.side];
+    if (te > A.seen) {
+      A.seen = te; A.q.push(te);
+      if (!A.pend) A.pend = { at: te, ans: H.answerAt(te, true) };
+    }
+    const loop = H.loopDue(now);
+    let answer = false;
+    if (A.pend && now >= A.pend.ans) {
+      if (g.aiLog) g.aiLog.push({ k: 'react', who: m.side, at: A.pend.at, t: now });
+      // בתשובה הוא קולט את כל מה שקרה עד לפני 0.15 שנ'; מה שקרה אחר כך עוד מחכה לתשובה משלו
+      while (A.q.length && A.q[0] <= now - window.HumanBot.Human.FASTEST) A.q.shift();
+      A.pend = A.q.length ? { at: A.q[0], ans: H.answerAt(A.q[0], true) } : null;
+      answer = true;
+    }
+    if (loop || answer) think(g, m, A, now, loop, answer);
+    // היד הולכת לאן שנשלחה: מהר, ומאטה כשהיא מגיעה
+    const dx = A.tgt.x - A.ptr.x, dy = A.tgt.y - A.ptr.y, d = Math.hypot(dx, dy);
+    if (d > 0.01) { const k = Math.min(1, Math.min(A.tgt.v, 1.5 + 0.3 * d) / d); A.ptr.x += dx * k; A.ptr.y += dy * k; }
+    return { x: A.ptr.x, y: A.ptr.y };
+  }
+
+  // החלטה (בלולאה של האדם, או ברגע שהוא עונה על הפתעה): לתקוף או לשמור, ולאן לשלוח את היד
+  function think(g, m, A, now, loop, answer) {
+    const S = g.s, H = A.H, side = m.side, dir = side === 1 ? -1 : 1;    // dir: כיוון ההתקפה
+    // מה שקרה אחרי הפתעה שעוד לא ענה עליה — הוא עוד לא "ראה": התמונה שלו נעצרת רגע לפניה
+    let view = now;
+    if (A.pend) view = Math.min(view, A.pend.at - 0.001 + H.seeDelay);
+    const pp = A.s > 0.4 ? H.expects(S.trPuck, view, SEEN_MAX) : H.sees(S.trPuck, view);
+    const pv = H.seesMoving(S.trPuck, view, SEEN_MAX);
+    const p = { x: pp[0], y: pp[1], vx: pv[0] / 60, vy: pv[1] / 60 };
+    if (g.aiLog) g.aiLog.push({ k: 'look', who: side, t: now, view: view - H.seeDelay, loop, answer });
     const ownX = side === 1 ? R : L, oppX = side === 1 ? L : R;
-    const defX = ownX + dir * 70;                                // הקו שממנו מגנים, קצת לפני השער
+    const defX = ownX + dir * 70;                                         // הקו שממנו שומרים, קצת לפני השער
+    const heat = Math.min(1, S.heat / HEAT_MAX);
+    const go = (x, y, v) => { A.tgt.x = Math.max(L, Math.min(R, x)); A.tgt.y = Math.max(T, Math.min(B, y)); A.tgt.v = v; };
+    if (S.phase === 'goal') { A.mode = 'defend'; go(defX, CY, A.hand * 0.5); return; }
     const inMyHalf = side === 1 ? p.x > CX + 2 : p.x < CX - 2;
-    const sp = Math.hypot(p.vx, p.vy);
-    const coming = p.vx * dir < -0.4;
-    if (S.phase === 'goal') { st.mode = 'defend'; return { x: defX, y: CY, max: prm.spd }; }
-    if (inMyHalf && sp < 1) st.slowT++; else st.slowT = 0;
-    if (!inMyHalf) st.mode = 'defend';
-    else if (st.mode !== 'attack' && (sp < prm.slow || !coming) && --st.t <= 0) {
-      st.t = 20;
+    const sp = Math.hypot(p.vx, p.vy), coming = p.vx * dir < -0.4;
+    if (inMyHalf && sp < 1) { if (A.slowSince < 0) A.slowSince = now; } else A.slowSince = -1;
+    if (!inMyHalf) A.mode = 'defend';
+    else if (A.mode !== 'attack' && (sp < A.slow || !coming) && now >= A.rollAt) {
+      A.rollAt = now + 0.33;
       // מחליט לתקוף; דיסקית שעומדת אצלו יותר משנייה וחצי — תמיד
-      if (Math.random() < prm.atk || st.slowT > 90) {
-        st.mode = 'attack'; st.phase = 'go'; st.atkT = 0; st.hitsAt = S.hits;
-        const goalY = CY + (Math.random() * 2 - 1) * prm.err;
-        st.aimY = prm.predict === 2 && Math.random() < 0.3 ? (Math.random() < 0.5 ? 2 * T - goalY : 2 * B - goalY) : goalY;
+      if (H.uniform() < A.atk || (A.slowSince >= 0 && now - A.slowSince > 1.5)) {
+        A.mode = 'attack'; A.phase = 'go'; A.atkAt = now; A.hitsAt = S.hitT[side];
+        // לאן לירות: למקום בשער (שחקן טוב — לצד שרחוק מהמחבט של היריב, כמו שהוא רואה אותו), לפעמים דרך הדופן
+        const om = H.sees(S.trM[1 - side], view);
+        let gy = CY + H.gauss() * A.gerr * 0.5;
+        if (H.uniform() < A.s - 0.3) gy = CY + (om[1] > CY ? -1 : 1) * (GOAL_H / 2 - 30) + H.gauss() * A.gerr * 0.3;
+        if (H.uniform() < 0.25 * A.bank) gy = H.uniform() < 0.5 ? 2 * (T + PR) - gy : 2 * (B - PR) - gy;
+        // היד לא מדויקת: טעות בכיוון המכה
+        A.aimA = H.aim(Math.atan2(gy - p.y, oppX - p.x));
+        if (g.aiLog) g.aiLog.push({ k: 'aim', who: side, t: now, err: A.aimA - Math.atan2(gy - p.y, oppX - p.x) });
       }
     }
-    if (st.mode === 'attack') {
-      st.atkT++;
-      if (st.atkT > 200 || S.hits !== st.hitsAt || (coming && sp > prm.slow * 1.6)) st.mode = 'defend';
-    }
-    if (st.mode === 'attack') {
-      let dx = oppX - p.x, dy = st.aimY - p.y;
-      const dl = Math.hypot(dx, dy) || 1; dx /= dl; dy /= dl;           // מהדיסקית אל היעד
-      const reach = PR + MR;
-      const bx = p.x - dx * (reach + 6), by = p.y - dy * (reach + 6);   // מאחורי הדיסקית
-      if (st.phase === 'go') {
-        const rx = m.x - p.x, ry = m.y - p.y;
-        const front = rx * dx + ry * dy;                                 // חיובי = המחבט בצד הלא נכון
+    // סוף ההתקפה: הוא היכה, עבר יותר מדי זמן, או שהדיסקית באה אליו מהר
+    if (A.mode === 'attack' && (now - A.atkAt > 3.3 || S.hitT[side] !== A.hitsAt || (coming && sp > A.slow * 1.6))) A.mode = 'defend';
+    if (A.mode === 'attack') {
+      const ux = Math.cos(A.aimA), uy = Math.sin(A.aimA), reach = PR + MR;
+      const bx = p.x - ux * (reach + 6), by = p.y - uy * (reach + 6);  // מאחורי הדיסקית
+      if (A.phase === 'go') {
+        const rx = m.x - p.x, ry = m.y - p.y, front = rx * ux + ry * uy;  // חיובי = המחבט בצד הלא נכון
         if (front > -reach * 0.35) {
           // עוקף את הדיסקית מהצד בלי לגעת בה
-          const sgn = (dx * ry - dy * rx) >= 0 ? 1 : -1;
-          const wx = p.x - dy * sgn * (reach + 22) - dx * reach * 0.7, wy = p.y + dx * sgn * (reach + 22) - dy * reach * 0.7;
-          return { x: wx, y: wy, max: prm.spd };
+          const sgn = (ux * ry - uy * rx) >= 0 ? 1 : -1;
+          go(p.x - uy * sgn * (reach + 22) - ux * reach * 0.7, p.y + ux * sgn * (reach + 22) - uy * reach * 0.7, A.hand * 0.8);
+          return;
         }
-        if (Math.hypot(m.x - bx, m.y - by) < 12) { st.phase = 'strike'; st.strikeT = 0; }
-        else return { x: bx, y: by, max: prm.spd };
+        if (Math.hypot(m.x - bx, m.y - by) > 16) { go(bx, by, A.hand * 0.8); return; }
+        A.phase = 'strike'; A.strikeAt = now;
       }
-      if (++st.strikeT > 30) st.mode = 'defend';
-      // כשהדיסקית "חמה" (הרבה זמן בלי גול) המחשב מכה חזק יותר
-      return { x: p.x + dx * prm.strike, y: p.y + dy * prm.strike, max: prm.spd * (1.4 + 0.9 * Math.min(1, S.heat / HEAT_MAX)) };
+      if (now - A.strikeAt < 0.5) {
+        // המכה: היד עוברת דרך הדיסקית במהירות. כשהדיסקית "חמה" (הרבה זמן בלי גול) — חזק יותר
+        go(p.x + ux * A.depth, p.y + uy * A.depth, A.hand * (1 + 0.25 * heat));
+        return;
+      }
+      A.mode = 'defend';
     }
-    // מגן: עומד מול השער בגובה שבו הדיסקית תגיע (מחשב מחדש כל כמה צעדים, עם טעות קטנה)
-    if (--st.dT <= 0 || st.defY == null) {
-      st.dT = prm.plan;
-      st.defErr = (Math.random() * 2 - 1) * prm.derr * (1 + Math.min(1, S.heat / HEAT_MAX));
-      let y;
-      if (coming && prm.predict > 0) y = predictY(p, defX, prm.predict === 2);
-      else y = CY + (p.y - CY) * 0.55;
-      st.defY = Math.max(G0 - 12, Math.min(G1 + 12, y + st.defErr));
-    }
-    return { x: defX, y: st.defY, max: prm.spd };
+    // שומר: עומד מול השער בגובה שבו הוא חושב שהדיסקית תגיע (טעות של אדם שמשתנה לאט)
+    let y = CY + (p.y - CY) * 0.55;
+    if (coming) { const line = predictY(p, defX, false), bank = predictY(p, defX, true); y += (line + (bank - line) * A.bank - y) * A.line; }
+    A.de = A.de * 0.7 + 0.7 * H.gauss();
+    y += A.de * A.derr * (1 + heat);
+    go(defX, Math.max(G0 - 12, Math.min(G1 + 12, y)), A.hand);
   }
 
   // ---------- זרימת המשחק ----------
@@ -273,17 +337,19 @@
     S.frame++;
     let tg = [null, null], kd = [null, null];
     if (g.demo) {
-      tg = [aiTarget(g, S.mallets[0], AIP[1]), aiTarget(g, S.mallets[1], AIP[1])];
+      tg = [brainTarget(g, S.mallets[0], S.mallets[0].brain), brainTarget(g, S.mallets[1], S.mallets[1].brain)];
     } else {
       tg = targetsFromInput(g);
-      if (S.botT) { tg[0] = S.botT; S.botT = null; }
+      // הבוט של הבדיקות (GK.bot) מזיז את המחבט של שחקן 1 כמו עכבר של אדם
+      if (S.botOn && S.botA) tg[0] = brainTarget(g, S.mallets[0], S.botA);
       if (g.mode === 'cpu') {
         const a = keyDir(g, KEYS[0]), b = keyDir(g, KEYS[1]);
         kd[0] = { x: Math.max(-1, Math.min(1, a.x + b.x)), y: Math.max(-1, Math.min(1, a.y + b.y)) };
-        tg[1] = aiTarget(g, S.mallets[1], AIP[g.diff] || AIP[1]);
+        tg[1] = brainTarget(g, S.mallets[1], S.mallets[1].brain);
         kd[1] = null;
       } else { kd = [keyDir(g, KEYS[0]), keyDir(g, KEYS[1])]; }
     }
+    S.botOn = false;
     for (let i = 0; i < 2; i++) {
       const m = S.mallets[i], k = kd[i], t = tg[i];
       if (k && (k.x || k.y)) m.keyMode = true;
@@ -298,8 +364,10 @@
     if (S.heat < 1) S.hotSaid = false;
     if (S.phase === 'play' || S.phase === 'ready') puckStep(g);
     else { S.puck.px = S.puck.x; S.puck.py = S.puck.y; }
-    S.hist.push({ x: S.puck.x, y: S.puck.y, vx: S.puck.vx, vy: S.puck.vy });
-    if (S.hist.length > 30) S.hist.shift();
+    // מה שהעיניים של המחשב רואות: איפה הדיסקית והמחבטים היו (המחשב קורא רק מכאן, באיחור של אדם)
+    const now = S.frame / 60;
+    S.trPuck.remember([S.puck.x, S.puck.y], now);
+    for (const m of S.mallets) S.trM[m.side].remember([m.x, m.y], now);
     if (S.phase === 'ready' && --S.phaseT <= 0) { S.phase = 'play'; }
     if (S.phase === 'goal' && --S.phaseT <= 0) {
       const done = Math.max(S.score[0], S.score[1]) >= TO_WIN;
@@ -500,12 +568,16 @@
 
     init(g) {
       const tally = g.s ? g.s.tally : [0, 0];
+      const HB = window.HumanBot;
       const S = g.s = {
-        tally, frame: 0, score: [0, 0], mallets: [newMallet(0), newMallet(1)], puck: null, hist: [],
-        phase: 'ready', phaseT: 70, first: true, scorer: 0, flashSide: null, idle: 0, hits: 0, lastHit: -1, heat: 0, hotSaid: false,
-        lastPtr: { x: g.ptr.x, y: g.ptr.y }, mouseActive: false, botT: null,
+        tally, frame: 0, score: [0, 0], mallets: [newMallet(0), newMallet(1)], puck: null,
+        phase: 'ready', phaseT: 70, first: true, scorer: 0, flashSide: null, idle: 0, heat: 0, hotSaid: false,
+        lastPtr: { x: g.ptr.x, y: g.ptr.y }, mouseActive: false, botOn: false, botA: null,
+        trPuck: new HB.Trail(), trM: [new HB.Trail(), new HB.Trail()], hitT: [-1e9, -1e9],
         stats: g.load('stats', { w: [0, 0, 0], l: [0, 0, 0] }),
       };
+      if (g.demo) { S.mallets[0].brain = newBrain(0, DEMO_SKILL); S.mallets[1].brain = newBrain(1, DEMO_SKILL); }
+      else if (g.mode === 'cpu') S.mallets[1].brain = newBrain(1, CPU_SKILL[g.diff] ?? CPU_SKILL[1]);
       placePuck(g, 0);
       if (g.demo) {
         S.phase = 'play'; S.puck.vx = 9; S.puck.vy = 5; S.score = [3, 2];
@@ -524,12 +596,8 @@
 
     idle(g) { if (g.demo && g.s && g.s.mallets) tick(g); else if (g.s && g.s.frame != null) g.s.frame++; },
 
-    // בוט לבדיקות: מזיז את מחבט שחקן 1 כמו עכבר (אותו מסלול כמו קלט אמיתי)
-    bot(g) {
-      const S = g.s; if (!S || !S.mallets) return;
-      const tgt = aiTarget(g, S.mallets[0], AIP[1]);
-      S.botT = { x: tgt.x, y: tgt.y, max: 18 };
-    },
+    // בוט לבדיקות: "אדם רגיל" (כישרון 0.6) מזיז את מחבט שחקן 1 כמו עכבר (אותו מסלול כמו קלט אמיתי)
+    bot(g) { const S = g.s; if (S && S.mallets) { S.botA = S.botA || newBrain(0, TEST_SKILL); S.botOn = true; } },
 
     draw(g, ctx, alpha) {
       if (!g.s || !g.s.mallets) return;

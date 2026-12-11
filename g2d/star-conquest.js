@@ -7,15 +7,16 @@
   'use strict';
   const W = 960, H = 600, DT = 1 / 60, FONT = 'Heebo, Arial, sans-serif', SPEED = 92;
   const NEUTRAL = { c: '#8e99a4', d: '#4a535c' }, PLAYER = { c: '#4dabf7', d: '#1864ab' };
-  // אופי האויבים: כל כמה שניות הם מחליטים, כמה הם אוהבים כוכבים ריקים / לתקוף, ואם הם אוספים צי גדול
+  // אופי האויבים: כמה הם נחים בין פעולות (על זמן המחשבה), כמה הם אוהבים כוכבים ריקים / לתקוף, מכמה כוכבים הם שולחים
+  // בבת אחת, כמה צי הם אוספים לפני שהם תוקפים, ואם הם מגינים על כוכב שמותקף
   const PERS = {
-    snooze: { c: '#69db7c', d: '#2b8a3e', every: 6.5, greed: 1.0, aggro: 0.25, multi: 1, hoard: 1.15, defend: false },
-    bloop: { c: '#ffa94d', d: '#c2560c', every: 3.6, greed: 1.7, aggro: 0.5, multi: 1, hoard: 1.15, defend: true },
-    zorg: { c: '#ff6b6b', d: '#b02a2a', every: 2.8, greed: 0.8, aggro: 1.7, multi: 3, hoard: 1.15, defend: true },
-    shell: { c: '#b197fc', d: '#5f3dc4', every: 4.4, greed: 0.7, aggro: 1.1, multi: 4, hoard: 1.8, defend: true },
+    snooze: { c: '#69db7c', d: '#2b8a3e', idle: 5.2, greed: 1.0, aggro: 0.25, multi: 1, hoard: 1.15, defend: false },
+    bloop: { c: '#ffa94d', d: '#c2560c', idle: 2.4, greed: 1.7, aggro: 0.5, multi: 1, hoard: 1.15, defend: true },
+    zorg: { c: '#ff6b6b', d: '#b02a2a', idle: 1.6, greed: 0.8, aggro: 1.7, multi: 3, hoard: 1.15, defend: true },
+    shell: { c: '#b197fc', d: '#5f3dc4', idle: 3.2, greed: 0.7, aggro: 1.1, multi: 4, hoard: 1.8, defend: true },
   };
-  const BOTP = { every: 0.6, greed: 1.3, aggro: 1.3, multi: 8, hoard: 1.15, defend: true };
-  const DEMOP = { every: 3, greed: 1.2, aggro: 1, multi: 2, hoard: 1.15, defend: true };
+  const BOTP = { idle: 0, greed: 1.3, aggro: 1.2, multi: 3, hoard: 1.2, defend: true, allIn: true };   // הבוט של הבדיקות: אדם רגיל
+  const DEMOP = { idle: 1.6, greed: 1.2, aggro: 1, multi: 2, hoard: 1.15, defend: true };
   // 25 שלבים: מספר כוכבים ואילו אויבים
   const LV = [
     [8, ['snooze']], [9, ['snooze']], [10, ['bloop']], [10, ['zorg']], [11, ['snooze', 'bloop']],
@@ -54,12 +55,14 @@
   }
   function newState(g) {
     const L = Math.max(1, Math.min(LV.length, g.level || 1)), f = (L - 1) / 24;
+    // השלב מקשיח את האויבים: כישרון (skillOf), פחות מנוחה בין פעולות (pace), יותר תקיפות נגדך (pAggro) ופחות מלחמות ביניהם (rival).
+    // נמדד מול "אדם רגיל" (HumanBot ברמה 0.6) בבדיקות: g2dtools/tests/star-conquest/sim.mjs
     const S = {
-      L, planets: makeLevel(L), fleets: [], fx: [], t: 0, anim: 0, ai: {}, sel: new Set(), drag: null,
-      over: null, endT: 0, ended: false, tut: L === 1 ? 1 : 0, tutT: 0, banner: 5, demo: !!g.demo, botT: 0,
-      aiMul: 1.25 - 0.3 * f, pAggro: L <= 3 ? 0.3 : (0.35 + 0.35 * f) * (LV[L - 1][1].length > 1 ? 0.85 : 1), caps: 0, lost: 0,
+      L, planets: makeLevel(L), fleets: [], fx: [], t: 0, anim: 0, ai: {}, sel: new Set(), drag: null, me: null,
+      over: null, endT: 0, ended: false, tut: L === 1 ? 1 : 0, tutT: 0, banner: 5, demo: !!g.demo,
+      pace: 1.3 - 0.5 * f, rival: 0.85 - 0.2 * f, skill: skillOf(L), pAggro: L <= 3 ? 0.3 : (0.35 + 0.4 * f) * (LV[L - 1][1].length > 1 ? 0.85 : 1), caps: 0, lost: 0,
     };
-    enemiesOf(L).forEach((pk, i) => { S.ai[2 + i] = { pk, P: PERS[pk], t: 2.5 + i * 0.7 + Math.random() }; });
+    enemiesOf(L).forEach((pk, i) => { S.ai[2 + i] = Object.assign(person(PERS[pk], S.skill, 2.5 + i * 0.7 + Math.random()), { pk }); });
     return S;
   }
   const colOf = (S, o) => (o === 0 ? NEUTRAL : o === 1 ? PLAYER : PERS[S.ai[o].pk]);
@@ -105,11 +108,38 @@
     }
   }
 
-  // ---------- אויבים (וגם הבוט שמשחק בשבילך בבדיקות) ----------
-  function incoming(S, p, o) {
+  // ---------- אויבים: כל אויב הוא בן אדם (HumanBot מ-g2d/human.js), וגם הבוט שמשחק בשבילך בבדיקות ----------
+  // הוא רואה צי שנשלח אל כוכב שלו רק כשהוא שם לב אליו (noticeAt), עונה אחרי זמן תגובה (answerAt, הפתעה אחת בכל פעם),
+  // ועוקב רק אחרי כ-4 ציים בבת אחת. הוא עושה פעולה אחת — גרירה שלוקחת זמן ונוחתת עם טעות של יד (aim) — ואז חושב
+  // (ponder) לפני הבאה. האופי נשאר: נמנמן נח הרבה ולא מגן, בלופ אוהב כוכבים ריקים, זורג תוקף הרבה, שריונית אוספת צי ענק.
+  // השלב קובע את הכישרון: מתחילים בשלבים הראשונים, ושחקנים טובים בסוף.
+  function skillOf(L) { return 0.2 + 0.7 * (L - 1) / (LV.length - 1); }   // שלב 1: מתחיל (0.2), 13: אדם רגיל (0.55), 25: גיימר חזק (0.9)
+  function person(P, skill, first) {
+    const H = new window.HumanBot.Human(skill, (Math.random() * 4294967296) >>> 0);
+    return { P, H, next: first, urgent: null, seen: new Map(), track: [], cap: Math.round(3 + 2 * skill), drag: null, opts: 1, stuck: 0 };
+  }
+  // מה שהוא יודע שבדרך אל הכוכב שלו p: ציים של אחרים שהוא עוקב אחריהם (+) והציים שלו עצמו (−).
+  // צי שהוא רק עכשיו שם לב אליו נכנס לחשבון רק אחרי זמן התגובה שלו (answerAt) — אף פעם לא מהר מ-0.15 שנ'
+  function known(S, A, o, p, all) {
     let n = 0;
-    for (const f of S.fleets) if (f.to === p) n += f.owner === o ? -f.n : f.n;
+    for (const k of A.track) if (k.f.to === p && (all || S.t >= k.at)) n += k.f.n;
+    for (const f of S.fleets) if (f.to === p && f.owner === o) n -= f.n;
     return n;
+  }
+  // הוא מסתכל: צי חדש שבא אל כוכב שלו הוא רואה רק כשהוא שם לב, ועוקב אחרי כמה שהוא יכול בבת אחת
+  function watch(S, o, A) {
+    const H = A.H, now = S.t;
+    for (const f of S.fleets) if (f.owner !== o && f.to.owner === o && !A.seen.has(f)) A.seen.set(f, H.noticeAt(now));
+    for (const [f, at] of A.seen) {
+      if (f.dead || f.to.owner !== o) { A.seen.delete(f); const k = A.track.findIndex(e => e.f === f); if (k >= 0) A.track.splice(k, 1); continue; }
+      if (at > now || A.track.length >= A.cap || A.track.some(e => e.f === f)) continue;
+      // הפתעה: הוא עונה עליה אחרי זמן תגובה, אחת בכל פעם. אם היא מאיימת לכבוש — קוטע את המחשבה (ואם הוא באמצע גרירה, מיד אחריה)
+      const ans = H.answerAt(now, true);
+      A.track.push({ f, at: ans });
+      if (A.P.defend && known(S, A, o, f.to, true) > f.to.ships + 1) {
+        if (A.drag) A.urgent = Math.min(A.urgent == null ? Infinity : A.urgent, ans); else A.next = Math.min(A.next, ans);
+      }
+    }
   }
   function pickSources(list, target, need, maxN) {
     const sorted = list.slice().sort((a, b) => dist(a, target) - dist(b, target));
@@ -125,41 +155,72 @@
     }
     return null;
   }
-  function decide(g, o, P, aggroMul) {
-    const S = g.s, mine = S.planets.filter(p => p.owner === o);
-    if (!mine.length) return 0;
+  // מה לעשות עכשיו (רק לפי מה שהוא יודע): להציל כוכב שעומד ליפול, או לקחת את הכוכב הכי משתלם שהוא יכול
+  function choose(S, o, A, aggroMul) {
+    const P = A.P, mine = S.planets.filter(p => p.owner === o);
+    if (!mine.length) return null;
     if (P.defend) {
       for (const p of mine) {
-        const th = incoming(S, p, o);
+        const th = known(S, A, o, p);
         if (th > p.ships + 1) {
           const srcs = pickSources(mine.filter(q => q !== p), p, th - p.ships + 3, 3);
-          if (srcs) return send(g, o, srcs, p);
+          if (srcs) return { srcs, to: p, opts: 2 };
         }
       }
     }
-    let best = null, bv = 0;
+    let best = null, bv = 0, opts = 0;
     for (const t of S.planets) {
       if (t.owner === o) continue;
       let d = 1e9;
       for (const m of mine) d = Math.min(d, dist(m, t));
-      const def = t.ships + (t.owner ? t.prod * d / SPEED : 0) + incoming(S, t, o);
+      let def = t.ships + (t.owner ? t.prod * d / SPEED : 0);
+      for (const f of S.fleets) if (f.to === t && f.owner === o) def -= f.n;   // מה שהוא כבר שלח לשם
       if (def < -2) continue;   // כבר בדרך לשם מספיק
-      const want = t.owner === 0 ? P.greed : t.owner === 1 ? P.aggro * aggroMul : P.aggro * 0.85;
+      opts++;
+      const want = t.owner === 0 ? P.greed : t.owner === 1 ? P.aggro * aggroMul : P.aggro * S.rival;
       const v = want * (0.5 + t.prod) / (Math.max(0, def) + 6) / (d + 150) * 1000;
       if (v > bv) { bv = v; best = { t, def: Math.max(0, def) }; }
     }
-    if (!best) return 0;
-    const srcs = pickSources(mine, best.t, best.def * P.hoard + 2, P.multi);
-    return srcs ? send(g, o, srcs, best.t) : 0;
+    if (!best) return { opts };
+    const need = best.def * P.hoard + 2;
+    // מי שכבר מחכה כמה סיבובים בלי מה לעשות בוחר הכול (A) לדחיפה גדולה (הנמנמן העצלן לא), והבוט כמו שחקן — כך אין תקיעות בלי סוף
+    const srcs = pickSources(mine, best.t, need, P.multi) || (P.allIn || (P.defend && A.stuck >= 3) ? pickSources(mine, best.t, need, mine.length) : null);
+    return srcs ? { srcs, to: best.t, opts } : { opts };
+  }
+  // הגרירה: מהכוכב (או דרך כמה) אל המטרה. לוקחת זמן, ונוחתת עם טעות של יד (aim). המטרה נדלקת מתחת לסמן,
+  // אז בדרך כלל הוא רואה שפספס ומתקן לפני שהוא עוזב — ולפעמים לא (ואז הצי לא יוצא, או יוצא לכוכב הלא נכון)
+  function startDrag(S, A, c) {
+    const H = A.H, last = c.srcs[c.srcs.length - 1], dx = c.to.x - last.x, dy = c.to.y - last.y, L = Math.hypot(dx, dy) || 1;
+    const a = H.aim(Math.atan2(dy, dx)), r = L * (1 + H.aim(0) * 0.5);
+    let x = last.x + Math.cos(a) * r, y = last.y + Math.sin(a) * r, dur = 0.25 + L / 1100 + 0.15 * (c.srcs.length - 1) + 0.05 * H.uniform();
+    if (planetAt(S, x, y) !== c.to && H.uniform() < 0.6 + 0.35 * H.skill) { x = c.to.x; y = c.to.y; dur += H.reaction(false); }
+    A.drag = { srcs: c.srcs, to: c.to, x, y, t: 0, dur };
+    A.opts = c.opts;
+  }
+  // אחרי פעולה: חושב לפני הבאה (יותר אפשרויות = יותר זמן), ועוד המנוחה של האופי (נמנמן נח הרבה)
+  function rest(S, A) { return A.H.ponder(Math.min(8, A.opts || 1)) + A.P.idle * S.pace * (0.8 + 0.4 * A.H.uniform()); }
+  // צעד אחד של "בן אדם" שמשחק בצבע o: מסתכל, ממשיך גרירה, או (כשהגיע הזמן) מחליט על הפעולה הבאה
+  function personStep(g, o, A) {
+    const S = g.s;
+    watch(S, o, A);
+    if (A.drag) {
+      const d = A.drag;
+      if ((d.t += DT) < d.dur) return;
+      A.drag = null;
+      const to = planetAt(S, d.x, d.y);
+      if (to) send(g, o, d.srcs.filter(p => p !== to), to);
+      A.next = A.urgent != null ? Math.max(S.t + window.HumanBot.Human.FASTEST, A.urgent) : S.t + rest(S, A);
+      A.urgent = null;
+      return;
+    }
+    if (S.t < A.next) return;
+    const c = choose(S, o, A, o === 1 ? 1 : S.pAggro);
+    if (c && c.srcs) { startDrag(S, A, c); A.stuck = 0; }
+    else { A.opts = c ? c.opts : 1; A.next = S.t + rest(S, A) * 0.6; A.stuck++; }
   }
   function aiStep(g) {
     const S = g.s;
-    for (const k in S.ai) {
-      const o = +k, A = S.ai[k];
-      if ((A.t -= DT) > 0) continue;
-      A.t = A.P.every * S.aiMul * (0.8 + Math.random() * 0.4);
-      decide(g, o, A.P, S.pAggro);
-    }
+    for (const k in S.ai) personStep(g, +k, S.ai[k]);
   }
 
   // ---------- סימולציה ----------
@@ -309,6 +370,20 @@
     ctx.restore();
     return [cx, cy];
   }
+  function drawDrag(ctx, S, o, A, t) {
+    const d = A.drag;
+    if (!d) return;
+    const col = colOf(S, o), u = Math.min(1, d.t / d.dur), e = 1 - (1 - u) * (1 - u), s0 = d.srcs[0];
+    const hx = s0.x + (d.x - s0.x) * e, hy = s0.y + (d.y - s0.y) * e;
+    ctx.save();
+    ctx.setLineDash([10, 8]); ctx.lineDashOffset = -t * 40; ctx.lineWidth = 3; ctx.lineCap = 'round';
+    ctx.strokeStyle = hexA(col.c, 0.75);
+    for (const s of d.srcs) if (s.owner === o) { ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(hx, hy); ctx.stroke(); }
+    ctx.setLineDash([]);
+    ctx.fillStyle = hexA(col.c, 0.95); ctx.beginPath(); ctx.arc(hx, hy, 5, 0, 6.3); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.restore();
+  }
   function drawBanner(g, ctx, cx, y, lines, a) {
     // lines: [{text, size, color, dot}]
     ctx.save(); ctx.globalAlpha = a;
@@ -349,6 +424,8 @@
   GK.register('star-conquest', {
     w: W, h: H, bg: '#0b1030', accent: '#74c0fc',
     levels: LV.length,
+    // לבדיקות (Node): השלבים, האופי והמודל של "בן אדם" שהאויבים משתמשים בו
+    test: { LV, PERS, BOTP, skillOf, person, personStep, choose, watch, known, enemiesOf },
     text: {
       he: {
         title: 'כובשי הכוכבים',
@@ -428,7 +505,7 @@
       const S = g.s = newState(g);
       if (g.demo) {
         S.pAggro = 1; S.banner = 0;
-        S.ai[1] = { pk: null, P: DEMOP, t: 1 };
+        S.ai[1] = Object.assign(person(DEMOP, 0.5, 1), { pk: null });
         for (let i = 0; i < 60 * 12; i++) demoStep(g);
       }
     },
@@ -452,11 +529,12 @@
 
     idle(g) { if (g.demo && g.s) demoStep(g); },
 
+    // הבוט של הבדיקות: "אדם רגיל" (HumanBot ברמה 0.6) בכיסא שלך — אותו מודל כמו האויבים, בלי מנוחה של עצלות
     bot(g) {
       const S = g.s;
-      if (S.over || (S.botT -= DT) > 0) return;
-      S.botT = BOTP.every * (0.8 + Math.random() * 0.4);
-      for (let i = 0; i < 3; i++) if (!decide(g, 1, BOTP, 1)) break;
+      if (S.over || S.demo) return;
+      if (!S.me) S.me = person(BOTP, 0.6, 1.2);
+      personStep(g, 1, S.me);
     },
 
     onKey(g, e) {
@@ -519,6 +597,9 @@
         }
         ctx.restore();
       }
+      // אויב (או הבוט) באמצע גרירה: רואים את הקו שלו בדרך אל המטרה, כמו של שחקן
+      for (const k in S.ai) drawDrag(ctx, S, +k, S.ai[k], t);
+      if (S.me) drawDrag(ctx, S, 1, S.me, t);
       for (const p of S.planets) drawPlanet(ctx, g, p, colOf(S, p.owner), t);
       // סימונים
       for (const p of S.planets) {
@@ -642,7 +723,7 @@
     // כשצד אחד כבש הכול — מתחילים קרב חדש מאחורי התפריט
     if (S.t > 20 && new Set(S.planets.filter(p => p.owner).map(p => p.owner)).size < 2) {
       const n = newState(g);
-      n.pAggro = 1; n.banner = 0; n.ai[1] = { pk: null, P: DEMOP, t: 1 };
+      n.pAggro = 1; n.banner = 0; n.ai[1] = Object.assign(person(DEMOP, 0.5, 1), { pk: null });
       g.s = n;
     }
   }

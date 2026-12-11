@@ -81,7 +81,8 @@ function mountG2D(c) {
     wait.style.cssText = 'color:#9fb3c8;font-size:34px;font-weight:800';
     wait.textContent = '…';
     host.appendChild(wait);
-    g2dScript('g2d/kit.js?v=' + window.G2D_KIT_V)
+    // human.js: בוטים שמשחקים כמו בני אדם (זמני תגובה, תמונה בת רגע), לכל משחק שיש בו מחשב שמשחק נגדך
+    Promise.all([g2dScript('g2d/kit.js?v=' + window.G2D_KIT_V), g2dScript('g2d/human.js?v=' + window.G2D_HUMAN_V)])
       .then(() => g2dScript('g2d/' + c.id + '.js?v=' + c.v))
       .then(() => { if (dead) return; wait.remove(); cleanup = GK.mount(c.id, host); })
       .catch(() => { if (!dead) wait.textContent = '⚠'; });

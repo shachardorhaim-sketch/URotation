@@ -89,10 +89,12 @@
 
   // אלפא-בטא עם מחסנית מפורשת: רץ כמה מילישניות בכל פריים וממשיך בפריים הבא (הדף לא קופא).
   // מעמיק בהדרגה עד opt.depth (ובסוף המשחק, עד הסוף ממש), ושומר את המהלך הכי טוב של העומק האחרון שהסתיים.
-  function makeSearch(P, opt, rnd) {
+  // see (רשות, ראה cpuTurn): see.root = המהלכים שהוא שם לב אליהם, see.hide(מהלך שלו, פינה) = פינה שהוא לא רואה שהיריב יקבל
+  function makeSearch(P, opt, rnd, see) {
     const b = Int8Array.from(P.b), me = P.turn;
     const self = { done: false, best: -1, score: 0, depth: 0, nodes: 0, t: 0, run: () => true };
-    const root = movesOf(b, me);
+    const root = see && see.root ? see.root.slice() : movesOf(b, me);
+    const hide = see && see.hide;
     if (!root.length) { self.done = true; return self; }
     root.sort((x, y) => WT[y] - WT[x] + (rnd() - 0.5) * 0.5);
     self.best = root[0];
@@ -115,7 +117,7 @@
       const base = p * MW;
       let k = 0;
       if (p === 0) for (const sq of root) mv[base + k++] = sq;
-      else for (let i = 0; i < 64; i++) { const sq = ORDERED[i]; if (!b[sq] && legalAt(b, sq, side)) mv[base + k++] = sq; }
+      else for (let i = 0; i < 64; i++) { const sq = ORDERED[i]; if (!b[sq] && legalAt(b, sq, side) && !(p === 1 && hide && hide(mv[mi[0] - 1], sq))) mv[base + k++] = sq; }
       if (!k) {
         // אין מהלך: אם גם ליריב אין — המשחק נגמר; אחרת מעבר תור
         let any = false;
@@ -173,33 +175,68 @@
     return self;
   }
 
-  // רמות (נבדקו מול שחקנים מתוסרטים, ראה g2dtools/tests/reversi)
-  // קל = מתחיל שהופך כמה שיותר; בינוני = מבט של 2 מהלכים עם הרבה טעויות; קשה = 4 מהלכים קדימה ו-8 האחרונים עד הסוף,
-  // עם החלקה נדירה (מהלך אחד מ-20) כדי ששחקן חזק יוכל לנצח לפעמים
+  // ---------- המחשב משחק כמו בן אדם (HumanBot מ-g2d/human.js; המחקר: GameResearch\human-like-bots) ----------
+  // כל רמה היא "בן אדם" (HumanBot.Human, הכישרון לפי HumanBot.Human.SKILLS): קל = מתחיל, בינוני = אדם רגיל, קשה = גיימר חזק.
+  // זמן מחשבה: H.ponder(מספר המהלכים החוקיים) — יותר אפשרויות = יותר זמן; מהלך יחיד = הפסקה קצרה; אף פעם לא מיד.
+  // מה הוא רואה: כל מהלך חוקי הוא מגלה אחרי זמן אקראי — בממוצע H.glance (מתחיל לאט, גיימר מהר) כפול view של הרמה,
+  // ויותר ככל שהמהלך רחוק מהמקום שבו הוא מסתכל (המהלך האחרון של השחקן והמהלך האחרון שלו). מהלך שהיה אפשרי לו כבר
+  // בתור הקודם — הוא מכיר מאז; מהלך חדש — רק מעכשיו. הוא בוחר רק מבין המהלכים שגילה עד שסיים לחשוב (ולפחות אחד).
+  // מתחיל עוד לא למד להסתכל על הפינות: אצלו פינה מתגלה לאט פי corner (כמו בגרסה הקודמת, שבה הקל "לא שם לב לפינה").
+  // פינה שהשחקן יוכל לקחת אחרי המהלך שלו הוא מגלה באותה דרך (look), לפי המרחק מהמשבצת שהוא שוקל, ופינה שכבר פתוחה
+  // לשחקן — לפי המרחק מהמהלך האחרון שלו (פתוחה מהתור הקודם = ישנה). פינה שלא גילה לא קיימת בשבילו בחיפוש.
+  // ככה הוא מפספס מהלכים רחוקים ונותן פינות כמו אדם — ולא במהלכים אקראיים.
+  // רמות (נבדקו מול שחקנים מתוסרטים, ראה g2dtools/tests/reversi/sim.mjs): קל = מתחיל שהופך כמה שיותר (greedy = כמה הוא
+  // לא מדייק בספירה); בינוני = מבט של 2 מהלכים בעין לא מדויקת; קשה = 4 מהלכים קדימה ו-8 האחרונים עד הסוף.
   const LEVELS = [
-    { greedy: 2, random: 0.3, corner: 0.3, think: 0.3 },
-    { random: 0.4, depth: 2, noise: 30, budget: 100, nodes: 25000, think: 0.34 },
-    { random: 0.05, depth: 4, noise: 6, budget: 200, nodes: 40000, endgame: 8, think: 0.38 },
+    { greedy: 2, view: 1.2, corner: 3 },
+    { depth: 2, noise: 30, budget: 100, nodes: 25000, view: 1.3, look: 1 },
+    { depth: 4, noise: 6, budget: 200, nodes: 40000, endgame: 8, view: 0.4, look: 0.2 },
   ];
+  const QUICK = { base: 0.2, max: 0.9 };   // מהלך יחיד: הפסקה קצרה
   const IS_CORNER = sq => sq === 0 || sq === 7 || sq === 56 || sq === 63;
-  function cpuPlan(P, diff, rnd) {
-    const L = LEVELS[diff];
-    const quick = best => ({ done: true, best, depth: 0, careless: true, run: () => true });
-    if (L.greedy) {
-      // מתחיל: הופך כמה שיותר דיסקיות, לפעמים לא שם לב לפינה פנויה, ולפעמים משחק סתם
-      const b = P.b, ms = movesOf(b, P.turn);
-      let pool = ms;
-      if (rnd() >= L.corner) { const nc = ms.filter(s => !IS_CORNER(s)); if (nc.length) pool = nc; }
-      if (rnd() < L.random) return quick(pool[Math.floor(rnd() * pool.length)]);
-      let best = pool[0], bv = -1e9;
-      for (const s of pool) { const v = flipsOf(b, s, P.turn).length + rnd() * L.greedy; if (v > bv) { bv = v; best = s; } }
-      return quick(best);
+  const dist = (a, b) => Math.max(Math.abs((a >> 3) - (b >> 3)), Math.abs((a & 7) - (b & 7)));
+  // מספר "אקראי" קבוע לכל זוג (מהלך שלו, פינה) בתור הזה: אותה תשובה בכל עומק של החיפוש
+  function hashU(a, b, c) {
+    let x = Math.imul(a ^ Math.imul(b + 1, 0x9E3779B1) ^ Math.imul(c + 1, 0x85EBCA77), 0x27D4EB2F);
+    x ^= x >>> 15; x = Math.imul(x, 0x2C1B3C6D); x ^= x >>> 13;
+    return (x >>> 0) / 4294967296;
+  }
+  // "הראש" של מחשב אחד: מי הוא (H), כמה זמן חשב בתור הקודם, המהלך האחרון שלו (own), והמהלכים והפינות של התור הקודם
+  function newMind(diff, seed) { return { diff, H: new HumanBot.Human(HumanBot.Human.SKILLS[diff], seed), Tprev: 0, own: -1, mine: [], theirs: [] }; }
+  // תור של המחשב. last = המהלך האחרון של השחקן (-1 אם לא שיחק מאז). מחזיר plan (חיפוש שרץ בפרוסות), wait (שניות מחשבה),
+  // ו-looks: המהלכים שגילה ומתי, כדי שהעיניים שלו על המסך יעברו עליהם בסדר שגילה אותם
+  function cpuTurn(P, mind, last) {
+    const L = LEVELS[mind.diff], H = mind.H, me = P.turn, ms = movesOf(P.b, me);
+    const T = ms.length > 1 ? H.ponder(ms.length) : H.ponder(1, QUICK);
+    const focus = [last, mind.own].filter(x => x >= 0);
+    const farOf = sq => (focus.length ? Math.min(...focus.map(f => dist(sq, f))) : 2);
+    // מתי גילה כל מהלך (מהלך מהתור הקודם — כבר הכיר); תמיד לפחות הראשון שגילה
+    const looks = ms.map(sq => ({ sq, t: H.exponential(H.glance * L.view * Math.max(1, farOf(sq)) * (IS_CORNER(sq) ? L.corner || 1 : 1)) - (mind.mine.includes(sq) ? mind.Tprev : 0) }));
+    looks.sort((x, y) => x.t - y.t);
+    const seen = looks.filter((x, i) => i === 0 || x.t <= T).map(x => x.sq);
+    // פינות שהשחקן כבר יכול לקחת עכשיו: שם לב לכל אחת (או לא) פעם אחת בתור
+    const theirs = [0, 7, 56, 63].filter(c => !P.b[c] && legalAt(P.b, c, 3 - me)), known = new Map();
+    for (const c of theirs) {
+      const t = H.exponential(H.glance * (L.look || 0) * Math.max(1, mind.own >= 0 ? dist(c, mind.own) : 2)) - (mind.theirs.includes(c) ? mind.Tprev : 0);
+      known.set(c, t <= T);
     }
-    if (L.random && rnd() < L.random) {
-      const ms = movesOf(P.b, P.turn);
-      return quick(ms[Math.floor(rnd() * ms.length)]);
-    }
-    return makeSearch(P, L, rnd);
+    const seed = (H.uniform() * 4294967296) >>> 0;
+    const hide = (mv, c) => {
+      if (!IS_CORNER(c)) return false;
+      if (known.has(c)) return !known.get(c);
+      return hashU(seed, mv, c) < Math.exp(-T / (H.glance * L.look * Math.max(1, dist(c, mv))));
+    };
+    mind.Tprev = T; mind.mine = ms; mind.theirs = theirs;
+    const done = best => ({ done: true, best, depth: 0, run: () => true });
+    let plan;
+    if (ms.length <= 1) plan = done(ms.length ? ms[0] : -1);
+    else if (L.greedy) {
+      // מתחיל: מבין המהלכים שגילה — זה שהופך הכי הרבה דיסקיות (בערך: הוא לא סופר מדויק)
+      let best = seen[0], bv = -1e9;
+      for (const sq of seen) { const v = flipsOf(P.b, sq, me).length + H.uniform() * L.greedy; if (v > bv) { bv = v; best = sq; } }
+      plan = done(best);
+    } else plan = makeSearch(P, L, () => H.uniform(), { root: seen, hide: L.look ? hide : null });
+    return { plan, wait: T, looks: looks.filter(x => seen.includes(x.sq)) };
   }
   // שחקן פשוט (לבדיקות, ו-GK.bot): לוקח פינה, נמנע מהמשבצות שליד פינה ריקה, ואחרת הופך כמה שיותר
   function botPick(P, rnd) {
@@ -461,9 +498,11 @@
       return;
     }
     if (isCpu(S, P.turn) && !g.demo) {
-      const lv = LEVELS[g.diff];
-      S.cpuHover = S.moves[Math.floor(Math.random() * S.moves.length)];
-      S.think = { plan: cpuPlan(P, g.diff, Math.random), t0: S.t, minT: lv.think + Math.random() * 0.12, target: -1, tT: 0, wander: S.t + 0.18 };
+      if (!S.mind) S.mind = newMind(g.diff);
+      // המהלך האחרון של השחקן (אם השחקן עבר תור, S.last הוא המהלך של המחשב עצמו)
+      const turn = cpuTurn(P, S.mind, S.last >= 0 && P.b[S.last] === 3 - P.turn ? S.last : -1);
+      S.cpuHover = turn.looks[0].sq;
+      S.think = { plan: turn.plan, t0: S.t, minT: turn.wait, looks: turn.looks, target: -1, tT: 0, wander: S.t + 0.18 };
     }
   }
 
@@ -555,15 +594,15 @@
     if (!th.plan.done && now() - (S.sliceEnd || 0) > 5) { th.plan.run(8); S.sliceEnd = now(); }   // פרוסה אחת לכל פריים מצויר
     if (th.target < 0) {
       if (S.t >= th.wander && S.moves.length > 1) {
+        // העיניים עוברות רק על מהלכים שהוא כבר גילה (כל מהלך — מהרגע שגילה אותו)
         th.wander = S.t + 0.22 + Math.random() * 0.18;
-        const o = S.moves.filter(m => m !== S.cpuHover);
-        S.cpuHover = o[Math.floor(Math.random() * o.length)];
-        g.sfx('tick', { p: 0.7 });
+        const o = th.looks.filter(x => x.t <= S.t - th.t0 && x.sq !== S.cpuHover);
+        if (o.length) { S.cpuHover = o[Math.floor(Math.random() * o.length)].sq; g.sfx('tick', { p: 0.7 }); }
       }
       if (th.plan.done && S.t - th.t0 >= th.minT) {
         let m = th.plan.best;
         if (!S.moves.includes(m)) m = S.moves[0];
-        th.target = m; th.tT = S.t; S.cpuHover = m;
+        th.target = m; th.tT = S.t; S.cpuHover = m; S.mind.own = m;
       }
     } else if (S.t - th.tT > 0.16) {
       S.think = null;
@@ -887,6 +926,6 @@
     },
 
     // לבדיקות בלבד
-    dev: { beginTurn, newPos, movesOf, flipsOf, legalAt, place, count, evaluate, makeSearch, cpuPlan, botPick, LEVELS, WT, CORNERS },
+    dev: { beginTurn, newPos, movesOf, flipsOf, legalAt, place, count, evaluate, makeSearch, newMind, cpuTurn, botPick, LEVELS, WT, CORNERS },
   });
 })();
