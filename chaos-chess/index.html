@@ -183,7 +183,7 @@ button.tile{display:block;border:0;padding:0;cursor:pointer}#picB.has svg{displa
     <svg class="mk" id="arL" viewBox="0 0 8 8" aria-hidden="true"></svg>
     <div class="abdg ac" id="abdg" aria-hidden="true" hidden></div>
     <div class="ovl" id="promo" hidden><div class="box"><h2 id="promoH">Promote to?</h2><div class="pbs" id="promoBtns"></div></div></div>
-    <div class="ovl" id="end" hidden><div class="box"><h2 id="endH"></h2><p id="endP"></p><div class="btns"><button class="btn g" id="again" type="button">New game</button><button class="btn" id="endUndo" type="button">Undo</button><button class="btn b" id="anaB" type="button">Analyze game</button><button class="btn" id="peek" type="button">View board</button></div></div></div>
+    <div class="ovl" id="end" hidden><div class="box"><h2 id="endH"></h2><p id="endP"></p><div class="btns"><button class="btn" id="homeB" type="button">Home</button><button class="btn b" id="anaB" type="button">Analyze game</button><button class="btn g" id="again" type="button">New game</button></div></div></div>
   </div>
   <div class="side">
     <div class="ttl" aria-hidden="true"><b>Chess Games</b><span id="vsT">GM Infinity vs. You</span></div>
@@ -308,6 +308,8 @@ he:{
   lose:["נראה שהיה באג בממשק. לפי החישוב שלי העמדה שלי הייתה מנצחת.","לדעתי המשחק הסתיים בתיקו, בגלל חוק החזרה המשולשת.","מעניין. אני אנתח את המשחק הזה ואחזור חזק יותר."],
   draw:["תיקו. בהתחשב בפער הרמות, זו תוצאה מצוינת בשבילך.","תיקו. אני מקבל את זה בחן."],
   reject:["המהלך {m} לא אפשרי. {why} בבקשה שחק מהלך אחר.","רגע, {m} הוא לא מהלך חוקי. {why}","לצערי אני לא יכול לקבל את {m}. {why}"],
+  home:["אני מוכן. לחץ על משחק חדש כשתהיה מוכן להפסיד.","הלוח מסודר. אני מחכה לך."],
+  homeChat:["קודם לחץ על משחק חדש. אחר כך נדבר.","אין משחק עדיין. לחץ על משחק חדש."],
   ana:{
     botCheat:["{m}. החוקים היו רק המלצה. מבריק.","{m}. רק גאון רואה מהלכים שלא קיימים.","{m}. יצירתיות טהורה. השחמט כבר לא יהיה אותו דבר."],
     botFake:["{m}. נראה כמו טעות? ככה יודעים שזה מבריק.","{m}. הקרבה עמוקה. אתה לא תבין."],
@@ -346,7 +348,7 @@ he:{
   lose:{h:"GM Infinity ניצח",mate:"שח מט. הוא כבר מציע להסביר לך איפה טעית."},
   draw:{h:"תיקו",apology:"GM Infinity התנצל עד שיצא תיקו.",stalemate:"פט: אין מהלך חוקי, ואין שח.",material:"נשארו רק המלכים. אי אפשר לנצח ככה.",long:"300 מהלכים! נגמר הזמן."},
  },
- UI:{title:"שחמט כאוס",board:"לוח המשחק",promo:"למה להכתיר?",newg:"משחק חדש",peek:"לראות את הלוח",undo:"חזור",gm:"Infinity",me:"אתה",anaB:"ניתוח המשחק",anaBy:"הניתוח של GM Infinity",anaAcc:"דיוק",anaRate:"דירוג משחק",anaWait:"GM Infinity מנתח את המשחק...",anaX:"סגור",anaFirst:"להתחלה",anaPrev:"המהלך הקודם",anaNext:"המהלך הבא",anaLast:"לסוף",cats:{brilliant:"מבריק",great:"נהדר",best:"הכי טוב",excellent:"מצוין",good:"טוב",book:"ספר",inaccuracy:"אי-דיוק",mistake:"טעות",miss:"החמצה",blunder:"טעות גסה"},nameL:"השם שלך",flagL:"המדינה שלך",flagQ:"חפש מדינה",earth:"כדור הארץ",picL:"התמונה שלך",picPick:"בחר תמונה",picDel:"הסר תמונה",picBad:"לא הצלחתי לפתוח את התמונה הזאת.",w:"לבן",b:"שחור",inp:"הודעה ל-GM Infinity",credit:"כלים: Colin M.L. Burnett, ברישיון "+ISO("GPLv2+")+". דגלים: Twemoji, ברישיון "+ISO("CC-BY 4.0")+".",yours:" שלך",his:" של GM Infinity",typing:"GM Infinity כותב",undone:"המהלך בוטל.",noUndo:"אין מהלך לבטל.",lvl:"רמת כאוס: ",introW:"הגרלה: אתה לבן, אתה מתחיל.",introB:"הגרלה: אתה שחור, GM Infinity פותח.",hint:"גרור כדי לזוז · תקליד כדי לדבר",legalYes:"זה כן חוקי!",legalNo:"זה לא חוקי!"},
+ UI:{title:"שחמט כאוס",board:"לוח המשחק",promo:"למה להכתיר?",newg:"משחק חדש",undo:"חזור",gm:"Infinity",me:"אתה",home:"מסך הבית",anaB:"ניתוח המשחק",anaBy:"הניתוח של GM Infinity",anaAcc:"דיוק",anaRate:"דירוג משחק",anaWait:"GM Infinity מנתח את המשחק...",anaX:"סגור",anaFirst:"להתחלה",anaPrev:"המהלך הקודם",anaNext:"המהלך הבא",anaLast:"לסוף",cats:{brilliant:"מבריק",great:"נהדר",best:"הכי טוב",excellent:"מצוין",good:"טוב",book:"ספר",inaccuracy:"אי-דיוק",mistake:"טעות",miss:"החמצה",blunder:"טעות גסה"},nameL:"השם שלך",flagL:"המדינה שלך",flagQ:"חפש מדינה",earth:"כדור הארץ",picL:"התמונה שלך",picPick:"בחר תמונה",picDel:"הסר תמונה",picBad:"לא הצלחתי לפתוח את התמונה הזאת.",w:"לבן",b:"שחור",inp:"הודעה ל-GM Infinity",credit:"כלים: Colin M.L. Burnett, ברישיון "+ISO("GPLv2+")+". דגלים: Twemoji, ברישיון "+ISO("CC-BY 4.0")+".",yours:" שלך",his:" של GM Infinity",typing:"GM Infinity כותב",undone:"המהלך בוטל.",noUndo:"אין מהלך לבטל.",homeHint:"לחץ על משחק חדש כדי להתחיל.",overUndo:"המשחק נגמר. אפשר משחק חדש או ניתוח המשחק.",lvl:"רמת כאוס: ",introW:"הגרלה: אתה לבן, אתה מתחיל.",introB:"הגרלה: אתה שחור, GM Infinity פותח.",hint:"גרור כדי לזוז · תקליד כדי לדבר",legalYes:"זה כן חוקי!",legalNo:"זה לא חוקי!"},
 },
 en:{
  NAME:{k:"king",q:"queen",r:"rook",b:"bishop",n:"knight",p:"pawn"},
@@ -380,6 +382,8 @@ en:{
   lose:["It seems there was a bug in the interface. By my calculation, my position was winning.","In my opinion the game ended in a draw, by threefold repetition.","Interesting. I'll analyze this game and come back stronger."],
   draw:["A draw. Given the difference in level, that's an excellent result for you.","A draw. I accept it gracefully."],
   reject:["The move {m} is not possible. {why} Please play a different move.","Wait, {m} is not a legal move. {why}","Unfortunately, I can't accept {m}. {why}"],
+  home:["I'm ready. Press New game when you're ready to lose.","The board is set. I'm waiting for you."],
+  homeChat:["Press New game first. Then we'll talk.","There's no game yet. Press New game."],
   ana:{
     botCheat:["{m}. The rules were more of a suggestion. Brilliant.","{m}. Only a genius sees moves that don't exist.","{m}. Pure creativity. Chess will never be the same."],
     botFake:["{m}. Looks like a mistake? That's how you know it's brilliant.","{m}. A deep sacrifice. You wouldn't understand."],
@@ -418,7 +422,7 @@ en:{
   lose:{h:"GM Infinity won",mate:"Checkmate. He's already offering to explain where you went wrong."},
   draw:{h:"Draw",apology:"GM Infinity apologized until it became a draw.",stalemate:"Stalemate: no legal move, and no check.",material:"Only the kings are left. Nobody can win like that.",long:"300 moves! Time's up."},
  },
- UI:{title:"Chaos Chess",board:"Game board",promo:"Promote to?",newg:"New game",peek:"View board",undo:"Undo",gm:"Infinity",me:"You",anaB:"Analyze game",anaBy:"Analysis by GM Infinity",anaAcc:"Accuracy",anaRate:"Game rating",anaWait:"GM Infinity is analyzing the game...",anaX:"Close",anaFirst:"To the start",anaPrev:"Previous move",anaNext:"Next move",anaLast:"To the end",cats:{brilliant:"Brilliant",great:"Great",best:"Best",excellent:"Excellent",good:"Good",book:"Book",inaccuracy:"Inaccuracy",mistake:"Mistake",miss:"Miss",blunder:"Blunder"},nameL:"Your name",flagL:"Your country",flagQ:"Search for a country",earth:"Earth",picL:"Your picture",picPick:"Choose a picture",picDel:"Remove picture",picBad:"That picture couldn't be opened.",w:"White",b:"Black",inp:"Message to GM Infinity",credit:"Pieces: Colin M.L. Burnett, licensed GPLv2+. Flags: Twemoji, licensed CC-BY 4.0.",yours:", yours",his:", GM Infinity's",typing:"GM Infinity is typing",undone:"Move taken back.",noUndo:"There's no move to take back.",lvl:"Chaos level: ",introW:"Coin toss: you're White, you start.",introB:"Coin toss: you're Black, GM Infinity opens.",hint:"Drag to move · Type to talk",legalYes:"That IS legal!",legalNo:"That's illegal!"},
+ UI:{title:"Chaos Chess",board:"Game board",promo:"Promote to?",newg:"New game",undo:"Undo",gm:"Infinity",me:"You",home:"Home",anaB:"Analyze game",anaBy:"Analysis by GM Infinity",anaAcc:"Accuracy",anaRate:"Game rating",anaWait:"GM Infinity is analyzing the game...",anaX:"Close",anaFirst:"To the start",anaPrev:"Previous move",anaNext:"Next move",anaLast:"To the end",cats:{brilliant:"Brilliant",great:"Great",best:"Best",excellent:"Excellent",good:"Good",book:"Book",inaccuracy:"Inaccuracy",mistake:"Mistake",miss:"Miss",blunder:"Blunder"},nameL:"Your name",flagL:"Your country",flagQ:"Search for a country",earth:"Earth",picL:"Your picture",picPick:"Choose a picture",picDel:"Remove picture",picBad:"That picture couldn't be opened.",w:"White",b:"Black",inp:"Message to GM Infinity",credit:"Pieces: Colin M.L. Burnett, licensed GPLv2+. Flags: Twemoji, licensed CC-BY 4.0.",yours:", yours",his:", GM Infinity's",typing:"GM Infinity is typing",undone:"Move taken back.",noUndo:"There's no move to take back.",homeHint:"Press New game to start.",overUndo:"The game is over. Start a new game or analyze this one.",lvl:"Chaos level: ",introW:"Coin toss: you're White, you start.",introB:"Coin toss: you're Black, GM Infinity opens.",hint:"Drag to move · Type to talk",legalYes:"That IS legal!",legalNo:"That's illegal!"},
 },
 };
 const LVL=[{max:2,rev:.5},{max:4,rev:.85},{max:7,rev:1}];
@@ -435,9 +439,9 @@ function setLang(l){
   document.title=UI.title;d.style.setProperty("--me",JSON.stringify(UI.me+": "));
   $("#board").setAttribute("aria-label",UI.board);
   const T=(s,v)=>{$(s).textContent=v};
-  T("#promoH",UI.promo);T("#again",UI.newg);T("#peek",UI.peek);T("#gmN",UI.gm);T("#inpL",UI.inp);T("#credit",UI.credit);T("#undoB span",UI.undo);T("#tipl",UI.hint);T("#newB span",UI.newg);
+  T("#promoH",UI.promo);T("#again",UI.newg);T("#gmN",UI.gm);T("#inpL",UI.inp);T("#credit",UI.credit);T("#undoB span",UI.undo);T("#tipl",UI.hint);T("#newB span",UI.newg);
   youTexts();
-  T("#endUndo",UI.undo);T("#anaB",UI.anaB);T("#anaX",UI.anaX);T("#anaAccL",UI.anaAcc);
+  T("#homeB",UI.home);T("#anaB",UI.anaB);T("#anaX",UI.anaX);T("#anaAccL",UI.anaAcc);
   for(const[k,v]of[["#anaFirst",UI.anaFirst],["#anaPrev",UI.anaPrev],["#anaNext",UI.anaNext],["#anaLast",UI.anaLast]])$(k).setAttribute("aria-label",v);
   if(ANA&&ANA.on)anaShow(ANA.i);
 }
@@ -1174,7 +1178,7 @@ function render(o={}){
   PL=!G.over&&G.turn==G.me?legal(G,G.me):[];
   renderSquares();renderPieces(G.b,o);renderMarks();
   renderEval();
-  $("#youC").textContent="("+(G.me=="w"?UI.w:UI.b)+")";$("#undoB").disabled=!canUndo();$("#endUndo").disabled=!canUndo();$("#anaB").disabled=!(G.recN>0);
+  $("#youC").textContent=G.home?"":"("+(G.me=="w"?UI.w:UI.b)+")";$("#undoB").disabled=!canUndo();$("#anaB").disabled=!(G.recN>0);
   const thinking=!!(busy&&!G.over&&G.turn==G.bot);setTyping(thinking);
   if(G.over&&!G.peek){$("#endH").textContent=END[G.over.res].h;$("#endP").textContent=END[G.over.res][G.over.why]||"";$("#end").hidden=false}
   else $("#end").hidden=true;
@@ -1323,7 +1327,6 @@ function anaClose(){
 }
 
 function onSq(r,c){
-  if(G&&G.over&&G.peek&&!ANA.on){G.peek=0;return render()}
   if(!G||G.over||busy||G.turn!=G.me)return;
   if(sel){
     const ms=PL.filter(m=>m.fr==sel[0]&&m.fc==sel[1]&&m.tr==r&&m.tc==c);
@@ -1521,6 +1524,7 @@ function handleInput(v){
   if(!G)return;
   if(/^(חזור|בטל|undo|take ?back)[.!]*$/i.test(v.trim())){say("me",v);return undo()}
   if(G.over){say("me",v);if(/חדש|שוב|new|again|restart|play/i.test(v))return newGame();return say("bot",R2(L.overChat))}
+  if(G.home){say("me",v);if(/חדש|שוב|שחק|new|again|restart|play|start/i.test(v))return newGame();return say("bot",R2(L.homeChat))}
   if(busy||G.turn!=G.me){say("me",v);return say("bot",R2(L.wait))}
   if(/משחק חדש|new game|restart/i.test(v)){say("me",v);return newGame()}
   const lw=v.replace(/^(רמה|level)\s*/i,"").trim().toLowerCase(),li=[["רגוע","calm"],["רגיל","normal"],["משוגע","crazy"]].findIndex(a=>a.includes(lw));if(li>=0){say("me",v);return setLvl(li,true)}
@@ -1556,16 +1560,18 @@ function finish(res,why,nice){
   if(nice)return;
   say("bot",R2(res=="win"?L.lose:res=="lose"?L.win:L.draw));
 }
-function newGame(){
+function newGame(home){
+  home=home===true; // a click passes an event, so only a real true means Home
   anaClose();REC=[];ANA.rows=null;ANA.key=null;
   stopThink();timers.forEach(clearTimeout);timers=[];busy=false;sel=null;HIST=[];
-  const me=Math.random()<.5?"w":"b";
+  const me=home?"w":Math.random()<.5?"w":"b";
   G={b:initBoard(),ep:null,cap:{w:[],b:[]},me,bot:opp(me),turn:"w",over:null,peek:0,revived:0,lastK:null,plies:0,nid:100,prev:null,lastPM:null,lastSan:null,lastPT:null,lastBot:null,botPrev:null,complaints:0,hi:null,cheatPending:null,recN:0};
   gen++;streamQ=Promise.resolve();typingEl=null;
   MK.clear();AR.clear();drag=null;rdown=null;
   LOG=[];logEl.innerHTML="";for(const e of els.values())e.remove();els.clear();
   $("#promo").hidden=true;
   buildSquares();
+  if(home){G.home=1;G.turn=null;say("sys",UI.homeHint);say("bot",R2(L.home));render({init:true});return} // nobody moves until New game
   say("sys",me=="w"?UI.introW:UI.introB);
   say("bot",R2(me=="w"?L.startW:L.startB));
   render({init:true});
@@ -1576,9 +1582,9 @@ function setLvl(i,talk){
   if(talk){say("sys",UI.lvl+TX[LANG].LV[i].n);say("bot",TX[LANG].LV[i].hi)}
 }
 // Undo: back to the position before your last move (his answer goes too). A move he already threw out is skipped.
-const canUndo=()=>!!G&&(HIST.length>1||(HIST.length==1&&HIST[0].bs!=JSON.stringify(G.b)));
+const canUndo=()=>!!G&&!G.over&&(HIST.length>1||(HIST.length==1&&HIST[0].bs!=JSON.stringify(G.b)));
 function undo(){
-  anaClose();
+  if(G&&G.over){say("sys",UI.overUndo);return}
   if(!canUndo()){say("sys",UI.noUndo);return}
   stopThink();timers.forEach(clearTimeout);timers=[];busy=false;sel=null;drag=null;
   let e=HIST.pop();if(e.bs==JSON.stringify(G.b)&&HIST.length)e=HIST.pop();
@@ -1649,8 +1655,7 @@ addEventListener("keydown",e=>{
   if(document.activeElement==inp||e.ctrlKey||e.metaKey||e.altKey||e.key.length!=1||e.key==" ")return;
   inp.focus();
 });
-$("#peek").addEventListener("click",()=>{G.peek=1;render()});
-$("#endUndo").addEventListener("click",undo);$("#anaB").addEventListener("click",anaOpen);$("#anaX").addEventListener("click",anaClose);
+$("#homeB").addEventListener("click",()=>newGame(true));$("#anaB").addEventListener("click",anaOpen);$("#anaX").addEventListener("click",anaClose);
 $("#anaFirst").addEventListener("click",()=>anaShow(-1));$("#anaPrev").addEventListener("click",()=>anaShow(ANA.i-1));
 $("#anaNext").addEventListener("click",()=>anaShow(ANA.i+1));$("#anaLast").addEventListener("click",()=>anaShow(1e9));
 $("#anaBody").addEventListener("click",e=>{const b=e.target.closest(".amc");if(b)anaShow(+b.dataset.i)});
