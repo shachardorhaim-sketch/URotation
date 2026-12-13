@@ -1160,10 +1160,13 @@ function askPromo(ms){
 }
 // The bot's judge: a fixed, foolish idea of the rules. No dice: the same move always gets the same answer.
 // It calls some legal moves cheating (en passant, promoting to anything but a queen, a pawn taking its queen,
-// long castling), and it misses some real cheats: it never looks at checks, forgets every castling rule
-// for short castling, and thinks a pawn may always step two.
+// long castling), and it is easy to fool: it never looks at checks or at pieces in the way, forgets every
+// castling rule for short castling, mixes up rooks, bishops and queens (all of them may go along any straight
+// or diagonal line), lets knights and kings go anywhere within two squares, lets a pawn step one or two
+// straight ahead or one diagonally forward, and doesn't count pawns, so a new pawn slips by.
+// The one move it always checks properly is a move that takes its king.
 function dumb(S,m){
-  if(m.spawn)return "spawn";
+  if(m.spawn){const q=S.b[m.tr][m.tc];return m.spawn=="p"&&!m.promo&&!(q&&q.t=="k")?null:"spawn"}
   const p=S.b[m.fr][m.fc],q=S.b[m.tr][m.tc],kc=p.t=="k"&&m.fr==m.tr&&Math.abs(m.tc-m.fc)==2;
   if(m.ep)return "ep";
   if(m.promo&&m.promo!="q")return "under";
@@ -1173,9 +1176,12 @@ function dumb(S,m){
   if(pseudo(S,m.fr,m.fc).some(x=>x.tr==m.tr&&x.tc==m.tc))return null;
   const rk=S.b[m.fr][7];
   if(kc&&m.fc==4&&rk&&rk.t=="r"&&rk.c==p.c&&!S.b[m.fr][5]&&!S.b[m.fr][6]){m.castle=7;return null}
-  const f=fw(p.c);
-  if(p.t=="p"&&m.tc==m.fc&&m.tr==m.fr+2*f&&!q&&!S.b[m.fr+f][m.fc]&&pawnOK("p",m.tr))return null;
-  return "shape";
+  if(q&&q.t=="k")return "shape";
+  const f=fw(p.c),dr=m.tr-m.fr,ar=Math.abs(dr),ac=Math.abs(m.tc-m.fc);
+  const ok=p.t=="p"?(ac==0&&(dr==f||dr==2*f))||(ac==1&&dr==f)
+    :p.t=="n"||p.t=="k"?Math.max(ar,ac)<=2
+    :ar==0||ac==0||ar==ac;
+  return ok?null:"shape";
 }
 function playerMove(m,typed){
   HIST.push({s:JSON.stringify(G),bs:JSON.stringify(G.b)});if(HIST.length>200)HIST.shift();
