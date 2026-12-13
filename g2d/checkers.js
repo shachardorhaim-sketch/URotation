@@ -11,6 +11,7 @@
   //       over(pos, ply) → ניקוד אם המשחק נגמר כאן (מנקודת המבט של מי שתורו), אחרת null,
   //       empty(pos, ply) → ניקוד כשאין מסעים, evaluate(pos) → ניקוד למי שתורו,
   //       extend(pos) → (רשות) להמשיך לחפש גם בעומק 0, למשל כשיש אכילה חובה }
+  // ב-ply 1 (התשובה של היריב) moves ו-extend מקבלים גם את מסע השורש שנבדק עכשיו — כדי שהמחשב יראה רק מה ששם לב אליו
   // מחזיר אובייקט: run(ms) מריץ עד ms מילישניות; done, best, score, depth, nodes.
   const WINSCORE = 1e6;
   function makeSearch(G, pos, maxDepth, budgetMs) {
@@ -23,8 +24,9 @@
       self.nodes++;
       const o = G.over(pos, ply);
       if (o !== null) return o;
-      if (d <= 0 && !(G.extend && ply < 60 && G.extend(pos))) return G.evaluate(pos);
-      const ms = ply === 0 ? root : G.moves(pos, ply);
+      const rm = ply === 1 ? stack[0].ms[stack[0].i - 1] : null;
+      if (d <= 0 && !(G.extend && ply < 60 && G.extend(pos, ply, rm))) return G.evaluate(pos);
+      const ms = ply === 0 ? root : G.moves(pos, ply, rm);
       if (!ms.length) return G.empty(pos, ply);
       return { ms, i: 0, d: d < 1 ? 1 : d, a, b, best: -INF, bm: null, ply, via: null };
     }
@@ -102,9 +104,10 @@
     }
     if (!any && caps.length) out.push({ path: path.slice(), caps: caps.slice(), capP: capP.slice(), p, crown: false });
   }
-  function genMoves(P) {
+  // quiet = רק מסעים בלי אכילה (כמו שהמחשב מדמיין את היריב כשהוא לא ראה את האכילה שלו)
+  function genMoves(P, quiet) {
     const b = P.b, s = P.turn, out = [];
-    for (let sq = 0; sq < 64; sq++) {
+    if (!quiet) for (let sq = 0; sq < 64; sq++) {
       const p = b[sq];
       if (p * s <= 0) continue;
       b[sq] = 0;
@@ -209,19 +212,75 @@
     evaluate,
     extend: hasCapture,
   };
-  // רמות: קל = לא מסתכל על התשובה של היריב ולפעמים משחק סתם (טעויות אמיתיות),
-  // בינוני = רואה תשובה אחת קדימה ולפעמים טועה, קשה = חיפוש מלא עד שנגמר הזמן (בערך רבע שנייה)
-  // הקל לא ממשיך לחפש אכילות אחרי המסע שלו, אז הוא לא רואה שהכלי שלו ייאכל — כמו מתחיל
-  const G_EASY = Object.assign({}, G, { extend: null });
-  const LEVEL = [{ depth: 1, random: 0.3, budget: 60, g: G_EASY }, { depth: 2, random: 0.12, budget: 120, g: G }, { depth: 30, random: 0, budget: 250, g: G }];
-  function cpuSearch(P, diff, rnd) {
-    const L = LEVEL[diff];
-    const ms = genMoves(P);
-    if (ms.length && rnd() < L.random) {
-      const pick = ms[Math.floor(rnd() * ms.length)];
-      return { done: true, best: pick, run: () => true, depth: 0 };
+  // ---------- המחשב משחק כמו בן אדם (HumanBot מ-g2d/human.js; המחקר: GameResearch\human-like-bots) ----------
+  // כל רמה היא "בן אדם" (HumanBot.Human, הכישרון לפי HumanBot.Human.SKILLS): קל = מתחיל, בינוני = אדם רגיל, קשה = גיימר חזק.
+  // זמן מחשבה: H.ponder(מספר המסעים החוקיים) — יותר אפשרויות = יותר זמן; מסע כפוי (אכילה אחת) = הפסקה קצרה; אף פעם לא מיד.
+  // מה הוא רואה: אכילה שהשחקן יכול לעשות לו הוא מגלה אחרי זמן אקראי — בממוצע H.glance (מתחיל לאט, גיימר מהר) כפול
+  // look של הרמה, ויותר כשהכלי שייאכל רחוק מהמקום שבו הוא מסתכל: במסע שהוא שוקל — המשבצת שאליה הוא זז,
+  // ובאיום שכבר על הלוח — המשבצת של המסע הקודם שלו. איום חדש (הכלי שהשחקן הזיז עכשיו, או משבצת שהוא פינה)
+  // היה מול העיניים שלו רק בזמן המחשבה הזאת; ישן — גם בקודמת. אכילה שלא גילה עד שסיים לחשוב לא קיימת בשבילו
+  // בחיפוש: הוא חושב שהשחקן יזוז בשקט. ככה הוא מפספס כמו אדם (בעיקר "איום מגולה" רחוק), ולא במסעים אקראיים.
+  // גם את המסעים של עצמו (view) הוא מגלה ככה: לאט יותר ככל שהכלי רחוק מהמסע האחרון של השחקן ושלו; מסע שלא גילה עד שסיים
+  // לחשוב לא קיים בשבילו (ותמיד לפחות הראשון שגילה) — הוא משחק איפה שהעיניים שלו. אכילה היא חובה, אותה הוא תמיד רואה.
+  // רמות (נבדקו מול שחקנים מתוסרטים, ראה g2dtools/tests/checkers/sim.mjs): depth = כמה מסעים קדימה (ואכילות עד הסוף),
+  // budget = תקרה במילישניות (קשה מעמיק כמה שאפשר ברבע שנייה), look = כמה זמן לוקח לו לגלות אכילה, view = מסע שלו,
+  // noise = כמה הוא טועה בהערכת מצב (עין לא מדויקת: כלי שווה בערך 100).
+  const LEVEL = [{ depth: 1, budget: 60, look: 7, noise: 110 }, { depth: 2, budget: 120, look: 0.1, view: 0.55 }, { depth: 30, budget: 250, look: 0.08 }];
+  const QUICK = { base: 0.2, max: 0.9 };   // מסע כפוי: הפסקה קצרה
+  const dist = (a, b) => Math.max(Math.abs((a >> 3) - (b >> 3)), Math.abs((a & 7) - (b & 7)));
+  // מספר "אקראי" קבוע לכל זוג (מסע שלו, אכילה של השחקן) בתור הזה: אותה תשובה בכל עומק של החיפוש
+  function hashU(a, b, c) {
+    let x = Math.imul(a ^ Math.imul(b + 1, 0x9E3779B1) ^ Math.imul(c + 1, 0x85EBCA77), 0x27D4EB2F);
+    x ^= x >>> 15; x = Math.imul(x, 0x2C1B3C6D); x ^= x >>> 13;
+    return (x >>> 0) / 4294967296;
+  }
+  // "הראש" של מחשב אחד: מי הוא (H), כמה זמן חשב בתור הקודם, ולאן הזיז כלי בפעם האחרונה (own)
+  function newMind(diff, seed) { return { diff, H: new HumanBot.Human(HumanBot.Human.SKILLS[diff], seed), Tprev: 0, own: -1 }; }
+  // תור של המחשב. last = המסע האחרון של השחקן (עם path), או null. מחזיר plan (חיפוש שרץ בפרוסות) ו-wait (שניות מחשבה)
+  function cpuTurn(P, mind, last) {
+    const L = LEVEL[mind.diff], H = mind.H, all = genMoves(P), n = all.length;
+    const T = n > 1 ? H.ponder(n) : H.ponder(1, QUICK);
+    const seed = (H.uniform() * 4294967296) >>> 0, lastFrom = last ? last.path[0] : -1, lastTo = last ? last.path[last.path.length - 1] : -1;
+    const mean = far => H.glance * L.look * Math.min(4, Math.max(1, far));   // far = כמה משבצות מהמקום שבו הוא מסתכל
+    // אכילות שהשחקן כבר יכול לעשות עכשיו: שם לב לכל אחת (או לא) פעם אחת בתור
+    const known = new Map();
+    P.turn = -P.turn;
+    for (const x of genMoves(P)) {
+      if (!x.caps.length) break;
+      const isNew = x.path[0] === lastTo || x.path[1] === lastFrom;
+      const t = H.exponential(mean(mind.own >= 0 ? dist(x.caps[0], mind.own) : 2)) - (isNew ? 0 : mind.Tprev);
+      known.set(x.path[0] * 64 + x.caps[0], t <= T);
     }
-    return makeSearch(L.g, P, L.depth, L.budget);
+    P.turn = -P.turn;
+    // המסעים שלו שגילה עד שסיים לחשוב (null = את כולם)
+    let root = null;
+    if (L.view && n > 1 && !all[0].caps.length) {
+      const focus = [lastTo, mind.own].filter(x => x >= 0);
+      const looks = all.map(m => ({ m, t: H.exponential(H.glance * L.view * Math.max(1, focus.length ? Math.min(...focus.map(f => dist(m.path[0], f))) : 2)) }));
+      looks.sort((x, y) => x.t - y.t);
+      root = looks.filter((x, i) => i === 0 || x.t <= T).map(x => x.m);
+    }
+    // האם הוא רואה את האכילה x של השחקן, כשהוא שוקל את המסע rm שלו
+    const sees = (rm, x) => {
+      const key = x.path[0] * 64 + x.caps[0];
+      if (known.has(key)) return known.get(key);
+      const to = rm.path[rm.path.length - 1];
+      return hashU(seed, rm.path[0] * 64 + to, key) >= Math.exp(-T / mean(dist(x.caps[0], to)));
+    };
+    // התשובות של השחקן כמו שהוא רואה אותן: בלי האכילות שלא שם לב אליהן (ואם לא ראה אף אחת — מסעים שקטים)
+    const replies = (Q, rm) => {
+      const ms = genMoves(Q);
+      if (!ms.length || !ms[0].caps.length) return ms;
+      const seen = ms.filter(x => sees(rm, x));
+      return seen.length ? seen : genMoves(Q, true);
+    };
+    const GH = Object.assign({}, G, {
+      moves: (Q, ply, rm) => ORDER(Q, rm ? replies(Q, rm) : ply === 0 && root ? root : genMoves(Q)),
+      extend: (Q, ply, rm) => (rm ? replies(Q, rm).some(x => x.caps.length) : hasCapture(Q)),
+      evaluate: L.noise ? Q => evaluate(Q) + (H.uniform() - 0.5) * L.noise : evaluate,   // עין לא מדויקת
+    });
+    mind.Tprev = T;
+    return { plan: makeSearch(GH, P, L.depth, L.budget), wait: T };
   }
 
   // ---------- פריסה וציור ----------
@@ -303,7 +362,9 @@
     if (!S.moves.length) return finish(g, -P.turn, 'blocked');
     if (P.quiet >= DRAW_PLIES) return finish(g, 0, 'drawRule');
     if (!isHuman(g, P.turn) && !g.demo) {
-      S.think = { search: cpuSearch(P, g.diff, Math.random), t0: g.time };
+      if (!S.mind) S.mind = newMind(g.diff);
+      const turn = cpuTurn(P, S.mind, S.last);
+      S.think = { search: turn.plan, t0: g.time, wait: turn.wait };
     }
   }
 
@@ -411,10 +472,10 @@
     if (!th) return;
     const now = performance.now();
     if (!th.search.done && now - (S.sliceEnd || 0) > 4) { th.search.run(9); S.sliceEnd = performance.now(); }
-    if (th.search.done && g.time - th.t0 >= 0.45) {
+    if (th.search.done && g.time - th.t0 >= th.wait) {
       const m = th.search.best;
       S.think = null;
-      if (m) commit(g, m, false);
+      if (m) { S.mind.own = m.path[m.path.length - 1]; commit(g, m, false); }
     }
   }
 
@@ -649,7 +710,7 @@
 
     // לבדיקות בלבד
     dev: {
-      newPos, genMoves, play, undo, evaluate, count, makeSearch, G, LEVEL, cpuSearch, hasCapture, DRAW_PLIES, beginTurn,
+      newPos, genMoves, play, undo, evaluate, count, makeSearch, G, LEVEL, newMind, cpuTurn, hasCapture, DRAW_PLIES, beginTurn,
       // מציב לוח (64 מספרים) ותור, כדי לבדוק מצבים מיוחדים
       setBoard(g, cells, turn, quiet) { const S = g.s; S.P = { b: Int8Array.from(cells), turn, quiet: quiet || 0, hist: [] }; S.anim = null; S.think = null; S.over = false; S.last = null; beginTurn(g); },
     },

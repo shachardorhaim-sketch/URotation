@@ -21,12 +21,11 @@
     easy: { skin: '#f6d2b0', hair: '#e8a33c', shirt: '#ff8a3d', dark: '#c45a14', shoe: '#ffffff', sole: '#c45a14', style: 'cap' },
     hard: { skin: '#b97b50', hair: '#141414', shirt: '#9b3bff', dark: '#5d1bb0', shoe: '#222222', sole: '#9b3bff', style: 'mohawk' },
   };
-  // המחשב לפי רמה: מהירות, עיכוב בתגובה (צעדים), סיכוי לבעוט ולקפוץ כשאפשר, כל כמה צעדים מתכנן, טעות במיקום, כמה נשאר בבית
-  const AIP = [
-    { spd: 0.55, delay: 22, kick: 0.3, jump: 0.15, plan: 16, err: 50, home: 0.2, pw: 0.4, kk: 0.78 },
-    { spd: 0.72, delay: 15, kick: 0.5, jump: 0.35, plan: 10, err: 30, home: 0.45, pw: 0.8, kk: 0.88 },
-    { spd: 0.9, delay: 7, kick: 0.82, jump: 0.7, plan: 5, err: 13, home: 0.75, pw: 1, kk: 0.96 },
-  ];
+  // המחשב לפי רמה. המוח שלו הוא "בן אדם" (g2d/human.js) בכישרון של הרמה: קל = מתחיל, בינוני = אדם רגיל, קשה = קצת יותר
+  // טוב מאדם רגיל. לא Human.SKILLS (0.9 בקשה): נמדד מול "אדם רגיל" (0.6) — בכישרון 0.9 הוא ניצח רק 3% מהמשחקים, ב-0.7 כ-31%
+  // (g2dtools/tests/head-soccer/sim.mjs). הגוף שלו כמו של השחקן: אותה ריצה, אותה בעיטה, אותו מד כוח
+  const CPU_SKILL = [0.2, 0.55, 0.7];
+  const TEST_SKILL = 0.6, DEMO_SKILL = 0.55;   // הבוט של הבדיקות = אדם רגיל; במסך התפריט משחקים שני אנשים רגילים
   const KEYS1P = { l: ['ArrowLeft', 'KeyA', 'TL'], r: ['ArrowRight', 'KeyD', 'TR'], j: ['ArrowUp', 'KeyW', 'TJ'], k: ['Space', 'ArrowDown', 'KeyS', 'KeyX', 'KeyK', 'TK'] };
   const KEYS2P = [
     { l: ['KeyA', 'TL'], r: ['KeyD', 'TR'], j: ['KeyW', 'TJ'], k: ['KeyS', 'Space', 'TK'] },
@@ -40,10 +39,10 @@
   const CELEBS = ['flip', 'dance', 'grow', 'rocket'];
 
   // ---------- מצב ----------
-  function newPlayer(i, look, spd, kk) {
+  function newPlayer(i, look) {
     const x = START_X[i];
-    return { i, x, y: GROUND, px: x, py: GROUND, vx: 0, vy: 0, onGround: true, face: i === 0 ? 1 : -1, look, spd: spd || 1, kk: kk || 1,
-      kickT: -1, kickHit: false, coyote: 0, jumpBuf: 0, power: 0, squash: 0, rot: 0, headK: 1, blink: 0, mood: 0, rain: 0, flame: 0, ai: null };
+    return { i, x, y: GROUND, px: x, py: GROUND, vx: 0, vy: 0, onGround: true, face: i === 0 ? 1 : -1, look,
+      kickT: -1, kickHit: false, coyote: 0, jumpBuf: 0, power: 0, squash: 0, rot: 0, headK: 1, blink: 0, mood: 0, rain: 0, flame: 0, brain: null };
   }
   function newBall(x, y) { return { x, y, px: x, py: y, vx: 0, vy: 0, rot: 0, fire: 0, held: true, lastTouch: -1 }; }
 
@@ -58,7 +57,10 @@
     S.players.forEach((p, i) => { p.x = p.px = START_X[i]; p.y = p.py = GROUND; p.vx = p.vy = 0; p.kickT = -1; p.rot = 0; p.headK = 1; p.mood = 0; p.rain = 0; p.onGround = true; });
     S.ball = newBall(W / 2, 150);
     S.phase = 'kick'; S.phaseT = 45;
-    S.hist.length = 0;
+    // הכדור והשחקנים קפצו למקום חדש: מה שהעיניים זכרו כבר לא נכון, והפתעה ישנה כבר לא צריכה תשובה
+    S.trBall.reset();
+    S.touchT[0] = S.touchT[1] = -1e9;
+    for (const A of [S.players[0].brain, S.players[1].brain, S.botA]) if (A) { A.pend = null; A.q.length = 0; A.seen = -1e9; }
   }
 
   // ---------- פיזיקה ----------
@@ -97,7 +99,7 @@
 
   function updatePlayer(g, p, c) {
     const want = (c.r ? 1 : 0) - (c.l ? 1 : 0);
-    p.vx += (want * RUN * p.spd - p.vx) * (p.onGround ? 0.42 : 0.3);
+    p.vx += (want * RUN - p.vx) * (p.onGround ? 0.42 : 0.3);
     if (c.jHit) p.jumpBuf = 8;
     if (p.onGround) p.coyote = 6; else if (p.coyote > 0) p.coyote--;
     if ((p.jumpBuf > 0 || c.j) && p.coyote > 0 && p.vy >= 0) {
@@ -158,12 +160,12 @@
     const high = b.y < p.y - 58;
     if (p.power >= POWER_FULL) {
       p.power = 0; p.flame = 40;
-      b.vx = p.face * 20 * p.kk; b.vy = high ? -1.5 : -3.2; b.fire = 55;
+      b.vx = p.face * 20; b.vy = high ? -1.5 : -3.2; b.fire = 55;
       if (!g.demo) { g.shake(8); g.flash('#ffb020', 0.22); g.burst(b.x, b.y, { n: 30, color: ['#ffdf4d', '#ff8a1d', '#ff3d1d'], speed: 6, life: 32 }); }
       g.sfx('boom', { p: 1.4 }); g.sfx('laser', { p: 0.7 });
     } else {
-      b.vx = p.face * (9.8 + Math.abs(p.vx) * 0.4 + Math.random() * 1.2) * p.kk;
-      b.vy = (high ? -3.6 : -7.2 - Math.random() * 1.2) * (0.6 + 0.4 * p.kk);
+      b.vx = p.face * (9.8 + Math.abs(p.vx) * 0.4 + Math.random() * 1.2);
+      b.vy = high ? -3.6 : -7.2 - Math.random() * 1.2;
       gainPower(g, p, 9);
       if (!g.demo) g.burst(b.x, b.y, { n: 8, color: ['#ffffff', '#ffe58a'], speed: 3, life: 18 });
       g.sfx('shoot', { p: 1.1 });
@@ -206,15 +208,22 @@
       }
       // השחקנים: ראש, גוף ורגל בועטת
       for (const p of S.players) {
-        const f = footPos(p);
-        if (p.kickT >= 1 && p.kickT <= 8 && !p.kickHit && Math.hypot(b.x - f.x, b.y - f.y) < FOOT_R + BR + 8) { kickBall(g, p, b); continue; }
-        if (hitCircle(g, b, p.x, p.y - HEAD_DY, HEAD_R, p.vx, p.vy, 0.45)) {
-          b.vx += p.face * 0.5 + (Math.random() - 0.5) * 0.4;
-          if (p.vy < -2) { b.vy -= 1.6; b.vx += p.face * 1.4; }
-          touch(g, p, b, 6, 'head');
+        const f = footPos(p), vx0 = b.vx, vy0 = b.vy;
+        if (p.kickT >= 1 && p.kickT <= 8 && !p.kickHit && Math.hypot(b.x - f.x, b.y - f.y) < FOOT_R + BR + 8) kickBall(g, p, b);
+        else {
+          if (hitCircle(g, b, p.x, p.y - HEAD_DY, HEAD_R, p.vx, p.vy, 0.45)) {
+            b.vx += p.face * 0.5 + (Math.random() - 0.5) * 0.4;
+            if (p.vy < -2) { b.vy -= 1.6; b.vx += p.face * 1.4; }
+            touch(g, p, b, 6, 'head');
+          }
+          if (hitCircle(g, b, p.x, p.y - BODY_DY, BODY_R, p.vx, p.vy, 0.3)) touch(g, p, b, 4, 'body');
+          if (p.kickT < 0 && hitCircle(g, b, f.x, f.y, FOOT_R, p.vx, p.vy, 0.5)) touch(g, p, b, 3, 'foot');
         }
-        if (hitCircle(g, b, p.x, p.y - BODY_DY, BODY_R, p.vx, p.vy, 0.3)) touch(g, p, b, 4, 'body');
-        if (p.kickT < 0 && hitCircle(g, b, f.x, f.y, FOOT_R, p.vx, p.vy, 0.5)) touch(g, p, b, 3, 'foot');
+        // רק כשהכדור במשחק (לא כשהוא מקפץ ברשת בזמן החגיגה)
+        if (S.phase === 'play' && courseChanged(vx0, vy0, b.vx, b.vy) && S.touchT[p.i] !== S.frame / 60) {
+          S.touchT[p.i] = S.frame / 60;
+          if (g.aiLog) g.aiLog.push({ k: 'touch', who: p.i, t: S.touchT[p.i] });
+        }
       }
     }
     b.vx *= 0.996;
@@ -231,10 +240,99 @@
     b.lastTouch = p.i; b.lastKind = kind; b.lastX = b.x;
   }
 
-  // ---------- המחשב: איפה הכדור ינחת, לעמוד מאחוריו, לבעוט ולקפוץ ----------
+  // ---------- המחשב: משחק כמו בן אדם (המודל: g2d/human.js) ----------
+  // הוא רואה את הכדור ואת היריב רק כמו שהיו לפני רגע (Trail), אף פעם לא איפה שהם עכשיו. הוא מחזיק חצים כמו אדם:
+  // אחד מ-8 כיוונים (למעלה = קפיצה), ומתקן אותם בערך כל עשירית שנייה. בעיטה או נגיחה של היריב היא הפתעה:
+  // הוא עונה עליה רק אחרי זמן תגובה של אדם (answerAt, אף פעם לא מהר מ-0.15 שנ'), הפתעה אחת בכל פעם,
+  // ועד אז הוא ממשיך בתוכנית הקודמת שלו. רק שחקן טוב מכוון קצת קדימה (expects).
+  // כדור שמשנה כיוון בגלל שחקן (בעיטה, נגיחה, הדיפה) — לא כדור שנח על ראש או מגלגל קדימה עם מי שרץ איתו
+  function courseChanged(vx0, vy0, vx1, vy1) {
+    if (Math.hypot(vx1 - vx0, vy1 - vy0) < 2.5) return false;
+    const s0 = Math.hypot(vx0, vy0), s1 = Math.hypot(vx1, vy1);
+    return s0 < 1 || s1 < 1 || (vx0 * vx1 + vy0 * vy1) / (s0 * s1) < 0.94 || s1 > s0 + 5;
+  }
+  const SEEN_MAX = 1800;   // יחידות לשנייה: "קפיצה" מהירה מזה בתמונה (הכדור חזר למרכז) היא לא תנועה
+
+  function newBrain(skill) {
+    const H = new window.HumanBot.Human(skill), s = H.skill, by = (a, b) => a + (b - a) * s;
+    return {
+      H, s,
+      hor: Math.round(by(16, 45)),   // כמה צעדים קדימה הוא מנחש איפה הכדור ירד (מתחיל: רק קצת, רץ אחרי הכדור)
+      perr: by(80, 14),              // כמה הניחוש הכי רחוק שלו טועה (פיקסלים)
+      pKick: by(0.6, 0.95), pJump: by(0.3, 0.85), home: by(0.15, 0.7),
+      e: 0, tx: null, want: [0, 0], kickUntil: -1, kickCD: -1, jumpCD: -1,
+      seen: -1e9, q: [], pend: null, held: { l: false, r: false, j: false, k: false },
+    };
+  }
+
+  // השליטה של שחקן שמוח-אדם משחק בו, צעד אחד (60 בשנייה): אותם מקשים שאדם מחזיק
+  function brainCtrl(g, p, A) {
+    const S = g.s, H = A.H, now = S.frame / 60, o = S.players[1 - p.i];
+    // היריב שינה את מסלול הכדור: הפתעה. עונים עליה בזמן של אדם, הפתעה אחת בכל פעם
+    const te = S.touchT[o.i];
+    if (te > A.seen) {
+      A.seen = te; A.q.push(te);
+      if (!A.pend) A.pend = { at: te, ans: H.answerAt(te, true) };
+    }
+    let decide = now >= H.nextKeys;
+    if (A.pend && now >= A.pend.ans) {
+      if (g.aiLog) g.aiLog.push({ k: 'react', who: p.i, at: A.pend.at, t: now });
+      // בתשובה הוא קולט את כל מה שקרה עד לפני 0.15 שנ' (כדור שמקפץ בין שני שחקנים הוא בלגן אחד);
+      // מה שקרה אחר כך עוד מחכה לתשובה משלו
+      while (A.q.length && A.q[0] <= now - window.HumanBot.Human.FASTEST) A.q.shift();
+      A.pend = A.q.length ? { at: A.q[0], ans: H.answerAt(A.q[0], true) } : null;
+      decide = true;
+    }
+    if (decide) plan(g, p, A, now);
+    const k = H.steer(A.want, now, decide);
+    const c = { l: k.x < -0.3, r: k.x > 0.3, j: k.y < -0.3, k: now < A.kickUntil, jHit: false, kHit: false };
+    c.jHit = c.j && !A.held.j; c.kHit = c.k && !A.held.k;
+    if (g.aiLog && (c.l !== A.held.l || c.r !== A.held.r || c.j !== A.held.j || c.k !== A.held.k)) g.aiLog.push({ k: 'keys', who: p.i, t: now, x: k.x, y: k.y, kick: c.k });
+    A.held = c;
+    return c;
+  }
+
+  // החלטה (בלולאה של האדם, או ברגע שהוא עונה על הפתעה): לאן לרוץ, לקפוץ או לא, לבעוט או לא
+  function plan(g, p, A, now) {
+    const S = g.s, H = A.H, f = p.face;
+    // מה שקרה אחרי הפתעה שעוד לא ענה עליה — הוא עוד לא "ראה": התמונה שלו נעצרת רגע לפניה
+    let view = now;
+    if (A.pend) view = Math.min(view, A.pend.at - 0.001 + H.seeDelay);
+    const bp = A.s > 0.4 ? H.expects(S.trBall, view, SEEN_MAX) : H.sees(S.trBall, view);
+    const bv = H.seesMoving(S.trBall, view, SEEN_MAX);
+    const ball = { x: bp[0], y: bp[1], vx: bv[0] / 60, vy: bv[1] / 60 };
+    if (g.aiLog) g.aiLog.push({ k: 'look', who: p.i, t: now, view: view - H.seeDelay });
+    // איפה הכדור ירד לגובה הראש: ניחוש של אדם, שטועה יותר ככל שהוא רחוק יותר
+    const pr = predict(ball, A.hor, GROUND - 95);
+    A.e = A.e * 0.8 + 0.6 * H.gauss();
+    pr.x += A.e * A.perr * Math.min(1, pr.t / 45);
+    // לעמוד מאחורי הכדור (בין הכדור לשער שלי); כדור רחוק אצל היריב — לחזור קצת הביתה
+    const rel0 = (pr.x - p.x) * f;
+    let tx = rel0 > -14 ? pr.x - f * 30 : pr.x - f * 74;
+    const homeX = f > 0 ? GOAL_W + 110 : W - GOAL_W - 110;
+    if ((pr.x - homeX) * f > 330) tx += (homeX - tx) * A.home;
+    A.tx = Math.max(HEAD_R, Math.min(W - HEAD_R, tx));
+    const dx = A.tx - p.x;
+    const wx = Math.abs(dx) < 12 ? 0 : Math.max(-1, Math.min(1, dx / 30));
+    // לקפוץ לנגיחה: הכדור מעליו, קרוב, ולא עולה מהר
+    let wy = 0;
+    if (p.onGround && now >= A.jumpCD && Math.abs(ball.x - p.x) < 82 && ball.y < p.y - 108 && ball.y > p.y - 270 && ball.vy > -3) {
+      A.jumpCD = now + 0.5;
+      if (H.uniform() < A.pJump) wy = -1;
+    }
+    A.want = [wx, wy];
+    // לבעוט: הכדור לפניו ובגובה הרגל. בעיטת אש — שחקן טוב שומר אותה לכדור קרוב לשער
+    const rel = (ball.x - p.x) * f, dy = ball.y - p.y;
+    if (now >= A.kickCD && rel > 4 && rel < 74 && dy > -100 && dy < 12) {
+      A.kickCD = now + 0.37;
+      const near = Math.abs((f > 0 ? W : 0) - ball.x) < 520;
+      if (H.uniform() < A.pKick && (p.power < POWER_FULL || near || H.uniform() > A.s)) A.kickUntil = now + 0.1;
+    }
+  }
+
+  // איפה כדור שזז כך יהיה (הפיזיקה של המשחק, בלי שחקנים ומשקופים) — רק על מה שהעיניים ראו
   function predict(b, frames, minY) {
     let x = b.x, y = b.y, vx = b.vx, vy = b.vy;
-    if (b.held) return { x, y, t: 0 };
     for (let t = 0; t < frames; t++) {
       vy += GRAV; x += vx; y += vy;
       vx *= 0.996;
@@ -243,38 +341,6 @@
       if (y >= minY && vy > 0) return { x, y, t };
     }
     return { x, y, t: frames };
-  }
-  function aiCtrl(g, p, prm) {
-    const S = g.s;
-    const st = p.ai || (p.ai = { planT: 0, tx: p.x, err: 0, kickCD: 0, jumpCD: 0 });
-    const hist = S.hist;
-    const b = hist.length ? hist[Math.max(0, hist.length - 1 - prm.delay)] : S.ball;
-    const c = Object.assign({}, NONE);
-    const f = p.face;
-    if (--st.planT <= 0) {
-      st.planT = prm.plan;
-      st.err = (Math.random() * 2 - 1) * prm.err;
-      const pr = predict(b, 45, GROUND - 95);
-      const rel = (pr.x - p.x) * f;
-      let tx = rel > -14 ? pr.x - f * 30 : pr.x - f * 74;
-      const homeX = f > 0 ? GOAL_W + 110 : W - GOAL_W - 110;
-      if ((pr.x - homeX) * f > 330) tx = tx + (homeX - tx) * prm.home;
-      st.tx = Math.max(HEAD_R, Math.min(W - HEAD_R, tx + st.err));
-    }
-    const dx = st.tx - p.x;
-    if (Math.abs(dx) > 9) { if (dx < 0) c.l = true; else c.r = true; }
-    const rel = (b.x - p.x) * f, dy = b.y - p.y;
-    if (st.kickCD > 0) st.kickCD--;
-    if (rel > 4 && rel < 74 && dy > -100 && dy < 12 && st.kickCD <= 0) {
-      st.kickCD = 22;
-      if (Math.random() < prm.kick && (p.power < POWER_FULL || Math.random() < prm.pw)) c.k = c.kHit = true;
-    }
-    if (st.jumpCD > 0) st.jumpCD--;
-    if (st.jumpCD <= 0 && Math.abs(b.x - p.x) < 82 && b.y < p.y - 108 && b.y > p.y - 270 && b.vy > -3) {
-      st.jumpCD = 40;
-      if (Math.random() < prm.jump) c.j = c.jHit = true;
-    }
-    return c;
   }
 
   // ---------- גול, חגיגות, שעון ----------
@@ -342,16 +408,18 @@
     let c0 = NONE, c1 = NONE;
     const live = S.phase === 'play' || S.phase === 'kick' || S.phase === 'intro';
     if (live) {
-      if (g.demo) { c0 = aiCtrl(g, S.players[0], AIP[1]); c1 = aiCtrl(g, S.players[1], AIP[1]); }
+      // הבוט של הבדיקות (GK.bot) משחק את שחקן 1 דרך אותם מקשים כמו אדם
+      const botIn = S.botOn && S.botA ? brainCtrl(g, S.players[0], S.botA) : null;
+      if (g.demo) { c0 = brainCtrl(g, S.players[0], S.players[0].brain); c1 = brainCtrl(g, S.players[1], S.players[1].brain); }
       else if (g.mode === 'cpu') {
-        c0 = merge(readCtrl(g, KEYS1P), S.botIn);
-        c1 = aiCtrl(g, S.players[1], AIP[g.diff] || AIP[1]);
+        c0 = merge(readCtrl(g, KEYS1P), botIn);
+        c1 = brainCtrl(g, S.players[1], S.players[1].brain);
       } else {
-        c0 = merge(readCtrl(g, KEYS2P[0]), S.botIn); c1 = readCtrl(g, KEYS2P[1]);
+        c0 = merge(readCtrl(g, KEYS2P[0]), botIn); c1 = readCtrl(g, KEYS2P[1]);
         if (g.touch) { const t = touchCtrl(g); c0 = merge(c0, t[0]); c1 = merge(c1, t[1]); }
       }
     }
-    S.botIn = null;
+    S.botOn = false;
     if (S.phase === 'goal') {
       const t = 160 - S.phaseT;
       celebrate(g, S.players[S.scorer], S.celeb, t);
@@ -364,9 +432,9 @@
       S.ball.y = 150 + Math.sin(S.frame * 0.15) * 4;
       if (--S.phaseT <= 0) { S.phase = 'play'; S.ball.held = false; S.ball.vx = (Math.random() - 0.5) * 1.5; S.ball.vy = 1; g.sfx('click'); }
     } else ballStep(g);
-    S.hist.push({ x: S.ball.x, y: S.ball.y, vx: S.ball.vx, vy: S.ball.vy, held: S.ball.held });
-    if (S.hist.length > 40) S.hist.shift();
-    for (const p of S.players) if (S.phase === 'play' && !g.demo) p.power = Math.min(POWER_FULL, p.power + (p.i === 1 && g.mode === 'cpu' ? 0.035 * (AIP[g.diff] || AIP[1]).pw : 0.035));
+    // מה שהעיניים של המחשב רואות: איפה הכדור היה (המחשב קורא רק מכאן, באיחור של אדם)
+    S.trBall.remember([S.ball.x, S.ball.y], S.frame / 60);
+    for (const p of S.players) if (S.phase === 'play' && !g.demo) p.power = Math.min(POWER_FULL, p.power + 0.035);
     for (const p of S.players) { if (p.power >= POWER_FULL && !p.ready) { p.ready = true; if (!g.demo) { g.sfx('power'); g.float(p.i === 0 ? 111 : W - 111, 86, g.t('power'), { color: '#ffd24d', size: 22, speed: 0.5 }); } } if (p.power < POWER_FULL) p.ready = false; }
     S.barShake[0] *= 0.8; S.barShake[1] *= 0.8;
     if (S.crowd > 0) S.crowd--;
@@ -794,14 +862,18 @@
 
     init(g) {
       const tally = g.s ? g.s.tally : [0, 0];
-      const prm = AIP[g.diff] || AIP[1];
+      const cpu = g.mode === 'cpu' && !g.demo;
+      const HB = window.HumanBot;
       const S = g.s = {
         tally, frame: 0, score: [0, 0], clock: MATCH * 60, golden: false,
-        players: [newPlayer(0, lookFor(g, 0)), g.mode === 'cpu' && !g.demo ? newPlayer(1, lookFor(g, 1), prm.spd, prm.kk) : newPlayer(1, lookFor(g, 1))],
-        ball: newBall(W / 2, 150), hist: [], phase: 'intro', phaseT: 70, scorer: 0, celeb: 'flip', celebI: 0, celebOrder: CELEBS.slice(),
-        goalT: 0, crowd: 0, barShake: [0, 0], touches: 0, botIn: null, tHeld: {},
+        players: [newPlayer(0, lookFor(g, 0)), newPlayer(1, lookFor(g, 1))],
+        ball: newBall(W / 2, 150), phase: 'intro', phaseT: 70, scorer: 0, celeb: 'flip', celebI: 0, celebOrder: CELEBS.slice(),
+        goalT: 0, crowd: 0, barShake: [0, 0], touches: 0, botOn: false, botA: null, tHeld: {},
+        trBall: new HB.Trail(), touchT: [-1e9, -1e9],
         stats: g.load('stats', { w: [0, 0, 0], d: [0, 0, 0], l: [0, 0, 0] }),
       };
+      if (g.demo) { S.players[0].brain = newBrain(DEMO_SKILL); S.players[1].brain = newBrain(DEMO_SKILL); }
+      else if (cpu) S.players[1].brain = newBrain(CPU_SKILL[g.diff] ?? CPU_SKILL[1]);
       g.shuffle(S.celebOrder);
       if (g.demo) {
         S.phase = 'play'; S.ball.held = false; S.ball.x = W / 2 - 60; S.ball.y = 330; S.ball.vx = 3; S.ball.vy = -6;
@@ -823,8 +895,8 @@
     // במסך התפריט שני המחשבים משחקים מאחור
     idle(g) { if (g.demo && g.s && g.s.players) tick(g); else if (g.s && g.s.frame != null) g.s.frame++; },
 
-    // בוט לבדיקות: משחק את שחקן 1 דרך אותו קלט כמו אדם
-    bot(g) { const S = g.s; if (S && S.players) S.botIn = aiCtrl(g, S.players[0], AIP[1]); },
+    // בוט לבדיקות: "אדם רגיל" (כישרון 0.6) משחק את שחקן 1 דרך אותם מקשים כמו אדם
+    bot(g) { const S = g.s; if (S && S.players) { S.botA = S.botA || newBrain(TEST_SKILL); S.botOn = true; } },
 
     draw(g, ctx, alpha) {
       if (!g.s || !g.s.players) return;
