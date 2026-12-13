@@ -96,6 +96,43 @@ button.tile{display:block;border:0;padding:0;cursor:pointer}#picB.has svg{displa
 .pb2{flex:1;height:5.4cqh;border:0;border-radius:.7cqh;background:#3c3a37;color:#fff;font:700 2.4cqh/1 Heebo,sans-serif;cursor:pointer}
 .pb2.g{background:#81b64c}.pb2:hover,.pb2:focus-visible{filter:brightness(1.15);outline:0}
 .perr{margin:1.2cqh 0 0;color:#ff8a80}
+.btn.b{background:#5b7fc4;box-shadow:0 3px 0 #3f5d96}
+/* the game analysis: GM Infinity grades every move */
+.stage.anaOn .plr,.stage.anaOn .tipl,.stage.anaOn .ctl,.stage.anaOn .log,.stage.anaOn .inbar,.stage.anaOn .pop{display:none}
+.msg.anaSay{display:block}.msg.anaSay[hidden]{display:none}.anaSay .mt{font-size:2.6cqh}
+.ana{position:absolute;left:1.95cqh;width:71.4cqh;top:64.6cqh;bottom:1.6cqh;display:flex;flex-direction:column;gap:1cqh;color:#fff;font:400 2.2cqh/1.25 Heebo,sans-serif}
+.ana[hidden]{display:none}
+.anaHd{display:flex;align-items:center;gap:1.2cqh;height:6cqh;flex:none}
+.anaP{flex:1;display:flex;align-items:center;gap:1cqh;min-width:0}
+.anaP.me{justify-content:flex-end}
+.anaP .tile{width:5.4cqh;height:5.4cqh;margin:0;flex:none}
+.anaP b{min-width:0;font:700 2.3cqh/1.1 Heebo,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.anaAcc{flex:none;min-width:8.4cqh;padding:.7cqh 1cqh;border-radius:.6cqh;background:#fff;color:#111;font:700 2.6cqh/1 Heebo,sans-serif;text-align:center}
+.anaP.me .anaAcc{background:#3c3a37;color:#fff}
+#anaMeT.has svg{display:none}
+.anaMid{flex:none;color:#a9a6a1;font:700 1.8cqh/1 Heebo,sans-serif}
+.anaBody{flex:1;min-height:0;overflow-y:auto;padding:.6cqh;border-radius:.8cqh;background:#1c1b1a}
+.awt{margin:1.5cqh;color:#cfcac2;text-align:center}
+.anaNav{display:flex;gap:1cqh;height:5.2cqh;flex:none}
+.anaNav button{flex:1;border:0;border-radius:.7cqh;background:#3c3a37;color:#fff;font:700 2.3cqh/1 Heebo,sans-serif;cursor:pointer}
+.anaNav #anaX{flex:1.7;background:#5b7fc4}
+.anaNav button:disabled{opacity:.35;cursor:default}
+.anaNav button:not(:disabled):hover{filter:brightness(1.15)}
+.amv{display:grid;grid-template-columns:5.5cqh 1fr 1fr;row-gap:.2cqh}
+.amv .n{padding:.6cqh 1cqh 0 0;color:#8a867f;font:700 2.1cqh/1.2 Heebo,sans-serif;text-align:right}
+.amc{display:flex;align-items:center;gap:.8cqh;min-width:0;padding:.4cqh .8cqh;border:0;border-radius:.5cqh;background:none;color:#fff;font:700 2.2cqh/1.2 Heebo,sans-serif;text-align:left;cursor:pointer}
+.amc span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.amc:hover{background:#2b2a28}.amc.on{background:#4b4847}
+.ac{flex:none;display:inline-grid;place-items:center;width:2.6cqh;height:2.6cqh;border-radius:50%;color:#fff;font:700 1.45cqh/1 Heebo,sans-serif;font-style:normal;letter-spacing:-.08em}
+.ac.brilliant{background:#1fb5c9}.ac.great{background:#6a8fe0}.ac.best{background:#6cbf4a}.ac.excellent{background:#8fcf5a}.ac.good{background:#9aab83}
+.ac.book{background:#b08b5e}.ac.inaccuracy{background:#f2c94c;color:#3d2c00}.ac.mistake{background:#f2994a}.ac.miss{background:#eb5757}.ac.blunder{background:#c0392b}
+.abdg{position:absolute;z-index:6;width:4.6cqh;height:4.6cqh;transform:translate(-62%,-38%);border:.35cqh solid #fff;font-size:2.1cqh;box-shadow:0 .4cqh 1cqh rgba(0,0,0,.5);pointer-events:none}
+.abdg[hidden]{display:none}
+.asum{display:grid;grid-template-columns:1fr 1fr;column-gap:3.4cqh;row-gap:.25cqh;padding:.2cqh .6cqh;background:linear-gradient(#3a3835,#3a3835) center/.2cqh 100% no-repeat}
+.asr{display:grid;grid-template-columns:3.4cqh 1fr 3.4cqh;align-items:center;gap:.6cqh;height:2.6cqh;font:700 1.9cqh/1 Heebo,sans-serif}
+.asr span{display:flex;align-items:center;justify-content:center;gap:.7cqh;min-width:0;white-space:nowrap;color:#e6e2dc}
+.asr b{padding:.3cqh 0;border-radius:.5cqh;text-align:center}.asr b:first-child{background:#fff;color:#111}.asr b:last-child{background:#3c3a37;color:#fff}
+.asr.ar{grid-column:1/-1;grid-template-columns:8cqh 1fr 8cqh;height:3cqh;margin-bottom:.2cqh;background:#1c1b1a;color:#cfcac2}
 .cc{position:absolute;left:0;right:0;bottom:1.4cqh;padding:0 1.6cqh;z-index:2;text-align:center}
 .log{display:flex;flex-direction:column;align-items:center;gap:.5cqh}
 .msg{display:none;max-width:100%}
@@ -144,8 +181,9 @@ button.tile{display:block;border:0;padding:0;cursor:pointer}#picB.has svg{displa
     <svg class="mk" id="hlL" viewBox="0 0 8 8" aria-hidden="true"></svg>
     <div class="pcs" id="pcs"></div>
     <svg class="mk" id="arL" viewBox="0 0 8 8" aria-hidden="true"></svg>
+    <div class="abdg ac" id="abdg" aria-hidden="true" hidden></div>
     <div class="ovl" id="promo" hidden><div class="box"><h2 id="promoH">Promote to?</h2><div class="pbs" id="promoBtns"></div></div></div>
-    <div class="ovl" id="end" hidden><div class="box"><h2 id="endH"></h2><p id="endP"></p><div class="btns"><button class="btn g" id="again" type="button">New game</button><button class="btn" id="peek" type="button">View board</button></div></div></div>
+    <div class="ovl" id="end" hidden><div class="box"><h2 id="endH"></h2><p id="endP"></p><div class="btns"><button class="btn g" id="again" type="button">New game</button><button class="btn" id="endUndo" type="button">Undo</button><button class="btn b" id="anaB" type="button">Analyze game</button><button class="btn" id="peek" type="button">View board</button></div></div></div>
   </div>
   <div class="side">
     <div class="ttl" aria-hidden="true"><b>Chess Games</b><span id="vsT">GM Infinity vs. You</span></div>
@@ -155,7 +193,8 @@ button.tile{display:block;border:0;padding:0;cursor:pointer}#picB.has svg{displa
     <div class="pop" id="picPop" hidden><p class="priv" dir="ltr" lang="en">Your picture is 100% private. It stays on this device only and is never uploaded or shared with anyone.</p><div class="pbt"><button type="button" class="pb2 g" id="picPick">Choose a picture</button><button type="button" class="pb2" id="picDel">Remove picture</button></div><p class="perr" id="picErr" hidden></p><input type="file" id="picF" accept="image/*" hidden></div>
     <div class="tipl" id="tipl">Drag to move · Type to talk</div>
     <div class="ctl"><button class="cb" id="undoB" type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Undo</span></button><button class="cb g" id="newB" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg><span>New game</span></button></div>
-    <div class="cam"><div class="cc"><div class="log" id="log" aria-live="polite"></div><form class="inbar" id="inbar" autocomplete="off"><label class="sr" for="inp" id="inpL">Message to GM Infinity</label><input id="inp" dir="auto" maxlength="200" placeholder=" "></form></div></div>
+    <div class="ana" id="ana" dir="ltr" hidden><div class="anaHd"><div class="anaP"><div class="tile t1" aria-hidden="true"></div><b>GM Infinity</b><span class="anaAcc" id="anaAccB">100.0</span></div><div class="anaMid" id="anaAccL">Accuracy</div><div class="anaP me"><span class="anaAcc" id="anaAccM">0.0</span><b id="anaMeN" dir="auto">You</b><div class="tile t2" id="anaMeT" aria-hidden="true"><svg viewBox="0 0 100 100"><circle cx="50" cy="38" r="17" fill="#8d8a86"/><path d="M18 100c2-24 15-36 32-36s30 12 32 36Z" fill="#8d8a86"/></svg></div></div></div><div class="anaBody" id="anaBody"></div><div class="anaNav"><button type="button" id="anaFirst" aria-label="To the start">&#x23EE;</button><button type="button" id="anaPrev" aria-label="Previous move">&#x25C0;</button><button type="button" id="anaNext" aria-label="Next move">&#x25B6;</button><button type="button" id="anaLast" aria-label="To the end">&#x23ED;</button><button type="button" id="anaX">Close</button></div></div>
+    <div class="cam"><div class="cc"><div class="msg bot anaSay" id="anaSay" hidden><div class="mt"></div></div><div class="log" id="log" aria-live="polite"></div><form class="inbar" id="inbar" autocomplete="off"><label class="sr" for="inp" id="inpL">Message to GM Infinity</label><input id="inp" dir="auto" maxlength="200" placeholder=" "></form></div></div>
   </div>
 </div>
 <div class="credit" id="credit">Pieces: Colin M.L. Burnett, licensed GPLv2+. Flags: Twemoji, licensed CC-BY 4.0.</div>
@@ -179,7 +218,7 @@ function fitName(){
   const s=getComputedStyle(nmI),fs=parseFloat(s.fontSize)||1;
   mctx.font=s.fontWeight+" "+s.fontSize+" "+s.fontFamily;
   nmI.style.width=((mctx.measureText(nmI.value||nmI.placeholder).width+3)/fs)+"em";
-  vsT.textContent="GM Infinity vs. "+(nmI.value.trim()||"You");
+  vsT.textContent=typeof ANA!="undefined"&&ANA.on?UI.anaBy:"GM Infinity vs. "+(nmI.value.trim()||"You");
   vsT.style.fontSize="";const sw=vsT.scrollWidth,cw=vsT.clientWidth;if(sw>cw)vsT.style.fontSize=(5.1*cw/sw)+"cqh";
   const tip=$("#tipl"),row=$(".plr.p2");tip.style.visibility="";   // the help line steps aside when a long name reaches it
   if(row.getBoundingClientRect().right+6>tip.getBoundingClientRect().left)tip.style.visibility="hidden";
@@ -269,6 +308,21 @@ he:{
   lose:["נראה שהיה באג בממשק. לפי החישוב שלי העמדה שלי הייתה מנצחת.","לדעתי המשחק הסתיים בתיקו, בגלל חוק החזרה המשולשת.","מעניין. אני אנתח את המשחק הזה ואחזור חזק יותר."],
   draw:["תיקו. בהתחשב בפער הרמות, זו תוצאה מצוינת בשבילך.","תיקו. אני מקבל את זה בחן."],
   reject:["המהלך {m} לא אפשרי. {why} בבקשה שחק מהלך אחר.","רגע, {m} הוא לא מהלך חוקי. {why}","לצערי אני לא יכול לקבל את {m}. {why}"],
+  ana:{
+    botCheat:["{m}. החוקים היו רק המלצה. מבריק.","{m}. רק גאון רואה מהלכים שלא קיימים.","{m}. יצירתיות טהורה. השחמט כבר לא יהיה אותו דבר."],
+    botFake:["{m}. נראה כמו טעות? ככה יודעים שזה מבריק.","{m}. הקרבה עמוקה. אתה לא תבין."],
+    great:["{m}. נהדר, כרגיל.","{m}. ראיתי את זה לפני 30 מהלכים."],
+    best:["{m}. המהלך הכי טוב. ברור.","{m}. מושלם. אני לא עושה מהלכים מסוג אחר."],
+    bookB:["{m}. מספר הפתיחות שלי. אני כתבתי אותו."],
+    bookM:["{m}. העתקת מספר. מתחיל קלאסי.","{m}. כולם משחקים את זה. מאוד מקורי."],
+    good:["{m}. בסדר. מזל.","{m}. גם שעון מקולקל צודק פעמיים ביום."],
+    inaccuracy:["{m}. לא מדויק. ציפיתי ליותר. בעצם לא.","{m}. לא נורא. גם לא טוב."],
+    mistake:["{m}. טעות. ריחמתי עליך.","{m}. פה התחלת להפסיד. טוב, הפסדת כבר מההתחלה."],
+    miss:["{m}. פספסת את המתנה שלי. הייתי נדיב.","{m}. השארתי לך משהו יפה ואפילו לא שמת לב."],
+    blunder:["{m}. טעות גסה. צחקתי בקול.","{m}. הייתי צריך לקרוא את המהלך הזה פעמיים. נורא.","{m}. המנוע שלי קרס מצחוק."],
+    sum:["הדיוק שלי: 100. כמו תמיד. שלך: {a}. נעבוד על זה.","ניתחתי הכול. הייתי מושלם. אתה היית... נוכח."],
+    sumWin:["ניצחת? הניתוח מראה ששיחקת נורא. אז בעצם אני ניצחתי.","הלוח אומר שניצחת. הניתוח אומר שאני. הניתוח צודק."],
+    sumDraw:["תיקו. בניתוח ניצחתי בהרבה.","תיקו על הלוח. בראש שלי ניצחתי."]},
   dumb:{
     ep:["הכאה דרך הילוכו? אין חוק כזה. המציאו את זה באינטרנט.","לאכול רגלי שלא עומד במשבצת שאליה זזת? זה לא שחמט."],
     under:["רגלי יכול להפוך רק למלכה. כולם יודעים את זה.","מי מכתיר ל{p}? אף אחד. אז זה אסור."],
@@ -292,7 +346,7 @@ he:{
   lose:{h:"GM Infinity ניצח",mate:"שח מט. הוא כבר מציע להסביר לך איפה טעית."},
   draw:{h:"תיקו",apology:"GM Infinity התנצל עד שיצא תיקו.",stalemate:"פט: אין מהלך חוקי, ואין שח.",material:"נשארו רק המלכים. אי אפשר לנצח ככה.",long:"300 מהלכים! נגמר הזמן."},
  },
- UI:{title:"שחמט כאוס",board:"לוח המשחק",promo:"למה להכתיר?",newg:"משחק חדש",peek:"לראות את הלוח",undo:"חזור",gm:"Infinity",me:"אתה",nameL:"השם שלך",flagL:"המדינה שלך",flagQ:"חפש מדינה",earth:"כדור הארץ",picL:"התמונה שלך",picPick:"בחר תמונה",picDel:"הסר תמונה",picBad:"לא הצלחתי לפתוח את התמונה הזאת.",w:"לבן",b:"שחור",inp:"הודעה ל-GM Infinity",credit:"כלים: Colin M.L. Burnett, ברישיון "+ISO("GPLv2+")+". דגלים: Twemoji, ברישיון "+ISO("CC-BY 4.0")+".",yours:" שלך",his:" של GM Infinity",typing:"GM Infinity כותב",undone:"המהלך בוטל.",noUndo:"אין מהלך לבטל.",lvl:"רמת כאוס: ",introW:"הגרלה: אתה לבן, אתה מתחיל.",introB:"הגרלה: אתה שחור, GM Infinity פותח.",hint:"גרור כדי לזוז · תקליד כדי לדבר",legalYes:"זה כן חוקי!",legalNo:"זה לא חוקי!"},
+ UI:{title:"שחמט כאוס",board:"לוח המשחק",promo:"למה להכתיר?",newg:"משחק חדש",peek:"לראות את הלוח",undo:"חזור",gm:"Infinity",me:"אתה",anaB:"ניתוח המשחק",anaBy:"הניתוח של GM Infinity",anaAcc:"דיוק",anaRate:"דירוג משחק",anaWait:"GM Infinity מנתח את המשחק...",anaX:"סגור",anaFirst:"להתחלה",anaPrev:"המהלך הקודם",anaNext:"המהלך הבא",anaLast:"לסוף",cats:{brilliant:"מבריק",great:"נהדר",best:"הכי טוב",excellent:"מצוין",good:"טוב",book:"ספר",inaccuracy:"אי-דיוק",mistake:"טעות",miss:"החמצה",blunder:"טעות גסה"},nameL:"השם שלך",flagL:"המדינה שלך",flagQ:"חפש מדינה",earth:"כדור הארץ",picL:"התמונה שלך",picPick:"בחר תמונה",picDel:"הסר תמונה",picBad:"לא הצלחתי לפתוח את התמונה הזאת.",w:"לבן",b:"שחור",inp:"הודעה ל-GM Infinity",credit:"כלים: Colin M.L. Burnett, ברישיון "+ISO("GPLv2+")+". דגלים: Twemoji, ברישיון "+ISO("CC-BY 4.0")+".",yours:" שלך",his:" של GM Infinity",typing:"GM Infinity כותב",undone:"המהלך בוטל.",noUndo:"אין מהלך לבטל.",lvl:"רמת כאוס: ",introW:"הגרלה: אתה לבן, אתה מתחיל.",introB:"הגרלה: אתה שחור, GM Infinity פותח.",hint:"גרור כדי לזוז · תקליד כדי לדבר",legalYes:"זה כן חוקי!",legalNo:"זה לא חוקי!"},
 },
 en:{
  NAME:{k:"king",q:"queen",r:"rook",b:"bishop",n:"knight",p:"pawn"},
@@ -326,6 +380,21 @@ en:{
   lose:["It seems there was a bug in the interface. By my calculation, my position was winning.","In my opinion the game ended in a draw, by threefold repetition.","Interesting. I'll analyze this game and come back stronger."],
   draw:["A draw. Given the difference in level, that's an excellent result for you.","A draw. I accept it gracefully."],
   reject:["The move {m} is not possible. {why} Please play a different move.","Wait, {m} is not a legal move. {why}","Unfortunately, I can't accept {m}. {why}"],
+  ana:{
+    botCheat:["{m}. The rules were more of a suggestion. Brilliant.","{m}. Only a genius sees moves that don't exist.","{m}. Pure creativity. Chess will never be the same."],
+    botFake:["{m}. Looks like a mistake? That's how you know it's brilliant.","{m}. A deep sacrifice. You wouldn't understand."],
+    great:["{m}. Great, as usual.","{m}. I saw this 30 moves ago."],
+    best:["{m}. The best move. Obviously.","{m}. Perfect. I don't make any other kind of move."],
+    bookB:["{m}. From my own opening book. I wrote it."],
+    bookM:["{m}. Copied from a book. Classic beginner.","{m}. Everyone plays this. Very original."],
+    good:["{m}. Fine. Lucky.","{m}. Even a broken clock is right twice a day."],
+    inaccuracy:["{m}. Inaccurate. I expected more. Actually, I didn't.","{m}. Not terrible. Not good either."],
+    mistake:["{m}. A mistake. I felt sorry for you.","{m}. This is where you started losing. Well, you were losing from the start."],
+    miss:["{m}. You missed my gift. I was being generous.","{m}. I left you something nice and you didn't even notice."],
+    blunder:["{m}. A blunder. I laughed out loud.","{m}. I had to read this move twice. Terrible.","{m}. My engine crashed from laughing."],
+    sum:["My accuracy: 100. As always. Yours: {a}. We'll work on it.","I analyzed everything. I was perfect. You were... there."],
+    sumWin:["You won? The analysis shows you played terribly. So actually I won.","The board says you won. The analysis says I did. The analysis is right."],
+    sumDraw:["A draw. In the analysis I won by a lot.","A draw on the board. In my head I won."]},
   dumb:{
     ep:["En passant? That's not a real rule. Someone made it up on the internet.","Capturing a pawn that isn't on the square you moved to? That's not chess."],
     under:["A pawn can only become a queen. Everyone knows that.","Who promotes to a {p}? Nobody. So it's not allowed."],
@@ -349,7 +418,7 @@ en:{
   lose:{h:"GM Infinity won",mate:"Checkmate. He's already offering to explain where you went wrong."},
   draw:{h:"Draw",apology:"GM Infinity apologized until it became a draw.",stalemate:"Stalemate: no legal move, and no check.",material:"Only the kings are left. Nobody can win like that.",long:"300 moves! Time's up."},
  },
- UI:{title:"Chaos Chess",board:"Game board",promo:"Promote to?",newg:"New game",peek:"View board",undo:"Undo",gm:"Infinity",me:"You",nameL:"Your name",flagL:"Your country",flagQ:"Search for a country",earth:"Earth",picL:"Your picture",picPick:"Choose a picture",picDel:"Remove picture",picBad:"That picture couldn't be opened.",w:"White",b:"Black",inp:"Message to GM Infinity",credit:"Pieces: Colin M.L. Burnett, licensed GPLv2+. Flags: Twemoji, licensed CC-BY 4.0.",yours:", yours",his:", GM Infinity's",typing:"GM Infinity is typing",undone:"Move taken back.",noUndo:"There's no move to take back.",lvl:"Chaos level: ",introW:"Coin toss: you're White, you start.",introB:"Coin toss: you're Black, GM Infinity opens.",hint:"Drag to move · Type to talk",legalYes:"That IS legal!",legalNo:"That's illegal!"},
+ UI:{title:"Chaos Chess",board:"Game board",promo:"Promote to?",newg:"New game",peek:"View board",undo:"Undo",gm:"Infinity",me:"You",anaB:"Analyze game",anaBy:"Analysis by GM Infinity",anaAcc:"Accuracy",anaRate:"Game rating",anaWait:"GM Infinity is analyzing the game...",anaX:"Close",anaFirst:"To the start",anaPrev:"Previous move",anaNext:"Next move",anaLast:"To the end",cats:{brilliant:"Brilliant",great:"Great",best:"Best",excellent:"Excellent",good:"Good",book:"Book",inaccuracy:"Inaccuracy",mistake:"Mistake",miss:"Miss",blunder:"Blunder"},nameL:"Your name",flagL:"Your country",flagQ:"Search for a country",earth:"Earth",picL:"Your picture",picPick:"Choose a picture",picDel:"Remove picture",picBad:"That picture couldn't be opened.",w:"White",b:"Black",inp:"Message to GM Infinity",credit:"Pieces: Colin M.L. Burnett, licensed GPLv2+. Flags: Twemoji, licensed CC-BY 4.0.",yours:", yours",his:", GM Infinity's",typing:"GM Infinity is typing",undone:"Move taken back.",noUndo:"There's no move to take back.",lvl:"Chaos level: ",introW:"Coin toss: you're White, you start.",introB:"Coin toss: you're Black, GM Infinity opens.",hint:"Drag to move · Type to talk",legalYes:"That IS legal!",legalNo:"That's illegal!"},
 },
 };
 const LVL=[{max:2,rev:.5},{max:4,rev:.85},{max:7,rev:1}];
@@ -368,6 +437,9 @@ function setLang(l){
   const T=(s,v)=>{$(s).textContent=v};
   T("#promoH",UI.promo);T("#again",UI.newg);T("#peek",UI.peek);T("#gmN",UI.gm);T("#inpL",UI.inp);T("#credit",UI.credit);T("#undoB span",UI.undo);T("#tipl",UI.hint);T("#newB span",UI.newg);
   youTexts();
+  T("#endUndo",UI.undo);T("#anaB",UI.anaB);T("#anaX",UI.anaX);T("#anaAccL",UI.anaAcc);
+  for(const[k,v]of[["#anaFirst",UI.anaFirst],["#anaPrev",UI.anaPrev],["#anaNext",UI.anaNext],["#anaLast",UI.anaLast]])$(k).setAttribute("aria-label",v);
+  if(ANA&&ANA.on)anaShow(ANA.i);
 }
 setLang(pickLang());
 const KN=[[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]];
@@ -811,6 +883,7 @@ const engMs=()=>Math.max(25,600*SPEED);
 const inList=(e,list)=>e&&list.find(x=>x.fr==e.fr&&x.fc==e.fc&&x.tr==e.tr&&x.tc==e.tc&&(x.promo||"")==(e.promo||""));
 // a job for the engine: the best move in d.S, or (d.rank) a score for the position before the cheat and for every way it could go
 function work(d,E){
+  if(d.evals)return d.evals.map(x=>E.value(x.S,x.turn,d.d,d.cap));
   if(!d.rank)return E.best(d.S,d.ms);
   return{base:E.value(d.base.S,d.base.turn,1,d.cap),v:d.cands.map(c=>E.value(c.S,c.turn,1,d.cap))};
 }
@@ -1101,7 +1174,7 @@ function render(o={}){
   PL=!G.over&&G.turn==G.me?legal(G,G.me):[];
   renderSquares();renderPieces(G.b,o);renderMarks();
   renderEval();
-  $("#youC").textContent="("+(G.me=="w"?UI.w:UI.b)+")";$("#undoB").disabled=!canUndo();
+  $("#youC").textContent="("+(G.me=="w"?UI.w:UI.b)+")";$("#undoB").disabled=!canUndo();$("#endUndo").disabled=!canUndo();$("#anaB").disabled=!(G.recN>0);
   const thinking=!!(busy&&!G.over&&G.turn==G.bot);setTyping(thinking);
   if(G.over&&!G.peek){$("#endH").textContent=END[G.over.res].h;$("#endP").textContent=END[G.over.res][G.over.why]||"";$("#end").hidden=false}
   else $("#end").hidden=true;
@@ -1137,7 +1210,120 @@ function addMsg(m,instant){
 }
 function say(w,t){const m={w,t,dir:LANG=="he"?"rtl":"ltr"};LOG.push(m);if(LOG.length>90)LOG.shift();addMsg(m)}
 
+/* ---------- the game analysis: GM Infinity grades every move, his own always well and yours always badly.
+   The engine really measures every move; then his ego turns the grades around. ---------- */
+var REC=[],ANA={on:false,i:-1,rows:null,key:null};
+const CATS=["brilliant","great","best","excellent","good","book","inaccuracy","mistake","miss","blunder"];
+const CSYM={brilliant:"!!",great:"!",best:"★",excellent:"✓",good:"+",book:"≡",inaccuracy:"?!",mistake:"?",miss:"✕",blunder:"??"};
+function recPush(e){REC.length=G.recN||0;REC.push(e);G.recN=REC.length}
+function diffLabel(a,b){
+  const out=[];
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++){const x=a[r][c],y=b[r][c];if(y&&(!x||x.id!=y.id||x.t!=y.t))out.push(LT[y.t]+(x?"x":"")+sqn(r,c))}
+  if(!out.length)for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(a[r][c]&&!b[r][c])out.push("✕"+sqn(r,c));
+  return out.slice(0,2).join(" ")||"…";
+}
+const acIcon=c=>'<i class="ac '+c+'" aria-hidden="true">'+CSYM[c]+'</i>';
+const esc=s=>String(s).replace(/[&<>"]/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[ch]);
+const trueCat=l=>l==null?"good":l<=15?"best":l<=40?"excellent":l<=90?"good":l<=180?"inaccuracy":l<=350?"mistake":"blunder";
+function anaGrade(rec,vals){
+  const cl=v=>v==null?null:Math.max(-2000,Math.min(2000,v)),rows=[],counts={bot:{},me:{}};
+  let nMe=0,nBot=0,accSum=0,accN=0,botLoss=0;
+  rec.forEach((e,i)=>{
+    const me=e.by=="me",b0=JSON.parse(e.b0),b1=JSON.parse(e.b1),mover=me?G.me:G.bot,other=opp(mover);
+    const v0=cl(vals[2*i]);let v1=cl(vals[2*i+1]);
+    if(v1==null&&findKing(b1,G.me)&&findKing(b1,G.bot)&&!legal({b:b1,ep:null},other).length){const w=inCheck(b1,other)?2000:0;v1=mover==G.bot?w:-w}
+    const loss=v0==null||v1==null?null:me?v1-v0:v0-v1;
+    const n=(B,col)=>B.flat().filter(p=>p&&p.c==col).length,took=n(b1,other)<n(b0,other),t=trueCat(loss);
+    let cat,pool;
+    if(me){
+      nMe++;if(loss!=null){accSum+=100*Math.exp(-Math.max(0,loss)/300);accN++}
+      if(nMe<=2&&e.k=="legal"&&(loss==null||loss<=90)){cat="book";pool="bookM"}
+      else if(botLoss>=300&&loss!=null&&loss>=150){cat="miss";pool="miss"}
+      else{cat=t=="best"?(took?"good":"inaccuracy"):t=="excellent"?"inaccuracy":t=="good"||t=="inaccuracy"?"mistake":"blunder";pool=cat}
+      botLoss=0;
+    }else{
+      nBot++;botLoss=loss||0;
+      if(e.k!="legal"){cat="brilliant";pool="botCheat"}
+      else if(nBot<=2){cat="book";pool="bookB"}
+      else if(t=="best"){cat=took?"great":"best";pool=cat}
+      else if(t=="excellent"||t=="good"){cat="great";pool="great"}
+      else{cat="brilliant";pool="botFake"}
+    }
+    const side=me?"me":"bot";counts[side][cat]=(counts[side][cat]||0)+1;
+    rows.push({by:e.by,s:e.s,k:e.k,cat,pool,pick:Math.floor(Math.random()*6),b1:e.b1,hi:e.hi,v1,loss});
+  });
+  ANA.rows=rows;ANA.counts=counts;
+  ANA.acc=accN?Math.round(accSum/accN*5)/10:0;            // his ego: your real accuracy, cut in half
+  ANA.rate=Math.round(100+ANA.acc*5);ANA.sumPick=Math.floor(Math.random()*6);
+}
+const anaLine=r=>{const P=L.ana[r.pool];return fill(P[r.pick%P.length],{m:ISO(r.s)})};
+function anaSumLine(){const P=L.ana[G.over&&G.over.res=="win"?"sumWin":G.over&&G.over.res=="draw"?"sumDraw":"sum"];return fill(P[ANA.sumPick%P.length],{a:ANA.acc.toFixed(1)})}
+function anaEval(v){
+  if(v==null)return;
+  const w=(G.bot=="w"?v:-v)/100,mate=Math.abs(v)>=1900,flip=G.me=="b",wEnd=w>=0;
+  $("#evf").style.height=(mate?(w>0?100:0):Math.min(95,Math.max(5,100/(1+Math.exp(-.45*w)))))+"%";
+  const n=$("#evn");n.textContent=mate?"M":Math.abs(w).toFixed(1);n.classList.toggle("top",wEnd==flip);n.classList.toggle("onb",!wEnd);
+}
+function anaHead(){
+  $("#anaAccM").textContent=ANA.rows?ANA.acc.toFixed(1):"…";$("#anaMeN").textContent=nmI.value.trim()||UI.me;
+  fitName();const t=$("#anaMeT");t.classList.toggle("has",!!myPic);t.style.backgroundImage=myPic?'url("'+myPic+'")':"";
+}
+function anaOpen(){
+  if(!G||!G.over||!(G.recN>0)||ANA.on)return;
+  closePops();
+  const rec=REC.slice(0,G.recN),key=G.recN+"|"+rec[rec.length-1].b1;
+  Object.assign(ANA,{on:true,i:-1,finalB:JSON.stringify(G.b),finalHi:G.hi});G.peek=1;
+  $("#stage").classList.add("anaOn");$("#ana").hidden=false;$("#anaSay").hidden=false;render();
+  if(ANA.rows&&ANA.key==key)return anaShow(-1);
+  ANA.rows=null;ANA.key=key;anaHead();
+  const say=$("#anaSay");say.classList.add("typing");say.querySelector(".mt").innerHTML="<i></i><i></i><i></i>";
+  $("#anaBody").innerHTML='<p class="awt">'+esc(UI.anaWait)+'</p>';
+  for(const k of["#anaFirst","#anaPrev","#anaNext","#anaLast"])$(k).disabled=true;
+  const evals=[];
+  for(const e of rec){const mover=e.by=="me"?G.me:G.bot;
+    evals.push({S:{b:JSON.parse(e.b0),ep:null,bot:G.bot},turn:mover},{S:{b:JSON.parse(e.b1),ep:null,bot:G.bot},turn:opp(mover)})}
+  ask({evals,d:3,cap:5000},6000,vals=>{
+    if(!ANA.on||ANA.key!=key)return;
+    anaGrade(rec,vals||[]);anaShow(-1);
+  });
+}
+function anaShow(i){
+  const R=ANA.rows;if(!ANA.on||!R)return;
+  i=ANA.i=Math.max(-1,Math.min(R.length-1,i));
+  const r=i>=0?R[i]:null;
+  G.b=JSON.parse(r?r.b1:ANA.finalB);G.hi=r?r.hi:ANA.finalHi;
+  render();
+  if(r)anaEval(r.v1);
+  const bd=$("#abdg");
+  if(r&&r.hi&&r.hi.length){const t=r.hi[r.hi.length-1],[dr,dc]=pos(t[0],t[1]);bd.className="abdg ac "+r.cat;bd.textContent=CSYM[r.cat];bd.style.left=(dc+1)*12.5+"%";bd.style.top=dr*12.5+"%";bd.hidden=false}
+  else bd.hidden=true;
+  const say=$("#anaSay");say.classList.remove("typing");say.dir=LANG=="he"?"rtl":"ltr";say.querySelector(".mt").textContent=r?anaLine(r):anaSumLine();
+  anaHead();
+  const body=$("#anaBody");
+  if(!r){
+    let s='<div class="asum"><div class="asr ar"><b>∞</b><span>'+esc(UI.anaRate)+'</span><b>'+ANA.rate+'</b></div>';
+    for(const c of CATS)s+='<div class="asr"><b>'+(ANA.counts.bot[c]||0)+'</b><span>'+acIcon(c)+esc(UI.cats[c])+'</span><b>'+(ANA.counts.me[c]||0)+'</b></div>';
+    body.innerHTML=s+'</div>';body.scrollTop=0;
+  }else{
+    let s='<div class="amv">';
+    for(let j=0;j<R.length;j+=2){
+      s+='<span class="n">'+(j/2+1)+'.</span>';
+      for(const q of[j,j+1])s+=q<R.length?'<button type="button" class="amc'+(q==i?' on':'')+'" data-i="'+q+'" title="'+esc(UI.cats[R[q].cat])+'">'+acIcon(R[q].cat)+'<span>'+esc(R[q].s)+'</span></button>':'<span></span>';
+    }
+    body.innerHTML=s+'</div>';
+    const on=body.querySelector(".amc.on");if(on)on.scrollIntoView({block:"nearest"});
+  }
+  $("#anaFirst").disabled=$("#anaPrev").disabled=i<0;$("#anaNext").disabled=$("#anaLast").disabled=i>=R.length-1;
+}
+function anaClose(){
+  if(!ANA.on)return;
+  ANA.on=false;
+  $("#stage").classList.remove("anaOn");$("#ana").hidden=true;$("#anaSay").hidden=true;$("#abdg").hidden=true;
+  G.b=JSON.parse(ANA.finalB);G.hi=ANA.finalHi;G.peek=0;render();fitName();
+}
+
 function onSq(r,c){
+  if(G&&G.over&&G.peek&&!ANA.on){G.peek=0;return render()}
   if(!G||G.over||busy||G.turn!=G.me)return;
   if(sel){
     const ms=PL.filter(m=>m.fr==sel[0]&&m.fc==sel[1]&&m.tr==r&&m.tc==c);
@@ -1215,6 +1401,7 @@ function dumb(S,m){
 }
 function playerMove(m,typed){
   HIST.push({s:JSON.stringify(G),bs:JSON.stringify(G.b)});if(HIST.length>200)HIST.shift();
+  const b0=JSON.stringify(G.b),real=!m.cheat||(!m.spawn&&pseudo(G,m.fr,m.fc).some(x=>x.tr==m.tr&&x.tc==m.tc));
   const snap=JSON.stringify({b:G.b,ep:G.ep,cap:G.cap}),why=dumb(G,m);
   G.talked=0;G.alert=why?1:0; // what it just heard is used up; after catching you it stays suspicious for one move
   let p,s,cap;
@@ -1225,6 +1412,7 @@ function playerMove(m,typed){
     s=LT[p.t]+(cap?"x":"")+sqn(m.tr,m.tc)+(m.promo?"="+m.promo.toUpperCase():"");
   }else{p=G.b[m.fr][m.fc];s=san(G.b,m);cap=play(G,m)}
   s+=mark(G,G.bot);
+  recPush({by:"me",k:real?"legal":"cheat",s,b0,b1:JSON.stringify(G.b),hi:[[m.fr,m.fc],[m.tr,m.tc]]});
   say("me",typed||s);
   G.prev=snap;G.lastPM=[[m.fr,m.fc],[m.tr,m.tc]];G.lastSan=s;G.lastPT=p.t;G.lastBot=null;G.complaints=0;
   G.turn=G.bot;G.plies++;G.hi=G.lastPM;sel=null;
@@ -1249,7 +1437,7 @@ function botTurn(){
   if(!G||G.over)return;
   if(G.cheatPending){
     const cp=G.cheatPending,P=JSON.parse(G.prev);G.cheatPending=null;
-    G.b=P.b;G.ep=P.ep;G.cap=P.cap;G.plies--;
+    G.b=P.b;G.ep=P.ep;G.cap=P.cap;G.plies--;G.recN=Math.max(0,(G.recN||0)-1);
     G.turn=G.me;G.lastBot={k:"reject"};G.lastK=null;G.hi=G.lastPM;busy=false;
     say("bot",fill(R2(L.reject),{m:ISO(G.lastSan),why:fill(R2(L.dumb[cp.why]),{p:nm(cp.p)})}));
     return render();
@@ -1268,8 +1456,9 @@ function honest(Lg){
   const G0=G;
   think(G,engMs(),e=>{
     if(G!==G0||G.over||G.turn!=G.bot)return;
-    const m=inList(e,Lg)||guess(G,Lg),p=G.b[m.fr][m.fc],sn=san(G.b,m),cap=play(G,m),s=sn+mark(G,G.me);
+    const m=inList(e,Lg)||guess(G,Lg),p=G.b[m.fr][m.fc],sn=san(G.b,m),b0=JSON.stringify(G.b),cap=play(G,m),s=sn+mark(G,G.me);
     G.turn=G.me;G.plies++;G.lastK=null;G.lastBot={k:"legal"};G.hi=[[m.fr,m.fc],[m.tr,m.tc]];
+    recPush({by:"bot",k:"legal",s,b0,b1:JSON.stringify(G.b),hi:G.hi});
     render();
     say("bot",ann(s,reason(G,cap,m.promo||p.t,m.tr,m.tc)));
     afterBot();
@@ -1278,6 +1467,7 @@ function honest(Lg){
 function commit(ev){
   const T=ev.T;
   T.turn=T.me;T.plies++;T.lastK=ev.k;T.lastBot={k:ev.k};T.hi=ev.hi||null;
+  REC.length=T.recN||0;REC.push({by:"bot",k:ev.k,s:diffLabel(G.b,T.b),b0:JSON.stringify(G.b),b1:JSON.stringify(T.b),hi:T.hi});T.recN=REC.length;
   G=T;
   say("bot",ev.say);
   if(ev.mid){busy=true;renderPieces(ev.mid.b);later(()=>{render();afterBot()},650)}
@@ -1367,9 +1557,10 @@ function finish(res,why,nice){
   say("bot",R2(res=="win"?L.lose:res=="lose"?L.win:L.draw));
 }
 function newGame(){
+  anaClose();REC=[];ANA.rows=null;ANA.key=null;
   stopThink();timers.forEach(clearTimeout);timers=[];busy=false;sel=null;HIST=[];
   const me=Math.random()<.5?"w":"b";
-  G={b:initBoard(),ep:null,cap:{w:[],b:[]},me,bot:opp(me),turn:"w",over:null,peek:0,revived:0,lastK:null,plies:0,nid:100,prev:null,lastPM:null,lastSan:null,lastPT:null,lastBot:null,botPrev:null,complaints:0,hi:null,cheatPending:null};
+  G={b:initBoard(),ep:null,cap:{w:[],b:[]},me,bot:opp(me),turn:"w",over:null,peek:0,revived:0,lastK:null,plies:0,nid:100,prev:null,lastPM:null,lastSan:null,lastPT:null,lastBot:null,botPrev:null,complaints:0,hi:null,cheatPending:null,recN:0};
   gen++;streamQ=Promise.resolve();typingEl=null;
   MK.clear();AR.clear();drag=null;rdown=null;
   LOG=[];logEl.innerHTML="";for(const e of els.values())e.remove();els.clear();
@@ -1387,6 +1578,7 @@ function setLvl(i,talk){
 // Undo: back to the position before your last move (his answer goes too). A move he already threw out is skipped.
 const canUndo=()=>!!G&&(HIST.length>1||(HIST.length==1&&HIST[0].bs!=JSON.stringify(G.b)));
 function undo(){
+  anaClose();
   if(!canUndo()){say("sys",UI.noUndo);return}
   stopThink();timers.forEach(clearTimeout);timers=[];busy=false;sel=null;drag=null;
   let e=HIST.pop();if(e.bs==JSON.stringify(G.b)&&HIST.length)e=HIST.pop();
@@ -1453,10 +1645,15 @@ addEventListener("keydown",e=>{
   if(e.key=="Escape"&&(!flagPop.hidden||!picPop.hidden)){closePops();return}
   if(e.key=="Escape"&&document.activeElement==inp){inp.value="";inp.blur();return}
   const ae=document.activeElement;if(ae&&ae!=inp&&(ae.tagName=="INPUT"||ae.tagName=="TEXTAREA"))return;
+  if(ANA.on){const d={ArrowLeft:-1,ArrowRight:1}[e.key];if(d){e.preventDefault();anaShow(ANA.i+d)}else if(e.key=="Home")anaShow(-1);else if(e.key=="End")anaShow(1e9);else if(e.key=="Escape")anaClose();return}
   if(document.activeElement==inp||e.ctrlKey||e.metaKey||e.altKey||e.key.length!=1||e.key==" ")return;
   inp.focus();
 });
 $("#peek").addEventListener("click",()=>{G.peek=1;render()});
+$("#endUndo").addEventListener("click",undo);$("#anaB").addEventListener("click",anaOpen);$("#anaX").addEventListener("click",anaClose);
+$("#anaFirst").addEventListener("click",()=>anaShow(-1));$("#anaPrev").addEventListener("click",()=>anaShow(ANA.i-1));
+$("#anaNext").addEventListener("click",()=>anaShow(ANA.i+1));$("#anaLast").addEventListener("click",()=>anaShow(1e9));
+$("#anaBody").addEventListener("click",e=>{const b=e.target.closest(".amc");if(b)anaShow(+b.dataset.i)});
 
 function start(d){
   let v=null;try{v=localStorage.getItem("chaosChess.lvl")}catch(e){}
@@ -1469,7 +1666,7 @@ function start(d){
   }else newGame();
   window.claude?.hot?.snapshot?.(()=>({G,LOG,lvl}));
 }
-window.__cc={get G(){return G},set G(v){G=v},marks:()=>({sq:[...MK],ar:[...AR]}),onSq,handleInput,parseMove,set speed(v){SPEED=v},get busy(){return busy},legal,botLegal,inCheck,findKing,playerMove,newGame,setLvl,planCheat,GEN,choose,render,valid,clone,complain,buildSquares,undo,canUndo,setLang,dumb,ENG,get HIST(){return HIST},get LANG(){return LANG}};
+window.__cc={ana:()=>ANA,anaOpen,anaClose,anaShow,get REC(){return REC},get G(){return G},set G(v){G=v},marks:()=>({sq:[...MK],ar:[...AR]}),onSq,handleInput,parseMove,set speed(v){SPEED=v},get busy(){return busy},legal,botLegal,inCheck,findKing,playerMove,newGame,setLvl,planCheat,GEN,choose,render,valid,clone,complain,buildSquares,undo,canUndo,setLang,dumb,ENG,get HIST(){return HIST},get LANG(){return LANG}};
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
