@@ -71,11 +71,31 @@ piece{display:block;background-size:cover;background-repeat:no-repeat}
 .plr.p1{top:64.9cqh}.plr.p2{top:78.1cqh}
 .tile{flex:none;width:8.9cqh;height:8.6cqh;border-radius:.5cqh;overflow:hidden;margin-right:2.4cqh}
 .tile.t1{background:#42024c var(--owl) center/cover no-repeat}
-.tile.t2{background:#4b4847}.tile svg{display:block;width:100%;height:100%}
+.tile.t2{background:#4b4847 center/cover no-repeat}.tile svg{display:block;width:100%;height:100%}
+button.tile{display:block;border:0;padding:0;cursor:pointer}#picB.has svg{display:none}
+#picB:hover,#picB:focus-visible{outline:.35cqh solid #fff;outline-offset:.2cqh}
+.nmI{background:none;border:0;padding:0;height:3.5cqh;min-width:2em;color:#fff;caret-color:#fff;outline:0;border-radius:0}
+.nmI::placeholder{color:#fff;opacity:1}.nmI:focus::placeholder{color:#777}
+.nmI:hover,.nmI:focus{box-shadow:0 .3cqh 0 rgba(255,255,255,.45)}
 .gm{margin:.45cqh 1.1cqh 0 0;height:3cqh;padding:0 .8cqh;border-radius:.4cqh;background:#b33a3e;color:#fff;font:700 2.1cqh/3cqh Heebo,sans-serif}
 .pn{margin-top:.25cqh;font:700 3.1cqh/3.5cqh Heebo,sans-serif}
 .pr{margin:.25cqh 0 0 1cqh;font:400 3.1cqh/3.5cqh Heebo,sans-serif;color:#9b9b9b}
-.flag{flex:none;width:3.5cqh;height:2.4cqh;margin:.8cqh 0 0 1.4cqh}
+@font-face{font-family:"Twemoji Country Flags";src:url(https://cdn.jsdelivr.net/npm/country-flag-emoji-polyfill@0.1.10/dist/TwemojiCountryFlags.woff2) format("woff2");unicode-range:U+1F1E6-1F1FF;font-display:swap}
+.flag,.fi i{font-family:"Twemoji Country Flags","Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif;font-style:normal}
+.flag{flex:none;height:3.6cqh;margin:0 0 0 1.1cqh;padding:0 .4cqh;border:0;border-radius:.5cqh;background:none;color:#fff;font-size:2.9cqh;line-height:3.6cqh;cursor:pointer}
+.flag:hover,.flag:focus-visible{background:#2b2a28;outline:0}
+.pop{position:absolute;left:1.95cqh;bottom:24cqh;width:56cqh;z-index:6;padding:1.6cqh;border:.2cqh solid #555;border-radius:1cqh;background:#1c1b1a;color:#fff;box-shadow:0 1cqh 3cqh rgba(0,0,0,.6);font:400 2.4cqh/1.35 Heebo,sans-serif}
+.popQ{display:block;width:100%;height:4.8cqh;padding:0 1.2cqh;border:.2cqh solid #555;border-radius:.6cqh;background:#0f0f0f;color:#fff;font:400 2.4cqh/1 Heebo,sans-serif;outline:0}
+.popQ:focus{border-color:#7391bd}
+.flist{display:flex;flex-direction:column;max-height:36cqh;margin-top:1cqh;overflow-y:auto}
+.fi{display:flex;align-items:center;gap:1.2cqh;flex:none;padding:.7cqh 1cqh;border:0;border-radius:.5cqh;background:none;color:#fff;font:400 2.4cqh/1.2 Heebo,sans-serif;text-align:start;cursor:pointer}
+.fi:hover,.fi:focus-visible,.fi.on{background:#34322f;outline:0}.fi i{font-size:2.8cqh}
+.fi.earth{position:sticky;top:0;z-index:1;background:#1c1b1a;border-bottom:.2cqh solid #3a3835;border-radius:0}.fi.earth:hover,.fi.earth.on{background:#34322f}
+.priv{margin:0 0 1.5cqh;font:700 2.5cqh/1.35 Heebo,sans-serif;text-align:left}
+.pbt{display:flex;gap:1.2cqh}
+.pb2{flex:1;height:5.4cqh;border:0;border-radius:.7cqh;background:#3c3a37;color:#fff;font:700 2.4cqh/1 Heebo,sans-serif;cursor:pointer}
+.pb2.g{background:#81b64c}.pb2:hover,.pb2:focus-visible{filter:brightness(1.15);outline:0}
+.perr{margin:1.2cqh 0 0;color:#ff8a80}
 .cc{position:absolute;left:0;right:0;bottom:1.4cqh;padding:0 1.6cqh;z-index:2;text-align:center}
 .log{display:flex;flex-direction:column;align-items:center;gap:.5cqh}
 .msg{display:none;max-width:100%}
@@ -120,19 +140,90 @@ piece{display:block;background-size:cover;background-repeat:no-repeat}
     <div class="ovl" id="end" hidden><div class="box"><h2 id="endH"></h2><p id="endP"></p><div class="btns"><button class="btn g" id="again" type="button">New game</button><button class="btn" id="peek" type="button">View board</button></div></div></div>
   </div>
   <div class="side">
-    <div class="ttl" aria-hidden="true"><b>Chess Games</b><span>GM Infinity vs. You</span></div>
+    <div class="ttl" aria-hidden="true"><b>Chess Games</b><span id="vsT">GM Infinity vs. You</span></div>
         <div class="plr p1"><div class="tile t1" aria-hidden="true"></div><span class="gm">GM</span><bdi class="pn" id="gmN">Infinity</bdi><span class="pr nines" aria-label="(∞)">(999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999)</span><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#5b9bd5"/><circle cx="15" cy="10" r="5.6" fill="none" stroke="#fff" stroke-width="1.5"/><path d="M9.4 10h11.2M15 4.4v11.2M11 6.5q4 3.5 8 0M11 13.5q4-3.5 8 0" fill="none" stroke="#fff" stroke-width="1"/></svg></div>
-    <div class="plr p2"><div class="tile t2" aria-hidden="true"><svg viewBox="0 0 100 100"><circle cx="50" cy="38" r="17" fill="#8d8a86"/><path d="M18 100c2-24 15-36 32-36s30 12 32 36Z" fill="#8d8a86"/></svg></div><bdi class="pn" id="youN">You</bdi><span class="pr" id="youC">(White)</span><svg class="flag" viewBox="0 0 30 22" aria-hidden="true"><rect width="30" height="22" fill="#fff"/><rect y="2.4" width="30" height="3.2" fill="#0038b8"/><rect y="16.4" width="30" height="3.2" fill="#0038b8"/><path d="M15 6.6l3.5 6.1h-7zM15 15.4l-3.5-6.1h7z" fill="none" stroke="#0038b8" stroke-width="1"/></svg></div>
+    <div class="plr p2"><button type="button" class="tile t2" id="picB" aria-label="Your picture" aria-haspopup="dialog"><svg viewBox="0 0 100 100"><circle cx="50" cy="38" r="17" fill="#8d8a86"/><path d="M18 100c2-24 15-36 32-36s30 12 32 36Z" fill="#8d8a86"/></svg></button><input class="pn nmI" id="youN" maxlength="16" spellcheck="false" autocomplete="off" dir="auto" placeholder="You" aria-label="Your name"><span class="pr" id="youC">(White)</span><button type="button" class="flag" id="flagB" aria-label="Your country" aria-haspopup="dialog">&#x1F30D;</button></div>
+    <div class="pop" id="flagPop" hidden><input class="popQ" id="flagQ" type="search" autocomplete="off" spellcheck="false" placeholder="Search for a country" aria-label="Search for a country"><div class="flist" id="flagL"></div></div>
+    <div class="pop" id="picPop" hidden><p class="priv" dir="ltr" lang="en">Your picture is 100% private. It stays on this device only and is never uploaded or shared with anyone.</p><div class="pbt"><button type="button" class="pb2 g" id="picPick">Choose a picture</button><button type="button" class="pb2" id="picDel">Remove picture</button></div><p class="perr" id="picErr" hidden></p><input type="file" id="picF" accept="image/*" hidden></div>
     <div class="tipl" id="tipl">Drag to move · Type to talk</div>
     <div class="ctl"><button class="cb" id="undoB" type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Undo</span></button><button class="cb g" id="newB" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg><span>New game</span></button></div>
     <div class="cam"><div class="cc"><div class="log" id="log" aria-live="polite"></div><form class="inbar" id="inbar" autocomplete="off"><label class="sr" for="inp" id="inpL">Message to GM Infinity</label><input id="inp" dir="auto" maxlength="200" placeholder=" "></form></div></div>
   </div>
 </div>
-<div class="credit" id="credit">Pieces: Colin M.L. Burnett, licensed GPLv2+.</div>
+<div class="credit" id="credit">Pieces: Colin M.L. Burnett, licensed GPLv2+. Flags: Twemoji, licensed CC-BY 4.0.</div>
 <script>
 {
 const $=s=>document.querySelector(s);
 const ISO=s=>String.fromCharCode(8296)+s+String.fromCharCode(8297);
+/* ---------- you: your name, your country and your picture, kept only in this browser ---------- */
+const nmI=$("#youN"),vsT=$("#vsT"),flagB=$("#flagB"),flagPop=$("#flagPop"),flagQ=$("#flagQ"),flagL=$("#flagL"),picB=$("#picB"),picPop=$("#picPop"),picF=$("#picF");
+const kept=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const keep=(k,v)=>{try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}};
+const EARTH=String.fromCodePoint(0x1F30D),CODES="AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS XK YE YT ZA ZM ZW".split(" ");
+const flagOf=c=>String.fromCodePoint(...[...c].map(ch=>0x1F1E6+ch.charCodeAt(0)-65));
+let myFlag=kept("chaosChess.flag")||"",myPic=kept("chaosChess.pic")||"",DN=null;
+if(!CODES.includes(myFlag))myFlag="";
+const DNen=(()=>{try{return new Intl.DisplayNames(["en"],{type:"region"})}catch(e){return null}})();
+const regionName=c=>{try{if(!DN||DN.l!=LANG)DN={l:LANG,f:new Intl.DisplayNames([LANG],{type:"region"})};return DN.f.of(c)||c}catch(e){return c}};
+const mctx=document.createElement("canvas").getContext("2d");
+// the name line is as wide as what is written in it; the title follows the name and shrinks to fit
+function fitName(){
+  const s=getComputedStyle(nmI),fs=parseFloat(s.fontSize)||1;
+  mctx.font=s.fontWeight+" "+s.fontSize+" "+s.fontFamily;
+  nmI.style.width=((mctx.measureText(nmI.value||nmI.placeholder).width+3)/fs)+"em";
+  vsT.textContent="GM Infinity vs. "+(nmI.value.trim()||"You");
+  vsT.style.fontSize="";const sw=vsT.scrollWidth,cw=vsT.clientWidth;if(sw>cw)vsT.style.fontSize=(5.1*cw/sw)+"cqh";
+  const tip=$("#tipl"),row=$(".plr.p2");tip.style.visibility="";   // the help line steps aside when a long name reaches it
+  if(row.getBoundingClientRect().right+6>tip.getBoundingClientRect().left)tip.style.visibility="hidden";
+}
+function showFlag(){flagB.textContent=myFlag?flagOf(myFlag):EARTH;flagB.title=myFlag?regionName(myFlag):UI.earth}
+function showPic(){picB.classList.toggle("has",!!myPic);picB.style.backgroundImage=myPic?'url("'+myPic+'")':"";$("#picDel").hidden=!myPic}
+function listFlags(){
+  const q=flagQ.value.trim().toLowerCase();
+  const all=[{c:"",n:UI.earth,f:EARTH}].concat(CODES.map(c=>({c,n:regionName(c),f:flagOf(c)})).filter(x=>x.n!=x.c).sort((a,b)=>a.n.localeCompare(b.n,LANG)));
+  flagL.innerHTML="";
+  for(const x of all){
+    if(q&&!x.n.toLowerCase().includes(q)&&!(x.c&&(x.c.toLowerCase()==q||(DNen&&(DNen.of(x.c)||"").toLowerCase().includes(q)))))continue;
+    const b=document.createElement("button"),i=document.createElement("i"),s=document.createElement("span");
+    b.type="button";b.className="fi"+(x.c?"":" earth")+(x.c==myFlag?" on":"");b.dataset.c=x.c;i.textContent=x.f;s.textContent=x.n;b.append(i,s);flagL.append(b);
+  }
+}
+function openPop(p){closePops();p.dir=document.documentElement.dir;p.hidden=false}
+function closePops(){flagPop.hidden=true;picPop.hidden=true}
+// texts that change with the language
+function youTexts(){
+  nmI.placeholder=UI.me;nmI.setAttribute("aria-label",UI.nameL);flagB.setAttribute("aria-label",UI.flagL);picB.setAttribute("aria-label",UI.picL);
+  flagQ.placeholder=UI.flagQ;flagQ.setAttribute("aria-label",UI.flagQ);$("#picPick").textContent=UI.picPick;$("#picDel").textContent=UI.picDel;
+  closePops();showFlag();fitName();
+}
+nmI.value=kept("chaosChess.name")||"";
+nmI.addEventListener("input",()=>{keep("chaosChess.name",nmI.value.trim());fitName()});
+nmI.addEventListener("keydown",e=>{if(e.key=="Enter"||e.key=="Escape"){e.preventDefault();nmI.blur()}});
+nmI.addEventListener("blur",()=>{nmI.value=nmI.value.trim();fitName()});
+flagB.addEventListener("click",()=>{
+  if(!flagPop.hidden)return closePops();
+  openPop(flagPop);flagQ.value="";listFlags();flagQ.focus();
+  const on=flagL.querySelector(".on");if(on)on.scrollIntoView({block:"nearest"});
+});
+flagQ.addEventListener("input",listFlags);
+flagQ.addEventListener("keydown",e=>{if(e.key=="Enter"){const b=flagL.querySelector(".fi");if(b)b.click()}});
+flagL.addEventListener("click",e=>{const b=e.target.closest(".fi");if(!b)return;myFlag=b.dataset.c;keep("chaosChess.flag",myFlag);showFlag();closePops()});
+picB.addEventListener("click",()=>{if(!picPop.hidden)return closePops();openPop(picPop);$("#picErr").hidden=true});
+$("#picPick").addEventListener("click",()=>picF.click());
+$("#picDel").addEventListener("click",()=>{myPic="";keep("chaosChess.pic","");showPic();closePops()});
+// the picture is cut to a square and shrunk to 192 pixels here, in the page; it is never sent anywhere
+picF.addEventListener("change",async()=>{
+  const f=picF.files&&picF.files[0];picF.value="";if(!f)return;
+  const err=$("#picErr");err.hidden=true;
+  try{
+    const bm=await createImageBitmap(f),s=Math.min(bm.width,bm.height),c=document.createElement("canvas");c.width=c.height=192;
+    c.getContext("2d").drawImage(bm,(bm.width-s)/2,(bm.height-s)/2,s,s,0,0,192,192);if(bm.close)bm.close();
+    myPic=c.toDataURL("image/jpeg",.86);keep("chaosChess.pic",myPic);showPic();closePops();
+  }catch(e){err.textContent=UI.picBad;err.hidden=false}
+});
+document.addEventListener("pointerdown",e=>{if(!e.target.closest(".pop,#flagB,#picB"))closePops()},true);
+showPic();
+if(document.fonts)document.fonts.ready.then(fitName);
 const CG={k:"king",q:"queen",r:"rook",b:"bishop",n:"knight",p:"pawn"};
 let LANG="en",L,NAME,END,UI;
 const VAL={k:0,q:9,r:5,b:3,n:3,p:1};
@@ -193,7 +284,7 @@ he:{
   lose:{h:"GM Infinity ניצח",mate:"שח מט. הוא כבר מציע להסביר לך איפה טעית."},
   draw:{h:"תיקו",apology:"GM Infinity התנצל עד שיצא תיקו.",stalemate:"פט: אין מהלך חוקי, ואין שח.",material:"נשארו רק המלכים. אי אפשר לנצח ככה.",long:"300 מהלכים! נגמר הזמן."},
  },
- UI:{title:"שחמט כאוס",board:"לוח המשחק",promo:"למה להכתיר?",newg:"משחק חדש",peek:"לראות את הלוח",undo:"חזור",gm:"Infinity",me:"אתה",w:"לבן",b:"שחור",inp:"הודעה ל-GM Infinity",credit:"כלים: Colin M.L. Burnett, ברישיון "+ISO("GPLv2+")+".",yours:" שלך",his:" של GM Infinity",typing:"GM Infinity כותב",undone:"המהלך בוטל.",noUndo:"אין מהלך לבטל.",lvl:"רמת כאוס: ",introW:"הגרלה: אתה לבן, אתה מתחיל.",introB:"הגרלה: אתה שחור, GM Infinity פותח.",hint:"גרור כדי לזוז · תקליד כדי לדבר",legalYes:"זה כן חוקי!",legalNo:"זה לא חוקי!"},
+ UI:{title:"שחמט כאוס",board:"לוח המשחק",promo:"למה להכתיר?",newg:"משחק חדש",peek:"לראות את הלוח",undo:"חזור",gm:"Infinity",me:"אתה",nameL:"השם שלך",flagL:"המדינה שלך",flagQ:"חפש מדינה",earth:"כדור הארץ",picL:"התמונה שלך",picPick:"בחר תמונה",picDel:"הסר תמונה",picBad:"לא הצלחתי לפתוח את התמונה הזאת.",w:"לבן",b:"שחור",inp:"הודעה ל-GM Infinity",credit:"כלים: Colin M.L. Burnett, ברישיון "+ISO("GPLv2+")+". דגלים: Twemoji, ברישיון "+ISO("CC-BY 4.0")+".",yours:" שלך",his:" של GM Infinity",typing:"GM Infinity כותב",undone:"המהלך בוטל.",noUndo:"אין מהלך לבטל.",lvl:"רמת כאוס: ",introW:"הגרלה: אתה לבן, אתה מתחיל.",introB:"הגרלה: אתה שחור, GM Infinity פותח.",hint:"גרור כדי לזוז · תקליד כדי לדבר",legalYes:"זה כן חוקי!",legalNo:"זה לא חוקי!"},
 },
 en:{
  NAME:{k:"king",q:"queen",r:"rook",b:"bishop",n:"knight",p:"pawn"},
@@ -250,7 +341,7 @@ en:{
   lose:{h:"GM Infinity won",mate:"Checkmate. He's already offering to explain where you went wrong."},
   draw:{h:"Draw",apology:"GM Infinity apologized until it became a draw.",stalemate:"Stalemate: no legal move, and no check.",material:"Only the kings are left. Nobody can win like that.",long:"300 moves! Time's up."},
  },
- UI:{title:"Chaos Chess",board:"Game board",promo:"Promote to?",newg:"New game",peek:"View board",undo:"Undo",gm:"Infinity",me:"You",w:"White",b:"Black",inp:"Message to GM Infinity",credit:"Pieces: Colin M.L. Burnett, licensed GPLv2+.",yours:", yours",his:", GM Infinity's",typing:"GM Infinity is typing",undone:"Move taken back.",noUndo:"There's no move to take back.",lvl:"Chaos level: ",introW:"Coin toss: you're White, you start.",introB:"Coin toss: you're Black, GM Infinity opens.",hint:"Drag to move · Type to talk",legalYes:"That IS legal!",legalNo:"That's illegal!"},
+ UI:{title:"Chaos Chess",board:"Game board",promo:"Promote to?",newg:"New game",peek:"View board",undo:"Undo",gm:"Infinity",me:"You",nameL:"Your name",flagL:"Your country",flagQ:"Search for a country",earth:"Earth",picL:"Your picture",picPick:"Choose a picture",picDel:"Remove picture",picBad:"That picture couldn't be opened.",w:"White",b:"Black",inp:"Message to GM Infinity",credit:"Pieces: Colin M.L. Burnett, licensed GPLv2+. Flags: Twemoji, licensed CC-BY 4.0.",yours:", yours",his:", GM Infinity's",typing:"GM Infinity is typing",undone:"Move taken back.",noUndo:"There's no move to take back.",lvl:"Chaos level: ",introW:"Coin toss: you're White, you start.",introB:"Coin toss: you're Black, GM Infinity opens.",hint:"Drag to move · Type to talk",legalYes:"That IS legal!",legalNo:"That's illegal!"},
 },
 };
 const LVL=[{max:2,rev:.5},{max:4,rev:.85},{max:7,rev:1}];
@@ -267,7 +358,8 @@ function setLang(l){
   document.title=UI.title;d.style.setProperty("--me",JSON.stringify(UI.me+": "));
   $("#board").setAttribute("aria-label",UI.board);
   const T=(s,v)=>{$(s).textContent=v};
-  T("#promoH",UI.promo);T("#again",UI.newg);T("#peek",UI.peek);T("#gmN",UI.gm);T("#youN",UI.me);T("#inpL",UI.inp);T("#credit",UI.credit);T("#undoB span",UI.undo);T("#tipl",UI.hint);T("#newB span",UI.newg);
+  T("#promoH",UI.promo);T("#again",UI.newg);T("#peek",UI.peek);T("#gmN",UI.gm);T("#inpL",UI.inp);T("#credit",UI.credit);T("#undoB span",UI.undo);T("#tipl",UI.hint);T("#newB span",UI.newg);
+  youTexts();
 }
 setLang(pickLang());
 const KN=[[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]];
@@ -1313,7 +1405,9 @@ $("#newB").addEventListener("click",e=>{e.currentTarget.blur();newGame()});
 addEventListener("storage",e=>{if(e.key=="flrot:lang"&&G){setLang(pickLang());render()}});
 const inp=$("#inp");
 addEventListener("keydown",e=>{
+  if(e.key=="Escape"&&(!flagPop.hidden||!picPop.hidden)){closePops();return}
   if(e.key=="Escape"&&document.activeElement==inp){inp.value="";inp.blur();return}
+  const ae=document.activeElement;if(ae&&ae!=inp&&(ae.tagName=="INPUT"||ae.tagName=="TEXTAREA"))return;
   if(document.activeElement==inp||e.ctrlKey||e.metaKey||e.altKey||e.key.length!=1||e.key==" ")return;
   inp.focus();
 });
