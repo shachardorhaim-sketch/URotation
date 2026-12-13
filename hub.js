@@ -267,7 +267,7 @@
 
   // ---------- טקסטים (בכל החלפת שפה) ----------
   function apply(lg) {
-    lang = HT[lg] ? lg : 'he';
+    lang = HT[lg] ? lg : 'en';
     if (title) title.textContent = tx('side');
     nav.setAttribute('aria-label', tx('side'));
     nav.querySelectorAll('.side-item').forEach(b => {
@@ -292,6 +292,6 @@
   document.addEventListener('flrot:lang', e => apply(e.detail));
   let saved = null;
   try { saved = localStorage.getItem('flrot:lang'); } catch (e) {}
-  apply(saved || 'he');
+  apply(saved || 'en');
   render();
 })();

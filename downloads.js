@@ -752,7 +752,7 @@
 
   // ---------- החלפת שפה ----------
   function applyLang(lg) {
-    lang = T[lg] ? lg : 'he';
+    lang = T[lg] ? lg : 'en';
     DOWNLOADS.forEach(d => {
       const card = grid.querySelector('[data-did="'+d.id+'"]');
       if (!card) return;
@@ -773,6 +773,6 @@
   document.addEventListener('flrot:lang', e => applyLang(e.detail));
   let saved = null;
   try { saved = localStorage.getItem('flrot:lang'); } catch (err) {}
-  applyLang(saved || 'he');
+  applyLang(saved || 'en');
 
 })();

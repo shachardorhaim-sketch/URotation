@@ -268,7 +268,7 @@
 
   // ---------- שפה ----------
   function applyLang(lg) {
-    lang = T[lg] ? lg : 'he';
+    lang = T[lg] ? lg : 'en';
     setSamples();
     var rtl = RTL.indexOf(lang) >= 0;
     document.documentElement.lang = lang;
@@ -311,7 +311,9 @@
     });
     var saved = null;
     try { saved = localStorage.getItem('flrot:lang'); } catch (e) {}
-    sel.value = T[saved] ? saved : 'he';
+    // the site opens in English (2026-12-13); the same first-visit rule as platform.js
+    try { if (!localStorage.getItem('flrot:langV2')) { saved = null; localStorage.setItem('flrot:langV2', '1'); } } catch (e) {}
+    sel.value = T[saved] ? saved : 'en';
     sel.onchange = function () { applyLang(sel.value); };
 
     $('#playBtn').onclick = function () { setPlaying(!playing); };

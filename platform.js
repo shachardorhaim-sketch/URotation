@@ -177,7 +177,9 @@ GAMES.forEach(g => {
   const LSK = 'flrot:';
   const save = (k,v)=>{ try{ localStorage.setItem(LSK+k,v); }catch(e){} };
   const load = (k)=>{ try{ return localStorage.getItem(LSK+k); }catch(e){ return null; } };
-  let curLang = load('lang'); if(!LANGS.includes(curLang)) curLang = 'he';
+  // Since 2026-12-13 the site opens in English (Shachar's rule). 'langV2' marks a visitor who already had
+  // that first English visit, so a language chosen after it (here, in the guide or in Ink) is kept.
+  let curLang = load('langV2') ? load('lang') : 'en'; save('langV2', '1'); if(!LANGS.includes(curLang)) curLang = 'en';
   const t = k => (TR[curLang] && TR[curLang][k]) || TR.he[k] || k;
 
   // ---------- CSS ----------
@@ -287,7 +289,7 @@ GAMES.forEach(g => {
   }
 
   function applyLanguage(lang){
-    if(!LANGS.includes(lang)) lang='he';
+    if(!LANGS.includes(lang)) lang='en';
     curLang = lang; save('lang', lang);
     const rtl = RTL.includes(lang);
     document.documentElement.setAttribute('dir', rtl?'rtl':'ltr');
