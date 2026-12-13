@@ -1158,15 +1158,49 @@ function askPromo(ms){
   $("#promoBtns").innerHTML=["q","r","b","n"].map(t=>`<button type="button" class="pb" data-t="${t}" aria-label="${NAME[t]}"><piece class="${pcls(t,G.me)}"></piece></button>`).join("");
   o.onclick=e=>{const b=e.target.closest("button");o.hidden=true;if(b)playerMove(ms.find(m=>m.promo==b.dataset.t));else{sel=null;renderSquares()}};
 }
-// The bot's judge: a fixed, foolish idea of the rules. No dice: the same move always gets the same answer.
-// It calls some legal moves cheating (en passant, promoting to anything but a queen, a pawn taking its queen,
-// long castling), and it is easy to fool: it never looks at checks or at pieces in the way, forgets every
-// castling rule for short castling, mixes up rooks, bishops and queens (all of them may go along any straight
-// or diagonal line), lets knights and kings go anywhere within two squares, lets a pawn step one or two
-// straight ahead or one diagonally forward, and doesn't count pawns, so a new pawn slips by.
-// The one move it always checks properly is a move that takes its king.
+// The bot's brain judges your moves. No dice: the same moment always gets the same answer.
+// It has foolish beliefs: it calls some legal moves cheating (en passant, promoting to anything but a queen,
+// a pawn taking its queen, long castling). It doesn't know the rules well either: it notices a cheat only when
+// the move looks wrong enough to it, and how hard it looks depends on what goes on in its head:
+// - how wrong it looks: a piece one square off looks almost fine, a piece that flies across the board looks crazy;
+// - where it looks: at its own pieces and its king; a cheat far from them is barely seen;
+// - alarm: a cheat that gives it check makes it look up, and checkmate makes it look hard;
+// - pain: a cheat that takes its piece hurts, and the more the piece is worth, the harder it looks;
+// - ego: when it is ahead it is too proud to check, when it is behind it gets nervous;
+// - talk: if you just talked to it, it is still busy thinking about what you said;
+// - suspicion: right after it caught you, it watches closely for one move.
+// A cheat that takes its king it always notices.
+const BRAIN_LIMIT=4;
+function reach(p,r,c){
+  const out=[],add=(y,x)=>{if(y>=0&&y<8&&x>=0&&x<8)out.push([y,x])};
+  const ST=[[1,0],[-1,0],[0,1],[0,-1]],DG=[[1,1],[1,-1],[-1,1],[-1,-1]];
+  const lines=d=>{for(const[dy,dx]of d)for(let i=1;i<8;i++)add(r+dy*i,c+dx*i)};
+  if(p.t=="r")lines(ST);else if(p.t=="b")lines(DG);else if(p.t=="q")lines(ST.concat(DG));
+  else if(p.t=="n")for(const[dy,dx]of[[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]])add(r+dy,c+dx);
+  else if(p.t=="k"){for(const[dy,dx]of ST.concat(DG))add(r+dy,c+dx);add(r,c+2);add(r,c-2)}
+  else{const f=fw(p.c);add(r+f,c);add(r+f,c-1);add(r+f,c+1);if(r==(p.c=="w"?6:1))add(r+2*f,c)}
+  return out;
+}
+const cheb=(a,b,c,d)=>Math.max(Math.abs(a-c),Math.abs(b-d));
+function brain(S,m){
+  const bot=S.bot,q=S.b[m.tr][m.tc],p=m.spawn?{t:m.spawn,c:S.me}:S.b[m.fr][m.fc];
+  let wrong;
+  if(m.spawn)wrong=m.spawn=="p"?1.5:5;
+  else{const sq=reach(p,m.fr,m.fc);wrong=sq.some(([r,c])=>r==m.tr&&c==m.tc)?.5:Math.min(9,...sq.map(([r,c])=>cheb(r,c,m.tr,m.tc)))}
+  const kb=findKing(S.b,bot),dk=kb?cheb(kb[0],kb[1],m.tr,m.tc):9;
+  let near=9;for(let r=0;r<8;r++)for(let c=0;c<8;c++){const x=S.b[r][c];if(x&&x.c==bot&&!(r==m.tr&&c==m.tc))near=Math.min(near,cheb(r,c,m.tr,m.tc))}
+  const look=q?1:dk<=2?.8:near<=1?.5:.25;
+  const T={b:S.b.map(x=>x.slice())};T.b[m.tr][m.tc]={...p,t:m.promo||p.t};if(!m.spawn)T.b[m.fr][m.fc]=null;
+  const chk=inCheck(T.b,bot),alarm=chk&&!legal({b:T.b,ep:null},bot).length?2.5:chk?1.5:1;
+  const pain=q?1+VAL[q.t]/6:1;
+  const lead=mat(S.b,bot)-mat(S.b,S.me),ego=lead>=3?.5:lead<=-3?1.5:1;
+  const talk=S.talked?.3:1,sus=S.alert?1.6:1;
+  const score=wrong*look*alarm*pain*ego*talk*sus;
+  S.judge={wrong,look,alarm,pain,ego,talk,sus,score:Math.round(score*100)/100};
+  return score>=BRAIN_LIMIT;
+}
 function dumb(S,m){
-  if(m.spawn){const q=S.b[m.tr][m.tc];return m.spawn=="p"&&!m.promo&&!(q&&q.t=="k")?null:"spawn"}
+  if(m.spawn){const q=S.b[m.tr][m.tc];return q&&q.t=="k"||brain(S,m)?"spawn":null}
   const p=S.b[m.fr][m.fc],q=S.b[m.tr][m.tc],kc=p.t=="k"&&m.fr==m.tr&&Math.abs(m.tc-m.fc)==2;
   if(m.ep)return "ep";
   if(m.promo&&m.promo!="q")return "under";
@@ -1177,15 +1211,12 @@ function dumb(S,m){
   const rk=S.b[m.fr][7];
   if(kc&&m.fc==4&&rk&&rk.t=="r"&&rk.c==p.c&&!S.b[m.fr][5]&&!S.b[m.fr][6]){m.castle=7;return null}
   if(q&&q.t=="k")return "shape";
-  const f=fw(p.c),dr=m.tr-m.fr,ar=Math.abs(dr),ac=Math.abs(m.tc-m.fc);
-  const ok=p.t=="p"?(ac==0&&(dr==f||dr==2*f))||(ac==1&&dr==f)
-    :p.t=="n"||p.t=="k"?Math.max(ar,ac)<=2
-    :ar==0||ac==0||ar==ac;
-  return ok?null:"shape";
+  return brain(S,m)?"shape":null;
 }
 function playerMove(m,typed){
   HIST.push({s:JSON.stringify(G),bs:JSON.stringify(G.b)});if(HIST.length>200)HIST.shift();
   const snap=JSON.stringify({b:G.b,ep:G.ep,cap:G.cap}),why=dumb(G,m);
+  G.talked=0;G.alert=why?1:0; // what it just heard is used up; after catching you it stays suspicious for one move
   let p,s,cap;
   if(m.spawn){
     p={t:m.spawn,c:G.me,id:G.nid++,m:1};cap=G.b[m.tr][m.tc];
@@ -1306,7 +1337,7 @@ function handleInput(v){
   if(G.lastBot&&/חוקי|רמאי|מרמה|מרמים|אסור|שקר|טעות|לא נכון|illegal|cheat|not legal|wrong|liar|lying|impossible|not allowed|against the rules/i.test(v))return complain(v);
   const m=parseMove(v);
   if(m&&m!="bad")return playerMove(m,v);
-  say("me",v);say("bot",R2(m=="bad"?L.badMove:L.chat));
+  say("me",v);G.talked=1;say("bot",R2(m=="bad"?L.badMove:L.chat)); // talking keeps its brain busy
 }
 function complain(typed){
   if(!G||G.over||busy||G.turn!=G.me||!G.lastBot)return;
