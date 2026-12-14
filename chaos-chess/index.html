@@ -330,7 +330,6 @@ he:{
   dumb:{
     ep:["הכאה דרך הילוכו? אין חוק כזה. המציאו את זה באינטרנט.","לאכול רגלי שלא עומד במשבצת שאליה זזת? זה לא שחמט."],
     under:["רגלי יכול להפוך רק למלכה. כולם יודעים את זה.","מי מכתיר ל{p}? אף אחד. אז זה אסור."],
-    pawnQ:["רגלי לא יכול לאכול מלכה. המלכה הרבה יותר חזקה ממנו.","רגלים קטנים מדי בשביל לאכול מלכות."],
     long:["אין הצרחה ארוכה. יש רק הצרחה קצרה.","המלך לא יכול ללכת כל כך רחוק. מצריחים רק לצד הקצר."],
     shape:["ככה לא מזיזים {p}.","אף פעם לא ראיתי מהלך כזה של {p}."],
     spawn:["מאיפה זה הגיע? לא היה שם {p} על הלוח.","אי אפשר להוסיף כלים באמצע המשחק."]},
@@ -406,7 +405,6 @@ en:{
   dumb:{
     ep:["En passant? That's not a real rule. Someone made it up on the internet.","Capturing a pawn that isn't on the square you moved to? That's not chess."],
     under:["A pawn can only become a queen. Everyone knows that.","Who promotes to a {p}? Nobody. So it's not allowed."],
-    pawnQ:["A pawn can't capture a queen. The queen is much stronger.","Pawns are too small to capture queens."],
     long:["Long castling doesn't exist. Only short castling.","The king can't walk that far. You can only castle to the short side."],
     shape:["That's not how a {p} moves.","I've never seen a {p} move like that."],
     spawn:["Where did that come from? There was no {p} on the board.","You can't add pieces in the middle of the game."]},
@@ -1399,7 +1397,6 @@ function dumb(S,m){
   const p=S.b[m.fr][m.fc],q=S.b[m.tr][m.tc],kc=p.t=="k"&&m.fr==m.tr&&Math.abs(m.tc-m.fc)==2;
   if(m.ep)return "ep";
   if(m.promo&&m.promo!="q")return "under";
-  if(p.t=="p"&&q&&q.t=="q")return "pawnQ";
   if(m.castle===0||(kc&&m.tc<m.fc))return "long";
   if(!m.cheat)return null;
   if(pseudo(S,m.fr,m.fc).some(x=>x.tr==m.tr&&x.tc==m.tc))return null;
