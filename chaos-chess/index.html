@@ -308,10 +308,12 @@ he:{
   lose:["נראה שהיה באג בממשק. לפי החישוב שלי העמדה שלי הייתה מנצחת.","לדעתי המשחק הסתיים בתיקו, בגלל חוק החזרה המשולשת.","מעניין. אני אנתח את המשחק הזה ואחזור חזק יותר."],
   draw:["תיקו. בהתחשב בפער הרמות, זו תוצאה מצוינת בשבילך.","תיקו. אני מקבל את זה בחן."],
   reject:["המהלך {m} לא אפשרי. {why} בבקשה שחק מהלך אחר.","רגע, {m} הוא לא מהלך חוקי. {why}","לצערי אני לא יכול לקבל את {m}. {why}"],
+  takeKing:["{m}. התעלמת מהשח שלי? אכלתי לך את המלך. מט.","{m}. שח זה לא הצעה. המלך שלך אצלי. מט."],
   home:["אני מוכן. לחץ על משחק חדש כשתהיה מוכן להפסיד.","הלוח מסודר. אני מחכה לך."],
   homeChat:["קודם לחץ על משחק חדש. אחר כך נדבר.","אין משחק עדיין. לחץ על משחק חדש."],
   ana:{
     botCheat:["{m}. החוקים היו רק המלצה. מבריק.","{m}. רק גאון רואה מהלכים שלא קיימים.","{m}. יצירתיות טהורה. השחמט כבר לא יהיה אותו דבר."],
+    kingAna:["{m}. אכלתי לך את המלך. המהלך הכי טוב שיש.","{m}. שח הוא לא המלצה. למדת משהו היום."],
     botFake:["{m}. נראה כמו טעות? ככה יודעים שזה מבריק.","{m}. הקרבה עמוקה. אתה לא תבין."],
     great:["{m}. נהדר, כרגיל.","{m}. ראיתי את זה לפני 30 מהלכים."],
     best:["{m}. המהלך הכי טוב. ברור.","{m}. מושלם. אני לא עושה מהלכים מסוג אחר."],
@@ -345,7 +347,7 @@ he:{
  LV:[{n:"רגוע",hi:"בסדר. אשחק בזהירות."},{n:"רגיל",hi:"רמה רגילה. מצוין."},{n:"משוגע",hi:"סוף סוף. עכשיו אני משחק באמת."}],
  END:{
   win:{h:"ניצחת!",mate:"שח מט ל-GM Infinity. הוא טוען שזה באג.",king:"תפסת ל-GM Infinity את המלך."},
-  lose:{h:"GM Infinity ניצח",mate:"שח מט. הוא כבר מציע להסביר לך איפה טעית."},
+  lose:{h:"GM Infinity ניצח",mate:"שח מט. הוא כבר מציע להסביר לך איפה טעית.",kingTaken:"מט! התעלמת מהשח, והוא אכל לך את המלך."},
   draw:{h:"תיקו",apology:"GM Infinity התנצל עד שיצא תיקו.",stalemate:"פט: אין מהלך חוקי, ואין שח.",material:"נשארו רק המלכים. אי אפשר לנצח ככה.",long:"300 מהלכים! נגמר הזמן."},
  },
  UI:{title:"שחמט כאוס",board:"לוח המשחק",promo:"למה להכתיר?",newg:"משחק חדש",undo:"חזור",gm:"Infinity",me:"אתה",home:"מסך הבית",anaB:"ניתוח המשחק",anaBy:"הניתוח של GM Infinity",anaAcc:"דיוק",anaRate:"דירוג משחק",anaWait:"GM Infinity מנתח את המשחק...",anaX:"סגור",anaFirst:"להתחלה",anaPrev:"המהלך הקודם",anaNext:"המהלך הבא",anaLast:"לסוף",cats:{brilliant:"מבריק",great:"נהדר",best:"הכי טוב",excellent:"מצוין",good:"טוב",book:"ספר",inaccuracy:"אי-דיוק",mistake:"טעות",miss:"החמצה",blunder:"טעות גסה"},nameL:"השם שלך",flagL:"המדינה שלך",flagQ:"חפש מדינה",earth:"כדור הארץ",picL:"התמונה שלך",picPick:"בחר תמונה",picDel:"הסר תמונה",picBad:"לא הצלחתי לפתוח את התמונה הזאת.",w:"לבן",b:"שחור",inp:"הודעה ל-GM Infinity",credit:"כלים: Colin M.L. Burnett, ברישיון "+ISO("GPLv2+")+". דגלים: Twemoji, ברישיון "+ISO("CC-BY 4.0")+".",yours:" שלך",his:" של GM Infinity",typing:"GM Infinity כותב",undone:"המהלך בוטל.",noUndo:"אין מהלך לבטל.",homeHint:"לחץ על משחק חדש כדי להתחיל.",overUndo:"המשחק נגמר. אפשר משחק חדש או ניתוח המשחק.",lvl:"רמת כאוס: ",introW:"הגרלה: אתה לבן, אתה מתחיל.",introB:"הגרלה: אתה שחור, GM Infinity פותח.",hint:"גרור כדי לזוז · תקליד כדי לדבר",legalYes:"זה כן חוקי!",legalNo:"זה לא חוקי!"},
@@ -382,10 +384,12 @@ en:{
   lose:["It seems there was a bug in the interface. By my calculation, my position was winning.","In my opinion the game ended in a draw, by threefold repetition.","Interesting. I'll analyze this game and come back stronger."],
   draw:["A draw. Given the difference in level, that's an excellent result for you.","A draw. I accept it gracefully."],
   reject:["The move {m} is not possible. {why} Please play a different move.","Wait, {m} is not a legal move. {why}","Unfortunately, I can't accept {m}. {why}"],
+  takeKing:["{m}. You ignored my check? I took your king. Checkmate.","{m}. Check isn't a suggestion. Your king is mine. Checkmate."],
   home:["I'm ready. Press New game when you're ready to lose.","The board is set. I'm waiting for you."],
   homeChat:["Press New game first. Then we'll talk.","There's no game yet. Press New game."],
   ana:{
     botCheat:["{m}. The rules were more of a suggestion. Brilliant.","{m}. Only a genius sees moves that don't exist.","{m}. Pure creativity. Chess will never be the same."],
+    kingAna:["{m}. I took your king. The best move there is.","{m}. Check is not a suggestion. You learned something today."],
     botFake:["{m}. Looks like a mistake? That's how you know it's brilliant.","{m}. A deep sacrifice. You wouldn't understand."],
     great:["{m}. Great, as usual.","{m}. I saw this 30 moves ago."],
     best:["{m}. The best move. Obviously.","{m}. Perfect. I don't make any other kind of move."],
@@ -419,7 +423,7 @@ en:{
  LV:[{n:"Calm",hi:"Fine. I'll play carefully."},{n:"Normal",hi:"Normal level. Excellent."},{n:"Crazy",hi:"Finally. Now I'm playing for real."}],
  END:{
   win:{h:"You won!",mate:"Checkmate on GM Infinity. He says it's a bug.",king:"You captured GM Infinity's king."},
-  lose:{h:"GM Infinity won",mate:"Checkmate. He's already offering to explain where you went wrong."},
+  lose:{h:"GM Infinity won",mate:"Checkmate. He's already offering to explain where you went wrong.",kingTaken:"Checkmate! You ignored his check, and he took your king."},
   draw:{h:"Draw",apology:"GM Infinity apologized until it became a draw.",stalemate:"Stalemate: no legal move, and no check.",material:"Only the kings are left. Nobody can win like that.",long:"300 moves! Time's up."},
  },
  UI:{title:"Chaos Chess",board:"Game board",promo:"Promote to?",newg:"New game",undo:"Undo",gm:"Infinity",me:"You",home:"Home",anaB:"Analyze game",anaBy:"Analysis by GM Infinity",anaAcc:"Accuracy",anaRate:"Game rating",anaWait:"GM Infinity is analyzing the game...",anaX:"Close",anaFirst:"To the start",anaPrev:"Previous move",anaNext:"Next move",anaLast:"To the end",cats:{brilliant:"Brilliant",great:"Great",best:"Best",excellent:"Excellent",good:"Good",book:"Book",inaccuracy:"Inaccuracy",mistake:"Mistake",miss:"Miss",blunder:"Blunder"},nameL:"Your name",flagL:"Your country",flagQ:"Search for a country",earth:"Earth",picL:"Your picture",picPick:"Choose a picture",picDel:"Remove picture",picBad:"That picture couldn't be opened.",w:"White",b:"Black",inp:"Message to GM Infinity",credit:"Pieces: Colin M.L. Burnett, licensed GPLv2+. Flags: Twemoji, licensed CC-BY 4.0.",yours:", yours",his:", GM Infinity's",typing:"GM Infinity is typing",undone:"Move taken back.",noUndo:"There's no move to take back.",homeHint:"Press New game to start.",overUndo:"The game is over. Start a new game or analyze this one.",lvl:"Chaos level: ",introW:"Coin toss: you're White, you start.",introB:"Coin toss: you're Black, GM Infinity opens.",hint:"Drag to move · Type to talk",legalYes:"That IS legal!",legalNo:"That's illegal!"},
@@ -887,7 +891,7 @@ const engMs=()=>Math.max(25,600*SPEED);
 const inList=(e,list)=>e&&list.find(x=>x.fr==e.fr&&x.fc==e.fc&&x.tr==e.tr&&x.tc==e.tc&&(x.promo||"")==(e.promo||""));
 // a job for the engine: the best move in d.S, or (d.rank) a score for the position before the cheat and for every way it could go
 function work(d,E){
-  if(d.evals)return d.evals.map(x=>E.value(x.S,x.turn,d.d,d.cap));
+  if(d.evals)return d.evals.map(x=>x.S?E.value(x.S,x.turn,d.d,d.cap):null);
   if(!d.rank)return E.best(d.S,d.ms);
   return{base:E.value(d.base.S,d.base.turn,1,d.cap),v:d.cands.map(c=>E.value(c.S,c.turn,1,d.cap))};
 }
@@ -1247,7 +1251,8 @@ function anaGrade(rec,vals){
       botLoss=0;
     }else{
       nBot++;botLoss=loss||0;
-      if(e.k!="legal"){cat="brilliant";pool="botCheat"}
+      if(e.k=="takeKing"){cat="best";pool="kingAna"}
+      else if(e.k!="legal"){cat="brilliant";pool="botCheat"}
       else if(nBot<=2){cat="book";pool="bookB"}
       else if(t=="best"){cat=took?"great":"best";pool=cat}
       else if(t=="excellent"||t=="good"){cat="great";pool="great"}
@@ -1285,7 +1290,8 @@ function anaOpen(){
   for(const k of["#anaFirst","#anaPrev","#anaNext","#anaLast"])$(k).disabled=true;
   const evals=[];
   for(const e of rec){const mover=e.by=="me"?G.me:G.bot;
-    evals.push({S:{b:JSON.parse(e.b0),ep:null,bot:G.bot},turn:mover},{S:{b:JSON.parse(e.b1),ep:null,bot:G.bot},turn:opp(mover)})}
+    const S=B=>findKing(B,"w")&&findKing(B,"b")?{b:B,ep:null,bot:G.bot}:null;
+    evals.push({S:S(JSON.parse(e.b0)),turn:mover},{S:S(JSON.parse(e.b1)),turn:opp(mover)})}
   ask({evals,d:3,cap:5000},6000,vals=>{
     if(!ANA.on||ANA.key!=key)return;
     anaGrade(rec,vals||[]);anaShow(-1);
@@ -1446,6 +1452,7 @@ function botTurn(){
     return render();
   }
   if(!findKing(G.b,G.bot)){say("bot",R2(L.kingAccept));return finish("win","king",1)}
+  if(findKing(G.b,G.me)&&inCheck(G.b,G.me))return takeKing(); // you ignored his check: he eats your king
   if(drawn())return finish("draw","material");
   const Lg=botLegal(G),chk=inCheck(G.b,G.bot);
   if(!Lg.length){
@@ -1454,6 +1461,17 @@ function botTurn(){
   }
   if(Math.random()<CHEAT)return planCheat(Lg);
   honest(Lg);
+}
+function takeKing(){
+  const k=findKing(G.b,G.me);let best=null;
+  for(let y=0;y<8;y++)for(let x=0;x<8;x++){const p=G.b[y][x];
+    if(p&&p.c==G.bot&&targets(G.b,y,x,true).some(([a,d])=>a==k[0]&&d==k[1])&&(!best||VAL[p.t]<VAL[best.p.t]))best={y,x,p}} // the cheapest attacker takes it
+  const m={fr:best.y,fc:best.x,tr:k[0],tc:k[1]};if(best.p.t=="p"&&(k[0]==0||k[0]==7))m.promo="q";
+  const sn=(best.p.t=="p"?"abcdefgh"[best.x]:LT[best.p.t])+"x"+sqn(k[0],k[1])+"#",b0=JSON.stringify(G.b);
+  play(G,m);G.plies++;G.lastK=null;G.lastBot={k:"takeKing"};G.hi=[[m.fr,m.fc],[m.tr,m.tc]];
+  recPush({by:"bot",k:"takeKing",s:sn,b0,b1:JSON.stringify(G.b),hi:G.hi});
+  say("bot",fill(R2(L.takeKing),{m:ISO(sn)}));
+  finish("lose","kingTaken",1);
 }
 function honest(Lg){
   const G0=G;
