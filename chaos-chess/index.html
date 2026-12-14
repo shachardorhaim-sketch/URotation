@@ -41,7 +41,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .pcs{position:absolute;inset:0;pointer-events:none}
 piece{display:block;background-size:cover;background-repeat:no-repeat}
 .pc{position:absolute;left:0;top:0;width:12.5%;height:12.5%;transition:transform .25s ease}
-.pc.pop{animation:pop .4s ease-out}
+.pc.pcpop{animation:pop .4s ease-out}
 .pc.flip{animation:flip .5s}
 .pc.gone{animation:gone .3s forwards}
 .pc.drag{transition:none;z-index:5;cursor:grabbing}
@@ -330,7 +330,6 @@ he:{
   dumb:{
     ep:["הכאה דרך הילוכו? אין חוק כזה. המציאו את זה באינטרנט.","לאכול רגלי שלא עומד במשבצת שאליה זזת? זה לא שחמט."],
     under:["רגלי יכול להפוך רק למלכה. כולם יודעים את זה.","מי מכתיר ל{p}? אף אחד. אז זה אסור."],
-    long:["אין הצרחה ארוכה. יש רק הצרחה קצרה.","המלך לא יכול ללכת כל כך רחוק. מצריחים רק לצד הקצר."],
     shape:["ככה לא מזיזים {p}.","אף פעם לא ראיתי מהלך כזה של {p}."],
     spawn:["מאיפה זה הגיע? לא היה שם {p} על הלוח.","אי אפשר להוסיף כלים באמצע המשחק."]},
   okYours:["אני מתנצל על הבלבול. המהלך שלך {m} אכן אפשרי, ומהלך חזק.","אתה צודק, טעות שלי. {m} חוקי לגמרי.","סליחה, התבלבלתי. המהלך {m} תקין. אני ממשיך."],
@@ -405,7 +404,6 @@ en:{
   dumb:{
     ep:["En passant? That's not a real rule. Someone made it up on the internet.","Capturing a pawn that isn't on the square you moved to? That's not chess."],
     under:["A pawn can only become a queen. Everyone knows that.","Who promotes to a {p}? Nobody. So it's not allowed."],
-    long:["Long castling doesn't exist. Only short castling.","The king can't walk that far. You can only castle to the short side."],
     shape:["That's not how a {p} moves.","I've never seen a {p} move like that."],
     spawn:["Where did that come from? There was no {p} on the board.","You can't add pieces in the middle of the game."]},
   okYours:["I apologize for the confusion. Your move {m} is indeed possible, and a strong one.","You're right, my mistake. {m} is completely legal.","Sorry, I got confused. The move {m} is fine. I'll continue."],
@@ -1157,10 +1155,10 @@ function renderPieces(B,o={}){
     if(e.dataset.t!=p.t||e.dataset.c!=p.c){
       const ct=!fresh&&e.dataset.t!=p.t,cc=!fresh&&e.dataset.c!=p.c;
       e.dataset.t=p.t;e.dataset.c=p.c;e.className="pc "+pcls(p.t,p.c);
-      if(cc)anim(e,"flip");else if(ct)anim(e,"pop");
+      if(cc)anim(e,"flip");else if(ct)anim(e,"pcpop");
     }
     const[dr,dc]=pos(r,c),tf=`translate(${dc*100}%,${dr*100}%)`;
-    if(fresh){e.style.transition="none";e.style.transform=tf;void e.offsetWidth;e.style.transition="";if(!o.init)anim(e,"pop")}
+    if(fresh){e.style.transition="none";e.style.transform=tf;void e.offsetWidth;e.style.transition="";if(!o.init)anim(e,"pcpop")}
     else e.style.transform=tf;
   }
   for(const[id,e]of els)if(!seen.has(id)){
@@ -1397,11 +1395,11 @@ function dumb(S,m){
   const p=S.b[m.fr][m.fc],q=S.b[m.tr][m.tc],kc=p.t=="k"&&m.fr==m.tr&&Math.abs(m.tc-m.fc)==2;
   if(m.ep)return "ep";
   if(m.promo&&m.promo!="q")return "under";
-  if(m.castle===0||(kc&&m.tc<m.fc))return "long";
   if(!m.cheat)return null;
   if(pseudo(S,m.fr,m.fc).some(x=>x.tr==m.tr&&x.tc==m.tc))return null;
-  const rk=S.b[m.fr][7];
-  if(kc&&m.fc==4&&rk&&rk.t=="r"&&rk.c==p.c&&!S.b[m.fr][5]&&!S.b[m.fr][6]){m.castle=7;return null}
+  const rk=S.b[m.fr][7],rq=S.b[m.fr][0];
+  if(kc&&m.fc==4&&m.tc==6&&rk&&rk.t=="r"&&rk.c==p.c&&!S.b[m.fr][5]&&!S.b[m.fr][6]){m.castle=7;return null}
+  if(kc&&m.fc==4&&m.tc==2&&rq&&rq.t=="r"&&rq.c==p.c&&!S.b[m.fr][1]&&!S.b[m.fr][2]&&!S.b[m.fr][3]){m.castle=0;return null}
   if(q&&q.t=="k")return "shape";
   return brain(S,m)?"shape":null;
 }
