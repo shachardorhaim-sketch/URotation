@@ -99,7 +99,7 @@ button.tile{display:block;border:0;padding:0;cursor:pointer}#picB.has svg{displa
 .perr{margin:1.2cqh 0 0;color:#ff8a80}
 .btn.b{background:#5b7fc4;box-shadow:0 3px 0 #3f5d96}
 /* the game analysis: GM Infinity grades every move */
-.stage.anaOn .plr,.stage.anaOn .tipl,.stage.anaOn .ctl,.stage.anaOn .log,.stage.anaOn .inbar,.stage.anaOn .pop{display:none}
+.stage.anaOn .plr,.stage.anaOn .tipl,.stage.anaOn .ctl,.stage.anaOn .log,.stage.anaOn .pop{display:none}
 .msg.anaSay{display:block}.msg.anaSay[hidden]{display:none}.anaSay .mt{font-size:2.6cqh}
 .ana{position:absolute;left:1.95cqh;width:71.4cqh;top:64.6cqh;bottom:1.6cqh;display:flex;flex-direction:column;gap:1cqh;color:#fff;font:400 2.2cqh/1.25 Heebo,sans-serif}
 .ana[hidden]{display:none}
@@ -141,7 +141,7 @@ button.tile{display:block;border:0;padding:0;cursor:pointer}#picB.has svg{displa
 .log.one .msg:nth-last-child(2){display:none}
 .log.sm .msg .mt{font-size:2.5cqh}
 .log.xs .msg .mt{font-size:2.1cqh}
-.msg .mt,#inp{background:rgba(8,8,8,.75);color:#fff;font:500 3cqh/1.45 Heebo,sans-serif;padding:.1em .4em}
+.msg .mt{background:rgba(8,8,8,.75);color:#fff;font:500 3cqh/1.45 Heebo,sans-serif;padding:.1em .4em}
 .msg .mt{display:inline;white-space:pre-wrap;overflow-wrap:anywhere;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .msg.me .mt::before{content:var(--me);color:#ffe27a}
 .msg.sys .mt{color:#e4e4e4}
@@ -156,9 +156,6 @@ button.tile{display:block;border:0;padding:0;cursor:pointer}#picB.has svg{displa
 .typing i{display:inline-block;width:.32em;height:.32em;margin:0 .12em;border-radius:50%;background:#ddd;vertical-align:middle;animation:blink 1.2s infinite}
 .typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
 @keyframes blink{0%,80%,100%{opacity:.2}40%{opacity:1}}
-.inbar{margin:.5cqh 0 0}
-#inp{display:block;width:94%;margin:0 auto;border:0;outline:0;text-align:center;caret-color:#fff}
-#inp:placeholder-shown{position:absolute;width:1px;opacity:0;pointer-events:none}
 .tipl{position:absolute;right:2.4cqh;top:80.3cqh;font:400 2.4cqh/1 Heebo,sans-serif;color:#8d8d8d;white-space:nowrap}
 .ctl{position:absolute;left:1.95cqh;top:89.4cqh;width:69.7cqh;height:7.4cqh;display:flex;gap:1.6cqh}
 .cb{flex:1;display:flex;align-items:center;justify-content:center;gap:1.1cqh;padding:0;border:0;border-radius:.8cqh;background:#3c3a37;color:#fff;font:700 3cqh/1 Heebo,sans-serif;box-shadow:0 .55cqh 0 #1f1e1c}
@@ -192,10 +189,10 @@ button.tile{display:block;border:0;padding:0;cursor:pointer}#picB.has svg{displa
     <div class="plr p2"><button type="button" class="tile t2" id="picB" aria-label="Your picture" aria-haspopup="dialog"><svg viewBox="0 0 100 100"><circle cx="50" cy="38" r="17" fill="#8d8a86"/><path d="M18 100c2-24 15-36 32-36s30 12 32 36Z" fill="#8d8a86"/></svg></button><input class="pn nmI" id="youN" maxlength="16" spellcheck="false" autocomplete="off" dir="auto" placeholder="You" aria-label="Your name"><span class="pr" id="youC">(White)</span><button type="button" class="flag" id="flagB" aria-label="Your country" aria-haspopup="dialog">&#x1F30D;</button></div>
     <div class="pop" id="flagPop" hidden><input class="popQ" id="flagQ" type="search" autocomplete="off" spellcheck="false" placeholder="Search for a country" aria-label="Search for a country"><div class="flist" id="flagL"></div></div>
     <div class="pop" id="picPop" hidden><p class="priv" dir="ltr" lang="en">Your picture is 100% private. It stays on this device only and is never uploaded or shared with anyone.</p><div class="pbt"><button type="button" class="pb2 g" id="picPick">Choose a picture</button><button type="button" class="pb2" id="picDel">Remove picture</button></div><p class="perr" id="picErr" hidden></p><input type="file" id="picF" accept="image/*" hidden></div>
-    <div class="tipl" id="tipl">Drag to move · Type to talk</div>
+    <div class="tipl" id="tipl">Drag to move</div>
     <div class="ctl"><button class="cb" id="undoB" type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Undo</span></button><button class="cb g" id="newB" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg><span>New game</span></button></div>
     <div class="ana" id="ana" dir="ltr" hidden><div class="anaHd"><div class="anaP"><div class="tile t1" aria-hidden="true"></div><b>GM Infinity</b><span class="anaAcc" id="anaAccB">100.0</span></div><div class="anaMid" id="anaAccL">Accuracy</div><div class="anaP me"><span class="anaAcc" id="anaAccM">0.0</span><b id="anaMeN" dir="auto">You</b><div class="tile t2" id="anaMeT" aria-hidden="true"><svg viewBox="0 0 100 100"><circle cx="50" cy="38" r="17" fill="#8d8a86"/><path d="M18 100c2-24 15-36 32-36s30 12 32 36Z" fill="#8d8a86"/></svg></div></div></div><div class="anaBody" id="anaBody"></div><div class="anaNav"><button type="button" id="anaFirst" aria-label="To the start">&#x23EE;</button><button type="button" id="anaPrev" aria-label="Previous move">&#x25C0;</button><button type="button" id="anaNext" aria-label="Next move">&#x25B6;</button><button type="button" id="anaLast" aria-label="To the end">&#x23ED;</button><button type="button" id="anaX">Close</button></div></div>
-    <div class="cam"><div class="cc"><div class="msg bot anaSay" id="anaSay" hidden><div class="mt"></div></div><div class="log" id="log" aria-live="polite"></div><form class="inbar" id="inbar" autocomplete="off"><label class="sr" for="inp" id="inpL">Message to GM Infinity</label><input id="inp" dir="auto" maxlength="200" placeholder=" "></form></div></div>
+    <div class="cam"><div class="cc"><div class="msg bot anaSay" id="anaSay" hidden><div class="mt"></div></div><div class="log" id="log" aria-live="polite"></div></div></div>
   </div>
 </div>
 <div class="credit" id="credit">Pieces: Colin M.L. Burnett, licensed GPLv2+. Flags: Twemoji, licensed CC-BY 4.0.</div>
@@ -349,7 +346,7 @@ he:{
   lose:{h:"GM Infinity ניצח",mate:"שח מט. הוא כבר מציע להסביר לך איפה טעית.",kingTaken:"מט! התעלמת מהשח, והוא אכל לך את המלך."},
   draw:{h:"תיקו",apology:"GM Infinity התנצל עד שיצא תיקו.",stalemate:"פט: אין מהלך חוקי, ואין שח.",material:"נשארו רק המלכים. אי אפשר לנצח ככה.",long:"300 מהלכים! נגמר הזמן."},
  },
- UI:{title:"שחמט כאוס",board:"לוח המשחק",promo:"למה להכתיר?",newg:"משחק חדש",undo:"חזור",gm:"Infinity",me:"אתה",home:"מסך הבית",anaB:"ניתוח המשחק",anaBy:"הניתוח של GM Infinity",anaAcc:"דיוק",anaRate:"דירוג משחק",anaWait:"GM Infinity מנתח את המשחק...",anaX:"סגור",anaFirst:"להתחלה",anaPrev:"המהלך הקודם",anaNext:"המהלך הבא",anaLast:"לסוף",cats:{brilliant:"מבריק",great:"נהדר",best:"הכי טוב",excellent:"מצוין",good:"טוב",book:"ספר",inaccuracy:"אי-דיוק",mistake:"טעות",miss:"החמצה",blunder:"טעות גסה"},nameL:"השם שלך",flagL:"המדינה שלך",flagQ:"חפש מדינה",earth:"כדור הארץ",picL:"התמונה שלך",picPick:"בחר תמונה",picDel:"הסר תמונה",picBad:"לא הצלחתי לפתוח את התמונה הזאת.",w:"לבן",b:"שחור",inp:"הודעה ל-GM Infinity",credit:"כלים: Colin M.L. Burnett, ברישיון "+ISO("GPLv2+")+". דגלים: Twemoji, ברישיון "+ISO("CC-BY 4.0")+".",yours:" שלך",his:" של GM Infinity",typing:"GM Infinity כותב",undone:"המהלך בוטל.",noUndo:"אין מהלך לבטל.",homeHint:"לחץ על משחק חדש כדי להתחיל.",overUndo:"המשחק נגמר. אפשר משחק חדש או ניתוח המשחק.",lvl:"רמת כאוס: ",introW:"הגרלה: אתה לבן, אתה מתחיל.",introB:"הגרלה: אתה שחור, GM Infinity פותח.",hint:"גרור כדי לזוז · תקליד כדי לדבר",legalYes:"זה כן חוקי!",legalNo:"זה לא חוקי!"},
+ UI:{title:"שחמט כאוס",board:"לוח המשחק",promo:"למה להכתיר?",newg:"משחק חדש",undo:"חזור",gm:"Infinity",me:"אתה",home:"מסך הבית",anaB:"ניתוח המשחק",anaBy:"הניתוח של GM Infinity",anaAcc:"דיוק",anaRate:"דירוג משחק",anaWait:"GM Infinity מנתח את המשחק...",anaX:"סגור",anaFirst:"להתחלה",anaPrev:"המהלך הקודם",anaNext:"המהלך הבא",anaLast:"לסוף",cats:{brilliant:"מבריק",great:"נהדר",best:"הכי טוב",excellent:"מצוין",good:"טוב",book:"ספר",inaccuracy:"אי-דיוק",mistake:"טעות",miss:"החמצה",blunder:"טעות גסה"},nameL:"השם שלך",flagL:"המדינה שלך",flagQ:"חפש מדינה",earth:"כדור הארץ",picL:"התמונה שלך",picPick:"בחר תמונה",picDel:"הסר תמונה",picBad:"לא הצלחתי לפתוח את התמונה הזאת.",w:"לבן",b:"שחור",credit:"כלים: Colin M.L. Burnett, ברישיון "+ISO("GPLv2+")+". דגלים: Twemoji, ברישיון "+ISO("CC-BY 4.0")+".",yours:" שלך",his:" של GM Infinity",typing:"GM Infinity כותב",undone:"המהלך בוטל.",noUndo:"אין מהלך לבטל.",homeHint:"לחץ על משחק חדש כדי להתחיל.",overUndo:"המשחק נגמר. אפשר משחק חדש או ניתוח המשחק.",lvl:"רמת כאוס: ",introW:"הגרלה: אתה לבן, אתה מתחיל.",introB:"הגרלה: אתה שחור, GM Infinity פותח.",hint:"גרור כדי לזוז",legalYes:"זה כן חוקי!",legalNo:"זה לא חוקי!"},
 },
 en:{
  NAME:{k:"king",q:"queen",r:"rook",b:"bishop",n:"knight",p:"pawn"},
@@ -423,7 +420,7 @@ en:{
   lose:{h:"GM Infinity won",mate:"Checkmate. He's already offering to explain where you went wrong.",kingTaken:"Checkmate! You ignored his check, and he took your king."},
   draw:{h:"Draw",apology:"GM Infinity apologized until it became a draw.",stalemate:"Stalemate: no legal move, and no check.",material:"Only the kings are left. Nobody can win like that.",long:"300 moves! Time's up."},
  },
- UI:{title:"Chaos Chess",board:"Game board",promo:"Promote to?",newg:"New game",undo:"Undo",gm:"Infinity",me:"You",home:"Home",anaB:"Analyze game",anaBy:"Analysis by GM Infinity",anaAcc:"Accuracy",anaRate:"Game rating",anaWait:"GM Infinity is analyzing the game...",anaX:"Close",anaFirst:"To the start",anaPrev:"Previous move",anaNext:"Next move",anaLast:"To the end",cats:{brilliant:"Brilliant",great:"Great",best:"Best",excellent:"Excellent",good:"Good",book:"Book",inaccuracy:"Inaccuracy",mistake:"Mistake",miss:"Miss",blunder:"Blunder"},nameL:"Your name",flagL:"Your country",flagQ:"Search for a country",earth:"Earth",picL:"Your picture",picPick:"Choose a picture",picDel:"Remove picture",picBad:"That picture couldn't be opened.",w:"White",b:"Black",inp:"Message to GM Infinity",credit:"Pieces: Colin M.L. Burnett, licensed GPLv2+. Flags: Twemoji, licensed CC-BY 4.0.",yours:", yours",his:", GM Infinity's",typing:"GM Infinity is typing",undone:"Move taken back.",noUndo:"There's no move to take back.",homeHint:"Press New game to start.",overUndo:"The game is over. Start a new game or analyze this one.",lvl:"Chaos level: ",introW:"Coin toss: you're White, you start.",introB:"Coin toss: you're Black, GM Infinity opens.",hint:"Drag to move · Type to talk",legalYes:"That IS legal!",legalNo:"That's illegal!"},
+ UI:{title:"Chaos Chess",board:"Game board",promo:"Promote to?",newg:"New game",undo:"Undo",gm:"Infinity",me:"You",home:"Home",anaB:"Analyze game",anaBy:"Analysis by GM Infinity",anaAcc:"Accuracy",anaRate:"Game rating",anaWait:"GM Infinity is analyzing the game...",anaX:"Close",anaFirst:"To the start",anaPrev:"Previous move",anaNext:"Next move",anaLast:"To the end",cats:{brilliant:"Brilliant",great:"Great",best:"Best",excellent:"Excellent",good:"Good",book:"Book",inaccuracy:"Inaccuracy",mistake:"Mistake",miss:"Miss",blunder:"Blunder"},nameL:"Your name",flagL:"Your country",flagQ:"Search for a country",earth:"Earth",picL:"Your picture",picPick:"Choose a picture",picDel:"Remove picture",picBad:"That picture couldn't be opened.",w:"White",b:"Black",credit:"Pieces: Colin M.L. Burnett, licensed GPLv2+. Flags: Twemoji, licensed CC-BY 4.0.",yours:", yours",his:", GM Infinity's",typing:"GM Infinity is typing",undone:"Move taken back.",noUndo:"There's no move to take back.",homeHint:"Press New game to start.",overUndo:"The game is over. Start a new game or analyze this one.",lvl:"Chaos level: ",introW:"Coin toss: you're White, you start.",introB:"Coin toss: you're Black, GM Infinity opens.",hint:"Drag to move",legalYes:"That IS legal!",legalNo:"That's illegal!"},
 },
 };
 const LVL=[{max:2,rev:.5},{max:4,rev:.85},{max:7,rev:1}];
@@ -449,7 +446,7 @@ function setLang(l){
   document.title=UI.title;d.style.setProperty("--me",JSON.stringify(UI.me+": "));
   $("#board").setAttribute("aria-label",UI.board);
   const T=(s,v)=>{$(s).textContent=v};
-  T("#promoH",UI.promo);T("#again",UI.newg);T("#gmN",UI.gm);T("#inpL",UI.inp);T("#credit",UI.credit);T("#undoB span",UI.undo);T("#tipl",UI.hint);T("#newB span",UI.newg);
+  T("#promoH",UI.promo);T("#again",UI.newg);T("#gmN",UI.gm);T("#credit",UI.credit);T("#undoB span",UI.undo);T("#tipl",UI.hint);T("#newB span",UI.newg);
   youTexts();
   T("#homeB",UI.home);T("#anaB",UI.anaB);T("#anaX",UI.anaX);T("#anaAccL",UI.anaAcc);
   for(const[k,v]of[["#anaFirst",UI.anaFirst],["#anaPrev",UI.anaPrev],["#anaNext",UI.anaNext],["#anaLast",UI.anaLast]])$(k).setAttribute("aria-label",v);
@@ -2287,19 +2284,15 @@ window.addEventListener("pointerup",e=>{
   endDrag(d,sqAt(e.clientX,e.clientY));
 });
 window.addEventListener("pointercancel",e=>{if(drag&&e.pointerId==drag.id){const d=drag;drag=null;if(d.on)endDrag(d,null)}});
-$("#inbar").addEventListener("submit",e=>{e.preventDefault();const v=$("#inp").value.trim();if(!v)return;$("#inp").value="";handleInput(v)});
 $("#again").addEventListener("click",newGame);
 $("#undoB").addEventListener("click",e=>{e.currentTarget.blur();undo()});
 $("#newB").addEventListener("click",e=>{e.currentTarget.blur();newGame()});
 addEventListener("storage",e=>{if(e.key=="flrot:lang"&&G){setLang(pickLang());render()}});
-const inp=$("#inp");
+// you don't talk to him any more (Shachar, 2026-12-15): keys only close the pop-ups and step through the analysis
 addEventListener("keydown",e=>{
   if(e.key=="Escape"&&(!flagPop.hidden||!picPop.hidden)){closePops();return}
-  if(e.key=="Escape"&&document.activeElement==inp){inp.value="";inp.blur();return}
-  const ae=document.activeElement;if(ae&&ae!=inp&&(ae.tagName=="INPUT"||ae.tagName=="TEXTAREA"))return;
+  const ae=document.activeElement;if(ae&&(ae.tagName=="INPUT"||ae.tagName=="TEXTAREA"))return;
   if(ANA.on){const d={ArrowLeft:-1,ArrowRight:1}[e.key];if(d){e.preventDefault();anaShow(ANA.i+d)}else if(e.key=="Home")anaShow(-1);else if(e.key=="End")anaShow(1e9);else if(e.key=="Escape")anaClose();return}
-  if(document.activeElement==inp||e.ctrlKey||e.metaKey||e.altKey||e.key.length!=1||e.key==" ")return;
-  inp.focus();
 });
 $("#homeB").addEventListener("click",()=>newGame(true));$("#anaB").addEventListener("click",anaOpen);$("#anaX").addEventListener("click",anaClose);
 $("#anaFirst").addEventListener("click",()=>anaShow(-1));$("#anaPrev").addEventListener("click",()=>anaShow(ANA.i-1));
