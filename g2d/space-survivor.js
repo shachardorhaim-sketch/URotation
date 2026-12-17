@@ -6,7 +6,7 @@
 (function () {
   const W = 800, H = 600;
   const GOAL = 300;                       // שניות עד הבוס
-  const DIFF = [0.72, 1, 1.32];
+  const DIFF = [0.62, 0.87, 1.16];        // איזון: קל / בינוני / קשה (כמות, חוזק ומהירות האויבים)
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
   const TAU = Math.PI * 2;
 
@@ -98,7 +98,7 @@
     }
   }
   function startBoss(g, S) {
-    const hp = 2000 * S.dm;
+    const hp = 1600 * S.dm;               // איזון: קרב בוס של כחצי דקה, לא דקות ארוכות
     S.boss = { x: S.ship.x, y: S.ship.y - 520, vx: 0, vy: 0, r: 72, hp, max: hp, hit: 0, ph: 0, ring: 160, call: 300, enter: 120 };
     g.msg(g.t('bossIn'), 2200, '#ffd166');
     g.sfx('boom'); g.shake(10);
@@ -336,7 +336,7 @@
     if (B.hit > 0) B.hit--;
     const dx = sh.x - B.x, dy = sh.y - B.y, d = Math.hypot(dx, dy) || 1;
     if (B.enter > 0) { B.enter--; B.x += (sh.x - B.x) * 0.01; B.y += (sh.y - 240 - B.y) * 0.03; return; }
-    const sp = 0.75 + (1 - B.hp / B.max) * 0.6;
+    const sp = (0.75 + (1 - B.hp / B.max) * 0.6) * (d > 560 ? 2.5 : 1);   // רחוק מדי? המלך ממהר לחזור
     B.vx += (dx / d * sp - B.vx) * 0.03; B.vy += (dy / d * sp - B.vy) * 0.03;
     B.x += B.vx; B.y += B.vy;
     if (d < B.r + 14) hurtShip(g, S, 18);
@@ -347,8 +347,8 @@
       g.sfx('pop', { p: 0.5 });
     }
     if (--B.call <= 0) {
-      B.call = 360;
-      for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; spawn(S, i % 2 ? 'pink' : 'green', B.x + Math.cos(a) * 110, B.y + Math.sin(a) * 110); }
+      B.call = 540;                       // איזון: עוזרים פחות תכופים, וקטנים (בלי חיזוק הזמן), כדי שהיריות יגיעו גם למלך
+      for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; spawn(S, i % 2 ? 'pink' : 'green', B.x + Math.cos(a) * 110, B.y + Math.sin(a) * 110); const m = S.foes[S.foes.length - 1]; m.hp = m.max = ENEMY[m.kind].hp * S.dm; }
       g.sfx('laser', { p: 0.6 });
     }
   }

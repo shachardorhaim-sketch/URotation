@@ -73,7 +73,8 @@
     const opts = [];
     for (let c = 0; c < S.k; c++) if (legal(S, p, c)) opts.push(c);
     if (!opts.length) return -1;
-    if (level === 0 && Math.random() < 0.5) return opts[Math.floor(Math.random() * opts.length)];
+    // טעויות: קל בוחר צבע אקראי בחצי מהתורות, בינוני מדי פעם, קשה אף פעם
+    if (Math.random() < [0.5, 0.18, 0][level]) return opts[Math.floor(Math.random() * opts.length)];
     let best = opts[0], bs = -1e9;
     for (const c of opts) {
       const a = gainOf(S.n, S.col, S.own, p, c);

@@ -146,10 +146,12 @@
       if (a >= WIN - 50) break;
     }
   }
+  // כיול לילדים: random = סיכוי למהלך אקראי לגמרי (פספוס), noise = רעש בהערכה. קל לא רואה טחנה של היריב (עומק 1),
+  // בינוני רואה מהלך אחד קדימה, קשה שניים — ועדיין טועה לפעמים, כדי שילד מרוכז יוכל לנצח
   const LEVELS = [
-    { depth: 1, noise: 160, random: 0.3, nodes: 3000 },
-    { depth: 3, noise: 40, random: 0.05, nodes: 9000 },
-    { depth: 6, noise: 0, random: 0, nodes: 40000 },
+    { depth: 1, noise: 120, random: 0.27, nodes: 3000 },
+    { depth: 2, noise: 100, random: 0.43, nodes: 9000 },
+    { depth: 3, noise: 50, random: 0.4, nodes: 20000 },
   ];
   // מתחיל מחשבה: מחזיר { out, gen } — מריצים gen.next() פעם בפריים עד שהוא נגמר; התשובה ב-out.move
   function cpuPlan(P, diff) {

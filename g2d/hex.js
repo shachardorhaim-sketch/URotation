@@ -94,7 +94,13 @@
     for (let i = 0; i < N * N; i++) if (!cells[i]) { cells[i] = p; const ok = pathOf(cells, N, p); cells[i] = 0; if (ok) return i; }
     return -1;
   }
-  const LEVELS = [{ fills: 60, random: 0.3, bridge: 0, block: 0.5 }, { fills: 600, random: 0, bridge: 0.6, block: 1 }, { fills: 2600, random: 0, bridge: 1, block: 1 }];
+  // כיול לילדים: random = סיכוי למהלך אקראי (פספוס), block = סיכוי לחסום ניצחון מיידי, bridge = סיכוי לענות על פריצת גשר,
+  // fills = כמה מילויי ניסיון, noise = רעש בבחירה. בהקס המחשב חזק מאוד מהר, לכן גם "קשה" מפספס לפעמים
+  const LEVELS = [
+    { fills: 40, random: 0.45, bridge: 0, block: 0.4, noise: 0.2 },
+    { fills: 60, random: 0.36, bridge: 0, block: 0.6, noise: 0.2 },
+    { fills: 90, random: 0.32, bridge: 0.3, block: 0.7, noise: 0.15 },
+  ];
   function cpuPlan(cells, N, me, last, diff) {
     const L = LEVELS[diff];
     const empty = [];
@@ -102,7 +108,8 @@
     let fixed = winningCell(cells, N, me);
     if (fixed < 0 && Math.random() < L.block) fixed = winningCell(cells, N, 3 - me);
     if (fixed < 0 && Math.random() < L.bridge) fixed = bridgeReply(cells, N, me, last);
-    if (fixed < 0 && Math.random() < L.random) fixed = empty[Math.floor(Math.random() * empty.length)];
+    // בלוח קטן כל טעות שווה יותר, לכן מעט יותר פספוסים; בלוח גדול מעט פחות
+    if (fixed < 0 && Math.random() < L.random * (N === 7 ? 1.08 : N === 11 ? 0.92 : 1)) fixed = empty[Math.floor(Math.random() * empty.length)];
     if (fixed >= 0) return { fixed };
     return { amaf: makeAmaf(cells, N, me, Math.round(L.fills * (N === 7 ? 0.7 : N === 9 ? 0.85 : 1))) };
   }
@@ -112,7 +119,7 @@
     for (const [i, v] of sc) {
       const r = (i / N) | 0, c = i % N;
       const centre = -0.002 * (Math.abs(r - mid) + Math.abs(c - mid));
-      const vv = v + centre + (diff === 0 ? Math.random() * 0.12 : Math.random() * 0.002);
+      const vv = v + centre + Math.random() * LEVELS[diff].noise;
       if (vv > bv) { bv = vv; best = i; }
     }
     return best;

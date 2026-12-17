@@ -19,7 +19,8 @@
     { pj: '#ff5d8f', pj2: '#ffc2d4', hair: '#2b2118', skin: '#e9b48c', pillow: '#d9f7ff', trim: '#2ec4b6', name: 'p2' },
   ];
   const AI = {                                  // מחשב: זמן תגובה, סיכוי להגיב נכון, כמה מהר תוקף
-    react: [24, 14, 8], good: [0.3, 0.6, 0.86], cool: [70, 42, 22], smart: [0.2, 0.55, 0.9],
+    // איזון: קל — עדיין מפספס הרבה אבל לא עומד בצד; קשה — תגובה בקצב של ילד מהיר ולא של מכונה
+    react: [20, 14, 11], good: [0.45, 0.6, 0.8], cool: [42, 42, 22], smart: [0.3, 0.55, 0.9],
   };
   const KEYS1 = { l: ['ArrowLeft', 'KeyA', 'TL'], r: ['ArrowRight', 'KeyD', 'TR'], u: ['ArrowUp', 'KeyW', 'TU'], d: ['ArrowDown', 'KeyS', 'TD'], hi: ['KeyZ', 'KeyJ', 'KeyF', 'Space', 'TH'], lo: ['KeyX', 'KeyK', 'KeyG', 'TO'] };
   const KEYS2 = [

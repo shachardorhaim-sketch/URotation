@@ -9,7 +9,9 @@
   const ORDER = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
   const RING = { bull: 0.065, outer: 0.15, tIn: 0.55, tOut: 0.63, dIn: 0.91, dOut: 1 };
   const D2R = Math.PI / 180;
-  const CPU_ERR = [46, 27, 15];                       // סטיית הזריקה של המחשב לפי רמה
+  // סטיית הזריקה של המחשב לפי רמה (בפיקסלים), כוונה לפי סימולציה מול ילד/ה: קל ~75% ניצחונות לילד, בינוני ~50%, קשה ~30%
+  const CPU_ERR = [33, 20, 12];                       // 301
+  const CPU_ERR_CLK = [27, 18, 9];                   // סביב השעון: מטרות גדולות יותר, אז צריך פיזור משלו
   const PCOL = [
     { main: '#ff6b6b', dark: '#b8323d', light: '#ffc2c2' },
     { main: '#4dabf7', dark: '#1c5fa8', light: '#cfe8ff' },
@@ -197,7 +199,7 @@
     const p = curP(S);
     if (!S.cpuPlan) {
       const tg = planTarget(S, p, S.dout);
-      const err = CPU_ERR[g.diff] || 27;
+      const err = (S.clk ? CPU_ERR_CLK : CPU_ERR)[g.diff] || 20;
       S.cpuPlan = { tx: tg.x, ty: tg.y, ex: gauss() * err, ey: gauss() * err, t: 0, sx: S.aim.x, sy: S.aim.y };
     }
     const c = S.cpuPlan;

@@ -110,7 +110,8 @@
       },
     };
   }
-  const LEVELS = [{ iters: 60, random: 0.35 }, { iters: 700, random: 0.05 }, { iters: 6000, random: 0 }];
+  // כיול לילדים: iters = כמה משחקי ניסיון המחשב מריץ, random = סיכוי למהלך אקראי (פספוס). גם "קשה" טועה לפעמים כדי שאפשר לנצח
+  const LEVELS = [{ iters: 60, random: 0.55 }, { iters: 150, random: 0.4 }, { iters: 350, random: 0.3 }];
   function cpuPlan(P, diff) {
     const L = LEVELS[diff], ms = legal(P, []);
     // ניצחון מיידי במשחק כולו — תמיד רואה; ברמה קלה לפעמים פשוט משחק אקראי

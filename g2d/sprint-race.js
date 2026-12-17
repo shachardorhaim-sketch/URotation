@@ -10,8 +10,11 @@
   const LANE_Y = [344, 416, 488, 560];   // קו הרגליים בכל מסלול
   const HURDLES = [13, 21.5, 30, 38.5, 47, 55.5, 64, 72.5, 81, 89.5];
   const AIR = 30;                        // פריימים באוויר בקפיצה
-  const CPU_V = [[6.6, 7.0, 7.3], [7.9, 8.3, 8.6], [9.0, 9.4, 9.7]];   // מהירות שיא של הרצים הממוחשבים
-  const CPU_HJ = [0.72, 0.87, 0.96];     // סיכוי לקפיצה מושלמת
+  // כוונון רמות לפי סימולציה מול ילד/ה שלוחץ/ת 6–9 פעמים בשנייה: בקל ילד רגיל מנצח ברוב המרוצים, בבינוני בערך חצי, בקשה צריך להתאמץ
+  const CPU_V = [[6.6, 6.9, 7.2], [7.2, 7.5, 7.75], [7.85, 8.05, 8.3]];   // מהירות שיא של הרצים הממוחשבים
+  const CPU_HJ = [0.7, 0.82, 0.88];     // סיכוי לקפיצה מושלמת
+  const CPU_REACT = [0.4, 0.28, 0.18];   // זמן תגובה ליריית הזינוק (שניות)
+  const CPU_SLIP = [0.12, 0.06, 0.02];   // סיכוי בכל שנייה למעידה קטנה בריצה
   const LOOK = [
     { shirt: '#ff5d5d', shorts: '#2b2d42', skin: '#f2c299', hair: '#3b2a1d', band: '#ffe066' },
     { shirt: '#4dabf7', shorts: '#1b3a5c', skin: '#c68a5c', hair: '#1d1410', band: '#ffffff' },
@@ -33,12 +36,14 @@
     if (is2(g)) {
       R.push(newRunner(1, 0, true, 0), newRunner(2, 1, true, 1));
       const cv = CPU_V[1];
-      R.push(Object.assign(newRunner(0, 2, false), { vmax: cv[0], hj: CPU_HJ[1] }), Object.assign(newRunner(3, 3, false), { vmax: cv[2] - 0.3, hj: CPU_HJ[1] }));
+      const lv = { hj: CPU_HJ[1], react: CPU_REACT[1], slip: CPU_SLIP[1] };
+      R.push(Object.assign(newRunner(0, 2, false), lv, { vmax: cv[0] }), Object.assign(newRunner(3, 3, false), lv, { vmax: cv[2] - 0.3 }));
     } else {
       R.push(newRunner(1, 0, true, 0));
       const cv = CPU_V[g.diff] || CPU_V[1];
       const order = GK.U.shuffle([0, 1, 2]);
-      [0, 2, 3].forEach((lane, i) => R.push(Object.assign(newRunner(lane, i + 1, false), { vmax: cv[order[i]], hj: CPU_HJ[g.diff] || 0.87 })));
+      const d = CPU_V[g.diff] ? g.diff : 1;
+      [0, 2, 3].forEach((lane, i) => R.push(Object.assign(newRunner(lane, i + 1, false), { vmax: cv[order[i]], hj: CPU_HJ[d], react: CPU_REACT[d] * (0.8 + Math.random() * 0.4), slip: CPU_SLIP[d] })));
     }
     for (const r of R) r.d = 0;
     const hs = isH(g) ? HURDLES.map(m => ({ m, down: [0, 0, 0, 0], ang: [0, 0, 0, 0] })) : [];
@@ -105,9 +110,11 @@
   }
   function cpuThink(g, S, r) {
     if (r.fin != null || r.stumble > 0) return;
+    if (S.clock < r.react * 60) return;                                   // עוד לא הגיב ליריה
+    if (r.v > 3 && Math.random() < r.slip / 60) { r.stumble = 10; return; }   // מעידה קטנה
     // מאיצים בהתחלה ושומרים קצב עם רעש קטן
     const target = r.vmax * (0.97 + 0.05 * Math.sin(S.clock * 0.03 + r.lane));
-    if (r.v < target) r.v += (target - r.v) * 0.035 + 0.02;
+    if (r.v < target) r.v += ((target - r.v) * 0.035 + 0.02) * (r.air > 0 ? 0.3 : 1);   // באוויר מאיצים פחות, כמו השחקן
     const h = S.hs.find(hh => hh.m > r.d && !hh.down[r.lane]);
     if (h && r.air <= 0) {
       if (r.plan == null) r.plan = Math.random() < r.hj ? 0 : (Math.random() < 0.5 ? -1 : 1);

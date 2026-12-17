@@ -53,16 +53,18 @@
   function sacrifice(B, id, me) { const X = clone(B); play(X, id, me); return greedy(X, 1 - me); }
 
   // ----- המחשב -----
+  // כיול הרמות: cap = סיכוי לקחת ריבוע פתוח, safe = סיכוי לבחור קו בטוח, endGood = סיכוי למסור בסוף את השרשרת הקטנה (אחרת קו אקראי),
+  // trick = סיכוי להשתמש בטריק השרשרת. קל מפספס הרבה, בינוני כמעט לא מפספס אבל טועה בסוף, קשה טועה לפעמים בסוף
+  const LEVELS = [
+    { cap: 0.9, safe: 0.8, endGood: 0, trick: 0 },
+    { cap: 1, safe: 0.9, endGood: 0.3, trick: 0 },
+    { cap: 1, safe: 1, endGood: 0.7, trick: 0.6 },
+  ];
   function cpuMove(B, me, lvl, R) {
-    const cap = captures(B), safe = safeMoves(B);
+    const lv = LEVELS[lvl], cap = captures(B), safe = safeMoves(B);
     const pick = a => a[Math.floor(R() * a.length)];
-    if (lvl === 0) {
-      if (cap.length && R() < 0.7) return pick(cap);
-      if (safe.length && R() < 0.6) return pick(safe);
-      return pick(free(B));
-    }
-    if (cap.length) {
-      if (lvl === 2 && !safe.filter(id => !cap.includes(id)).length) {
+    if (cap.length && R() < lv.cap) {
+      if (R() < lv.trick && !safe.filter(id => !cap.includes(id)).length) {
         // טריק השרשרת: כששני ריבועים אחרונים נשארו בשרשרת, משאירים אותם ליריב כדי לשמור על השליטה
         const X = clone(B), chain = greedy(X, me), rest = X.left;
         if (chain === 2 && rest >= 3 && cap.length === 1) {
@@ -75,9 +77,9 @@
       }
       return pick(cap);
     }
-    if (safe.length) return pick(safe);
+    if (safe.length && R() < lv.safe) return pick(safe);
     const all = free(B);
-    if (lvl === 1 && R() < 0.4) return pick(all);
+    if (R() >= lv.endGood) return pick(all);
     let best = [], bv = 1e9;
     for (const id of all) { const v = sacrifice(B, id, me); if (v < bv) { bv = v; best = [id]; } else if (v === bv) best.push(id); }
     return pick(best);

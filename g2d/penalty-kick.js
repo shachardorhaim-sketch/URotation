@@ -13,7 +13,8 @@
     { shirt: '#2f7de1', trim: '#ffd23f', shorts: '#1d3f86', skin: '#f2c49b', hair: '#5a3a22', name: 'teamA' },
     { shirt: '#e2453c', trim: '#ffffff', shorts: '#7a1a18', skin: '#c98e62', hair: '#1e1a18', name: 'teamB' },
   ];
-  const CPU_MISS = [0.22, 0.14, 0.07], CPU_READ = [0.28, 0.42, 0.58], BAR_T = [1.5, 1.2, 1.0];
+  // כוח המחשב: סיכוי להחטיא את השער, וסיכוי שהשוער "קורא" את הבעיטה (בקל הוא כמעט רק מנחש)
+  const CPU_MISS = [0.34, 0.18, 0.1], CPU_READ = [0.05, 0.25, 0.38], BAR_T = [1.5, 1.2, 1.0];
   const gsx = x => GX + x * GW, gsy = y => GY - y * GH;
 
   const TEXT = {

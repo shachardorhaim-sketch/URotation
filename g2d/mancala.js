@@ -91,10 +91,12 @@
       root = sc.map(x => x[1]);
     }
   }
+  // כיוונון לילדים 9–12: קל — רואה רק מהלך אחד ומתבלבל הרבה (ילד מנצח ~75%),
+  // בינוני — רואה גם את תשובת היריב אבל עם הרבה רעש (~50%), קשה — 3 מהלכים קדימה עם טעויות קטנות (~30%)
   const LEVELS = [
     { depth: 1, noise: 14, random: 0.35, nodes: 2000 },
-    { depth: 3, noise: 3, random: 0.08, nodes: 8000 },
-    { depth: 12, noise: 0, random: 0, nodes: 90000 },
+    { depth: 2, noise: 12, random: 0.38, nodes: 8000 },
+    { depth: 3, noise: 8, random: 0.15, nodes: 20000 },
   ];
   function cpuPlan(P, diff) {
     const L = LEVELS[diff], out = { move: -1 }, ms = legal(P);

@@ -95,13 +95,15 @@
   }
   function cpuPlan(g) {
     const S = g.s;
-    const noise = [0.22, 0.14, 0.09][g.diff];
+    // כוונון רמות: פיזור הכיוון (בערך כמו ילד/ה), וסיכוי לזריקה גרועה (סטייה גדולה, לפעמים לתעלה)
+    const noise = [0.46, 0.29, 0.21][g.diff], slip = [0.2, 0.1, 0.05][g.diff];
     const stand = S.pins.filter(p => p.standing);
     let target;
     if (stand.length === 10 || !stand.length) target = g.pick([0.07, -0.07]);
     else { stand.sort((a, b) => a.y - b.y); const front = stand[0]; target = stand.reduce((a, p) => a + p.x, 0) / stand.length * 0.5 + front.x * 0.5; }
     const spin = g.rnd(-0.8, 0.8), x0 = g.rnd(-0.3, 0.3), speed = SPEED * g.rnd(0.95, 1.05);
-    const want = target + g.rnd(-1, 1) * noise * (Math.random() < 0.15 ? 2.5 : 1);
+    const err = (Math.random() + Math.random() + Math.random() - 1.5) * 2;   // סטייה רכה: רוב הזריקות קרובות, חלקן רחוקות
+    const want = target + err * noise * (Math.random() < slip ? 2.6 : 1);
     // פותרים את הזווית: predictX ליניארי בערך בזווית קטנה
     const base = predictX(x0, 0, spin, speed, HEAD);
     const theta = Math.max(-0.06, Math.min(0.06, Math.asin(Math.max(-1, Math.min(1, (want - base) / HEAD)))));

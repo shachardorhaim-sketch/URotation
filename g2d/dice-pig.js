@@ -23,14 +23,13 @@
   function cpuWantsRoll(style, me, pot, others) {
     const mine = me + pot, best = Math.max(0, ...others);
     if (mine >= GOAL) return false;
-    if (style === 0) return pot < 12 + (best >= 85 ? 8 : 0);                       // זהיר
-    if (style === 1) return pot < 26 + Math.floor(Math.random() * 10);              // פרוע
-    // חכם: בסיס 20, מסתכן יותר כשהוא מפגר, ונלחם עד הסוף כשמישהו קרוב לניצחון
-    if (best >= 80 && best > mine) return pot < Math.max(25, GOAL - me);
-    let target = 20 + Math.round((best - me) / 7);
-    if (me >= 70) target = Math.min(target, GOAL - me);
-    target = Math.max(12, Math.min(34, target));
-    return pot < target;
+    // זהיר (קל): נבהל מהר ושומר כבר אחרי 5–12, אז מתקדם לאט (ילד מנצח אותו ~75%)
+    if (style === 0) return pot < 5 + Math.floor(Math.random() * 8) + (best >= 85 ? 8 : 0);
+    if (style === 1) return pot < 26 + Math.floor(Math.random() * 10);              // פרוע (בינוני, ~55%)
+    // חכם (קשה): בסיס 21, מסתכן יותר כשהוא מפגר, וכשיריב מגיע ל-71 ממשיך לגלגל עד הניצחון.
+    // זו כמעט האסטרטגיה הטובה ביותר — במשחק מזל כזה ילד עדיין מנצח בערך בחצי מהמשחקים
+    if (best >= 71) return true;
+    return pot < 21 + Math.round((best - me) / 8);
   }
 
   // ---------- טקסטים ----------
