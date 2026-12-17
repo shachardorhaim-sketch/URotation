@@ -1,0 +1,20 @@
+{
+  "id": "paper-plane",
+  "v": 1,
+  "order": 56,
+  "type": "ARCADE",
+  "added": "2026-12-17",
+  "bg": "#6ec6ff",
+  "icon": "✈️",
+  "names": { "he": "טיסת נייר מעל העיר", "en": "Paper Plane Over Town", "ar": "طائرة ورقية فوق المدينة", "es": "Avión de papel sobre el pueblo", "fr": "Avion en papier sur la ville", "pt": "Avião de papel sobre a cidade", "ru": "Бумажный самолётик над городом", "de": "Papierflieger über der Stadt" },
+  "descs": {
+    "he": "כפתור אחד: מחזיקים כדי לעלות. עברו בטבעות רוח והתחמקו מציפורים, ארובות ועפיפונים.",
+    "en": "One button: hold to climb. Fly through wind rings and dodge birds, chimneys and kites.",
+    "ar": "زر واحد: اضغط باستمرار لتصعد. مُرّ بحلقات الريح وتفادَ الطيور والمداخن.",
+    "es": "Un botón: mantén para subir. Pasa por aros de viento y esquiva pájaros y chimeneas.",
+    "fr": "Un seul bouton : maintiens pour monter. Passe les anneaux, évite oiseaux et cheminées.",
+    "pt": "Um botão: segure para subir. Passe pelos anéis e desvie de pássaros e chaminés.",
+    "ru": "Одна кнопка: держи, чтобы взлететь. Лети сквозь кольца, избегай птиц и труб.",
+    "de": "Eine Taste: halten zum Steigen. Flieg durch Windringe, weich Vögeln und Schornsteinen aus."
+  }
+}

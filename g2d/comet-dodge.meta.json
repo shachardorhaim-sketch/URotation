@@ -1,0 +1,20 @@
+{
+  "id": "comet-dodge",
+  "v": 1,
+  "order": 54,
+  "type": "ARCADE",
+  "added": "2026-12-17",
+  "bg": "#0d0c2e",
+  "icon": "☄️",
+  "names": { "he": "זיגי בין השביטים", "en": "Ziggy's Comet Dash", "ar": "زيغي بين المذنّبات", "es": "Ziggy entre cometas", "fr": "Ziggy et les comètes", "pt": "Ziggy entre cometas", "ru": "Зигги среди комет", "de": "Ziggy und die Kometen" },
+  "descs": {
+    "he": "התחמקו משביטים בחלל, אספו גבישים ותפסו מגן ומגנט. כמה זמן תשרדו?",
+    "en": "Dodge comets in space, grab crystals and catch shields and magnets. How long can you last?",
+    "ar": "تفادَ المذنّبات في الفضاء، واجمع البلّورات والدروع والمغناطيس. كم ستصمد؟",
+    "es": "Esquiva cometas en el espacio, atrapa cristales, escudos e imanes. ¿Cuánto aguantarás?",
+    "fr": "Évite les comètes, attrape cristaux, boucliers et aimants. Combien de temps tiendras-tu ?",
+    "pt": "Desvie de cometas no espaço, pegue cristais, escudos e ímãs. Quanto você aguenta?",
+    "ru": "Уворачивайся от комет, собирай кристаллы, щиты и магниты. Сколько продержишься?",
+    "de": "Weiche Kometen aus, sammle Kristalle, Schilde und Magnete. Wie lange hältst du durch?"
+  }
+}

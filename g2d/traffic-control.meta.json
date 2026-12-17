@@ -1,0 +1,29 @@
+{
+  "id": "traffic-control",
+  "v": 1,
+  "order": 102,
+  "type": "SIMULATION",
+  "added": "2026-12-17",
+  "bg": "#3d4451",
+  "icon": "🚦",
+  "names": {
+    "he": "רמזור משוגע",
+    "en": "Crazy Crossroads",
+    "ar": "الإشارة المجنونة",
+    "es": "Cruce Loco",
+    "fr": "Carrefour Fou",
+    "pt": "Cruzamento Maluco",
+    "ru": "Безумный перекрёсток",
+    "de": "Verrückte Kreuzung"
+  },
+  "descs": {
+    "he": "החליפו רמזורים בצומת ותנו למכוניות, אוטובוסים ואמבולנס לעבור בלי תאונות!",
+    "en": "Switch the traffic lights and let cars, buses and ambulances through without crashes!",
+    "ar": "بدّل إشارات المرور ودع السيارات والحافلات والإسعاف تمر دون حوادث!",
+    "es": "Cambia los semáforos y deja pasar coches, autobuses y ambulancias sin choques.",
+    "fr": "Change les feux et fais passer voitures, bus et ambulances sans accident !",
+    "pt": "Troque os semáforos e deixe carros, ônibus e ambulâncias passarem sem batidas!",
+    "ru": "Переключай светофоры и пропускай машины, автобусы и скорую без аварий!",
+    "de": "Schalte die Ampeln und lass Autos, Busse und Krankenwagen unfallfrei durch!"
+  }
+}

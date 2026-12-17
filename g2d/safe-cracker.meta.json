@@ -1,0 +1,20 @@
+{
+  "id": "safe-cracker",
+  "v": 1,
+  "order": 76,
+  "type": "PUZZLE",
+  "added": "2026-12-17",
+  "bg": "#0b1630",
+  "icon": "🔐",
+  "names": { "he": "פיצוח הכספת", "en": "Crack the Vault", "ar": "فتح الخزنة", "es": "Abre la Caja Fuerte", "fr": "Perce le Coffre", "pt": "Abra o Cofre", "ru": "Взломай сейф", "de": "Knack den Tresor" },
+  "descs": {
+    "he": "נחשו את קוד הכספת לפי הנורות הירוקות והצהובות. 3 עד 5 ספרות, וגם קרב קודים לשניים.",
+    "en": "Guess the vault code from green and yellow lights. 3 to 5 digits, plus a 2-player duel.",
+    "ar": "خمّن رمز الخزنة من الأضواء الخضراء والصفراء. من 3 إلى 5 أرقام، ومبارزة للاعبَين.",
+    "es": "Adivina el código con luces verdes y amarillas. De 3 a 5 dígitos y duelo para 2.",
+    "fr": "Devine le code du coffre grâce aux lampes vertes et jaunes. 3 à 5 chiffres, duel à 2.",
+    "pt": "Adivinhe o código do cofre pelas luzes verdes e amarelas. De 3 a 5 dígitos e duelo a 2.",
+    "ru": "Угадай код сейфа по зелёным и жёлтым лампам. От 3 до 5 цифр и дуэль вдвоём.",
+    "de": "Errate den Tresorcode mit grünen und gelben Lampen. 3 bis 5 Ziffern, auch zu zweit."
+  }
+}

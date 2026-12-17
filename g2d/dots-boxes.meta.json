@@ -1,0 +1,20 @@
+{
+  "id": "dots-boxes",
+  "v": 1,
+  "order": 78,
+  "type": "STRATEGY",
+  "added": "2026-12-17",
+  "bg": "#fbf6e9",
+  "icon": "✏️",
+  "names": { "he": "ריבועים במחברת", "en": "Notebook Boxes", "ar": "مربعات الدفتر", "es": "Cuadritos del Cuaderno", "fr": "Carrés du Cahier", "pt": "Quadradinhos do Caderno", "ru": "Клетки в тетрадке", "de": "Heft-Kästchen" },
+  "descs": {
+    "he": "משחק הנקודות והריבועים: סגרו ריבוע ושחקו שוב. נגד המחשב ב-3 רמות או מול חבר.",
+    "en": "The dots-and-boxes game: close a box and go again. Vs the computer (3 levels) or a friend.",
+    "ar": "لعبة النقاط والمربعات: أغلق مربعاً والعب مجدداً. ضد الكمبيوتر بـ3 مستويات أو صديق.",
+    "es": "Puntos y cuadros: cierra un cuadro y repite. Contra la computadora (3 niveles) o un amigo.",
+    "fr": "Le jeu des points et carrés : ferme un carré et rejoue. Contre l'ordi (3 niveaux) ou à 2.",
+    "pt": "Pontinhos e quadrados: feche um quadrado e jogue de novo. Contra o PC (3 níveis) ou a 2.",
+    "ru": "Точки и клетки: закрой клетку и ходи снова. Против компьютера (3 уровня) или вдвоём.",
+    "de": "Käsekästchen: Kästchen schließen und nochmal ziehen. Gegen den Computer (3 Stufen) oder zu zweit."
+  }
+}

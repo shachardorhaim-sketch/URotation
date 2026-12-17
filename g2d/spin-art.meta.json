@@ -1,0 +1,29 @@
+{
+  "id": "spin-art",
+  "v": 1,
+  "order": 101,
+  "type": "FUNNY",
+  "added": "2026-12-17",
+  "bg": "#2b1a5e",
+  "icon": "🎨",
+  "names": {
+    "he": "סחרחרת צבעים",
+    "en": "Spin Splash",
+    "ar": "دوامة الألوان",
+    "es": "Giro de Colores",
+    "fr": "Tourbillon de Couleurs",
+    "pt": "Gira-Cores",
+    "ru": "Краскокрутилка",
+    "de": "Farbkreisel"
+  },
+  "descs": {
+    "he": "טפטפו וריססו צבע על דיסק מסתובב, הוסיפו נצנצים — או נסו להעתיק ציור מטרה!",
+    "en": "Drip and spray paint on a spinning disc, add glitter — or try to copy a target pattern!",
+    "ar": "قطّر ورشّ الألوان على قرص دوّار وأضف اللمعان — أو حاول تقليد رسمة الهدف!",
+    "es": "Gotea y rocía pintura en un disco giratorio, añade purpurina, ¡o copia un dibujo objetivo!",
+    "fr": "Fais couler et gicler la peinture sur un disque qui tourne, ajoute des paillettes !",
+    "pt": "Pingue e borrife tinta num disco girando, ponha glitter — ou copie um desenho-alvo!",
+    "ru": "Капай и брызгай краской на крутящийся диск, добавь блёстки или повтори узор!",
+    "de": "Tropf und sprüh Farbe auf eine drehende Scheibe, mit Glitzer — oder kopiere ein Muster!"
+  }
+}

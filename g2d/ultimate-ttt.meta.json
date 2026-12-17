@@ -1,0 +1,20 @@
+{
+  "id": "ultimate-ttt",
+  "v": 1,
+  "order": 81,
+  "type": "STRATEGY",
+  "added": "2026-12-17",
+  "bg": "#2a2350",
+  "icon": "🏰",
+  "names": { "he": "תשע הממלכות", "en": "Nine Kingdoms", "ar": "الممالك التسع", "es": "Los Nueve Reinos", "fr": "Les Neuf Royaumes", "pt": "Os Nove Reinos", "ru": "Девять королевств", "de": "Neun Königreiche" },
+  "descs": {
+    "he": "איקס-עיגול על: כבוש ממלכות קטנות, שלח את היריב למקום הנכון וסדר 3 ממלכות בשורה.",
+    "en": "Super tic-tac-toe: conquer small kingdoms, steer your rival and get 3 kingdoms in a row.",
+    "ar": "إكس-أو الخارقة: احتل ممالك صغيرة، وجّه خصمك واصنع 3 ممالك في صف.",
+    "es": "Súper tres en raya: conquista reinos, dirige a tu rival y logra 3 reinos en línea.",
+    "fr": "Super morpion : conquiers des royaumes, guide l'adversaire et aligne 3 royaumes.",
+    "pt": "Super jogo da velha: conquiste reinos, guie o rival e faça 3 reinos em linha.",
+    "ru": "Супер-крестики-нолики: захватывай королевства и собери три в ряд.",
+    "de": "Super-Tic-Tac-Toe: Erobere Königreiche, lenke den Gegner und hol 3 in einer Reihe."
+  }
+}

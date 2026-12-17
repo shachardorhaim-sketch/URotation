@@ -1,0 +1,20 @@
+{
+  "id": "pixel-logic",
+  "v": 1,
+  "order": 67,
+  "type": "PUZZLE",
+  "added": "2026-12-17",
+  "bg": "#1d4a52",
+  "icon": "🖼️",
+  "names": { "he": "תמונות נסתרות", "en": "Hidden Pixels", "ar": "البكسلات المخفية", "es": "Píxeles ocultos", "fr": "Pixels cachés", "pt": "Pixels escondidos", "ru": "Тайные пиксели", "de": "Versteckte Pixel" },
+  "descs": {
+    "he": "פענח את המספרים בשורות ובעמודות, צבע משבצות וחשוף 26 ציורי פיקסלים צבעוניים.",
+    "en": "Read the row and column numbers, paint the cells and reveal 26 colourful pixel pictures.",
+    "ar": "اقرأ أرقام الصفوف والأعمدة، لوّن الخلايا واكشف 26 صورة بكسل ملوّنة.",
+    "es": "Lee los números de filas y columnas, pinta casillas y descubre 26 dibujos de píxeles.",
+    "fr": "Lis les nombres des lignes et colonnes, peins les cases et révèle 26 dessins en pixels.",
+    "pt": "Leia os números das linhas e colunas, pinte as casas e revele 26 desenhos de pixels.",
+    "ru": "Читай числа у строк и столбцов, закрашивай клетки и открой 26 пиксельных картинок.",
+    "de": "Lies die Zahlen an Zeilen und Spalten, male Felder aus und entdecke 26 Pixelbilder."
+  }
+}

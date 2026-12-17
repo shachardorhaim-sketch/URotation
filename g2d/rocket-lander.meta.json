@@ -1,0 +1,20 @@
+{
+  "id": "rocket-lander",
+  "v": 1,
+  "order": 55,
+  "type": "ARCADE",
+  "added": "2026-12-17",
+  "bg": "#0a0c1e",
+  "icon": "🚀",
+  "names": { "he": "הנחיתה של פיפ", "en": "Pip's Soft Landing", "ar": "هبوط بيب الناعم", "es": "El aterrizaje de Pip", "fr": "L'atterrissage de Pip", "pt": "O pouso do Pip", "ru": "Мягкая посадка Пипа", "de": "Pips sanfte Landung" },
+  "descs": {
+    "he": "הנחיתו טיל קטן בעדינות על משטח הנחיתה עם מעט דלק, רוח וסלעים. 14 שלבים!",
+    "en": "Land a little rocket gently on the pad with little fuel, wind and rocks. 14 levels!",
+    "ar": "أنزِل صاروخاً صغيراً بلطف على المنصة بوقود قليل ورياح وصخور. 14 مرحلة!",
+    "es": "Aterriza un cohetito con suavidad, con poco combustible, viento y rocas. ¡14 niveles!",
+    "fr": "Pose une fusée en douceur malgré le vent, les rochers et peu de carburant. 14 niveaux !",
+    "pt": "Pouse um foguetinho com cuidado, com pouco combustível, vento e rochas. 14 fases!",
+    "ru": "Мягко посади ракету на площадку: мало топлива, ветер и камни. 14 уровней!",
+    "de": "Lande eine kleine Rakete sanft — mit wenig Treibstoff, Wind und Felsen. 14 Level!"
+  }
+}

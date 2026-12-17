@@ -1,0 +1,20 @@
+{
+  "id": "bowling",
+  "v": 1,
+  "order": 93,
+  "type": "SPORT",
+  "added": "2026-12-17",
+  "bg": "#06122b",
+  "icon": "🎳",
+  "names": { "he": "באולינג פינגווינים", "en": "Penguin Bowling", "ar": "بولينغ البطاريق", "es": "Bolos Pingüino", "fr": "Bowling Pingouins", "pt": "Boliche dos Pinguins", "ru": "Пингвиний боулинг", "de": "Pinguin-Bowling" },
+  "descs": {
+    "he": "גלגל כדור שלג במסלול קרח והפל 10 פינגווינים. 10 מסגרות, סטרייק וספייר, נגד המחשב או חבר.",
+    "en": "Roll a snowball down an ice lane at 10 penguins. Full 10-frame scoring, vs CPU or a friend.",
+    "ar": "دحرج كرة ثلج على ممر جليدي نحو 10 بطاريق. 10 إطارات كاملة، ضد الكمبيوتر أو صديق.",
+    "es": "Lanza una bola de nieve por una pista de hielo contra 10 pingüinos. 10 turnos, vs CPU o amigo.",
+    "fr": "Lance une boule de neige sur une piste de glace vers 10 pingouins. 10 frames, contre l'ordi ou à 2.",
+    "pt": "Role uma bola de neve numa pista de gelo contra 10 pinguins. 10 rodadas, contra o PC ou amigo.",
+    "ru": "Кати снежок по ледяной дорожке в 10 пингвинов. 10 фреймов, против компьютера или друга.",
+    "de": "Roll einen Schneeball über die Eisbahn auf 10 Pinguine. 10 Frames, gegen den PC oder zu zweit."
+  }
+}

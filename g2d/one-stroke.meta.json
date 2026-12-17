@@ -1,0 +1,20 @@
+{
+  "id": "one-stroke",
+  "v": 1,
+  "order": 74,
+  "type": "PUZZLE",
+  "added": "2026-12-17",
+  "bg": "#2f8a47",
+  "icon": "🐛",
+  "names": { "he": "זחל זיגזג", "en": "Zigzag Caterpillar", "ar": "اليرقة المتعرجة", "es": "Oruga Zigzag", "fr": "Chenille Zigzag", "pt": "Lagarta Zigue-Zague", "ru": "Гусеница-зигзаг", "de": "Zickzack-Raupe" },
+  "descs": {
+    "he": "הובילו זחל רעב בקו אחד דרך כל העלים, כל עלה פעם אחת בדיוק. 36 שלבים.",
+    "en": "Lead a hungry caterpillar in one line through every leaf, each just once. 36 levels.",
+    "ar": "قُد يرقة جائعة بخط واحد عبر كل الأوراق، كل ورقة مرة واحدة. 36 مرحلة.",
+    "es": "Guía a una oruga hambrienta en una línea por todas las hojas, cada una una vez. 36 niveles.",
+    "fr": "Guide une chenille affamée en une ligne sur chaque feuille, une seule fois. 36 niveaux.",
+    "pt": "Guie uma lagarta faminta numa linha por todas as folhas, cada uma uma vez. 36 fases.",
+    "ru": "Проведи голодную гусеницу одной линией по всем листьям, по разу. 36 уровней.",
+    "de": "Führe eine hungrige Raupe in einer Linie über jedes Blatt, jedes nur einmal. 36 Level."
+  }
+}

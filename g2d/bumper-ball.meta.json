@@ -1,0 +1,29 @@
+{
+  "id": "bumper-ball",
+  "v": 1,
+  "order": 61,
+  "type": "ARCADE",
+  "added": "2026-12-17",
+  "bg": "#0b3a6e",
+  "icon": "🐙",
+  "names": {
+    "he": "פינבול המדוזות",
+    "en": "Jelly Pinball",
+    "ar": "فليبر قناديل البحر",
+    "es": "Pinball de Medusas",
+    "fr": "Flipper des Méduses",
+    "pt": "Pinball das Águas-vivas",
+    "ru": "Пинбол с медузами",
+    "de": "Quallen-Flipper"
+  },
+  "descs": {
+    "he": "פינבול תת-ימי עם מדוזות קופצות, מגלשת מים, תמנון רעב ומשימות שמגדילות את המכפיל.",
+    "en": "Underwater pinball with bouncy jellyfish, a water slide, a hungry octopus and missions.",
+    "ar": "فليبر تحت الماء مع قناديل قافزة وزلاجة مائية وأخطبوط جائع ومهام ترفع المضاعِف.",
+    "es": "Pinball submarino con medusas saltarinas, tobogán de agua, un pulpo hambriento y misiones.",
+    "fr": "Flipper sous-marin avec méduses rebondissantes, toboggan, pieuvre gourmande et missions.",
+    "pt": "Pinball submarino com águas-vivas, escorregador, um polvo faminto e missões.",
+    "ru": "Подводный пинбол: прыгучие медузы, водяная горка, голодный осьминог и миссии.",
+    "de": "Unterwasser-Flipper mit Quallen, Wasserrutsche, hungrigem Kraken und Missionen."
+  }
+}

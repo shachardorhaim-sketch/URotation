@@ -1,0 +1,20 @@
+{
+  "id": "potion-sort",
+  "v": 1,
+  "order": 66,
+  "type": "PUZZLE",
+  "added": "2026-12-17",
+  "bg": "#1d1133",
+  "icon": "🧪",
+  "names": { "he": "מעבדת השיקויים", "en": "Potion Lab", "ar": "مختبر الجرعات", "es": "Laboratorio de pociones", "fr": "Labo des potions", "pt": "Laboratório de poções", "ru": "Лаборатория зелий", "de": "Zaubertrank-Labor" },
+  "descs": {
+    "he": "שפוך שכבות שיקוי בין צנצנות עד שבכל צנצנת צבע אחד. 36 שלבים קסומים.",
+    "en": "Pour potion layers between flasks until each one holds a single colour. 36 magic levels.",
+    "ar": "اسكب طبقات الجرعات بين القوارير حتى يبقى لون واحد في كل قارورة. 36 مرحلة.",
+    "es": "Vierte capas de poción entre frascos hasta que cada uno tenga un solo color. 36 niveles.",
+    "fr": "Verse les couches de potion jusqu'à une seule couleur par flacon. 36 niveaux magiques.",
+    "pt": "Despeje camadas de poção até cada frasco ter uma só cor. 36 fases mágicas.",
+    "ru": "Переливай слои зелий, пока в каждой колбе не останется один цвет. 36 уровней.",
+    "de": "Gieße Trankschichten um, bis jede Flasche nur eine Farbe hat. 36 Zauberlevel."
+  }
+}

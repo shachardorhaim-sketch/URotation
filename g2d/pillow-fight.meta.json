@@ -1,0 +1,29 @@
+{
+  "id": "pillow-fight",
+  "v": 1,
+  "order": 100,
+  "type": "FUNNY",
+  "added": "2026-12-17",
+  "bg": "#3b2f6b",
+  "icon": "🛏️",
+  "names": {
+    "he": "מלחמת כריות",
+    "en": "Pillow Fight",
+    "ar": "معركة الوسائد",
+    "es": "Guerra de Almohadas",
+    "fr": "Bataille d’Oreillers",
+    "pt": "Guerra de Travesseiros",
+    "ru": "Битва подушками",
+    "de": "Kissenschlacht"
+  },
+  "descs": {
+    "he": "קרב כריות על המיטה: הניפו, חסמו והתחמקו — מי שמפיל 3 פעמים מנצח!",
+    "en": "Pajama pillow fight on the bed: swing, block and dodge — knock them off 3 times to win!",
+    "ar": "معركة وسائد على السرير: اضرب واصدّ وتفادَ — أسقِط خصمك 3 مرات لتفوز!",
+    "es": "Guerra de almohadas en la cama: golpea, bloquea y esquiva. ¡Tíralo 3 veces para ganar!",
+    "fr": "Bataille d’oreillers sur le lit : frappe, pare, esquive — fais-le tomber 3 fois !",
+    "pt": "Guerra de travesseiros na cama: bata, bloqueie e desvie — derrube 3 vezes para vencer!",
+    "ru": "Бой подушками на кровати: бей, блокируй, уклоняйся — сбрось соперника 3 раза!",
+    "de": "Kissenschlacht im Bett: schlagen, blocken, ausweichen — wirf den Gegner 3-mal runter!"
+  }
+}

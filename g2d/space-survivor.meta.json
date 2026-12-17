@@ -1,0 +1,29 @@
+{
+  "id": "space-survivor",
+  "v": 1,
+  "order": 98,
+  "type": "SURVIVAL",
+  "added": "2026-12-17",
+  "bg": "#10112e",
+  "icon": "🚀",
+  "names": {
+    "he": "שורד הגלקסיה",
+    "en": "Galaxy Survivor",
+    "ar": "ناجي المجرة",
+    "es": "Superviviente Galáctico",
+    "fr": "Survivant Galactique",
+    "pt": "Sobrevivente da Galáxia",
+    "ru": "Галактический выживальщик",
+    "de": "Galaxie-Überlebender"
+  },
+  "descs": {
+    "he": "חללית שיורה לבד מול גלי בועות חלל: אסוף אבנים, בחר שדרוגים ונצח את מלך הג׳לי.",
+    "en": "A self-firing ship vs waves of space blobs: grab gems, pick upgrades, beat the Jelly King.",
+    "ar": "مركبة تطلق وحدها أمام موجات الفقاعات: اجمع الجواهر واختر الترقيات واهزم ملك الهلام.",
+    "es": "Una nave que dispara sola contra burbujas: junta gemas, mejora y vence al Rey Gelatina.",
+    "fr": "Un vaisseau qui tire seul face aux bulles : gemmes, améliorations et le Roi Gelée à battre.",
+    "pt": "Uma nave que atira sozinha contra bolhas: pegue gemas, melhore e vença o Rei Gelatina.",
+    "ru": "Корабль сам стреляет по волнам пузырей: собирай кристаллы, улучшайся, победи короля.",
+    "de": "Ein Schiff schießt selbst auf Blasenwellen: Steine sammeln, aufrüsten, König besiegen."
+  }
+}

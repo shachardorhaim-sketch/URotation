@@ -1,0 +1,29 @@
+{
+  "id": "river-raft",
+  "v": 1,
+  "order": 62,
+  "type": "ARCADE",
+  "added": "2026-12-17",
+  "bg": "#1e6aa8",
+  "icon": "🛶",
+  "names": {
+    "he": "רפסודת הקפיברה",
+    "en": "Capybara Rapids",
+    "ar": "منحدرات الكابيبارا",
+    "es": "Rápidos del Capibara",
+    "fr": "Rapides du Capybara",
+    "pt": "Corredeiras da Capivara",
+    "ru": "Пороги капибары",
+    "de": "Capybara-Stromschnellen"
+  },
+  "descs": {
+    "he": "שוט עם קפי הקפיברה במורד הנהר, התחמק מסלעים ובולי עץ ואסוף מטבעות.",
+    "en": "Raft down the river with Kapi the capybara, dodge rocks and logs and grab coins.",
+    "ar": "انزل النهر مع الكابيبارا كابي، تفادَ الصخور والجذوع واجمع العملات.",
+    "es": "Baja el río con Kapi el capibara, esquiva rocas y troncos y recoge monedas.",
+    "fr": "Descends la rivière avec Kapi le capybara, évite rochers et troncs, ramasse des pièces.",
+    "pt": "Desça o rio com a capivara Kapi, desvie de pedras e troncos e junte moedas.",
+    "ru": "Сплавляйся по реке с капибарой Капи, обходи камни и брёвна, собирай монеты.",
+    "de": "Fahr mit Capybara Kapi den Fluss hinab, weich Felsen und Stämmen aus, sammle Münzen."
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "id": "meteor-defense",
+  "v": 1,
+  "order": 59,
+  "type": "ARCADE",
+  "added": "2026-12-17",
+  "bg": "#140d33",
+  "icon": "☄️",
+  "names": {
+    "he": "מגן הנצנצים",
+    "en": "Sparkle Shield",
+    "ar": "درع البريق",
+    "es": "Escudo Chispeante",
+    "fr": "Bouclier Étincelant",
+    "pt": "Escudo Cintilante",
+    "ru": "Сверкающий щит",
+    "de": "Funkelschild"
+  },
+  "descs": {
+    "he": "שגר רקטות נצנצים ועצור מטאורים לפני שהם פוגעים בכיפות הזכוכית של הבלופים.",
+    "en": "Launch sparkle rockets and stop meteors before they hit the Bloops' glass domes.",
+    "ar": "أطلق صواريخ البريق وأوقف النيازك قبل أن تصيب قباب البلوبات الزجاجية.",
+    "es": "Lanza cohetes chispeantes y frena los meteoritos antes de que golpeen las cúpulas.",
+    "fr": "Lance des fusées étincelantes et arrête les météores avant qu'ils frappent les dômes.",
+    "pt": "Lance foguetes cintilantes e pare os meteoros antes que atinjam as cúpulas de vidro.",
+    "ru": "Запускай искристые ракеты и останавливай метеориты, пока они не разбили купола.",
+    "de": "Schieß Funkelraketen und stopp die Meteore, bevor sie die Glaskuppeln treffen."
+  }
+}

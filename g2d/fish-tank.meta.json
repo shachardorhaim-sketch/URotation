@@ -1,0 +1,29 @@
+{
+  "id": "fish-tank",
+  "v": 1,
+  "order": 85,
+  "type": "CASUAL",
+  "added": "2026-12-17",
+  "bg": "#0a2238",
+  "icon": "🐠",
+  "names": {
+    "he": "האקווריום הקטן",
+    "en": "The Little Aquarium",
+    "ar": "الحوض الصغير",
+    "es": "El Pequeño Acuario",
+    "fr": "Le Petit Aquarium",
+    "pt": "O Pequeno Aquário",
+    "ru": "Маленький аквариум",
+    "de": "Das kleine Aquarium"
+  },
+  "descs": {
+    "he": "האכל דגים, נקה אצות, אסוף מטבעות וקנה דגים וקישוטים חדשים לאקווריום שלך!",
+    "en": "Feed fish, clean algae, collect coins and buy new fish and decorations for your tank!",
+    "ar": "أطعم الأسماك ونظّف الطحالب واجمع العملات واشترِ أسماكًا وزينة جديدة لحوضك!",
+    "es": "¡Alimenta peces, limpia algas, junta monedas y compra peces y adornos para tu acuario!",
+    "fr": "Nourris les poissons, nettoie les algues, gagne des pièces et décore ton aquarium !",
+    "pt": "Alimente os peixes, limpe as algas, junte moedas e compre peixes e enfeites novos!",
+    "ru": "Корми рыбок, чисти водоросли, собирай монетки и покупай новых рыбок и украшения!",
+    "de": "Füttere Fische, putze Algen, sammle Münzen und kaufe neue Fische und Deko!"
+  }
+}

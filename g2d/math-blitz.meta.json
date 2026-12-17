@@ -1,0 +1,29 @@
+{
+  "id": "math-blitz",
+  "v": 1,
+  "order": 69,
+  "type": "PUZZLE",
+  "added": "2026-12-17",
+  "bg": "#2c1a6b",
+  "icon": "⚡",
+  "names": {
+    "he": "חשבון בזק",
+    "en": "Math Blitz",
+    "ar": "حساب البرق",
+    "es": "Mate Relámpago",
+    "fr": "Calcul Éclair",
+    "pt": "Conta Relâmpago",
+    "ru": "Молния-счёт",
+    "de": "Blitzrechnen"
+  },
+  "descs": {
+    "he": "פתרו תרגילים מהר לפני שהפתיל נשרף, צברו רצפים — או התחרו בחבר במסך מפוצל.",
+    "en": "Solve sums before the fuse burns out, build streaks — or race a friend on a split screen.",
+    "ar": "حلّ المسائل قبل أن يحترق الفتيل، واجمع سلاسل — أو تسابق مع صديق بشاشة مقسومة.",
+    "es": "Resuelve cuentas antes de que se queme la mecha o compite en pantalla dividida.",
+    "fr": "Résous les calculs avant que la mèche brûle, enchaîne les séries ou fais la course à deux.",
+    "pt": "Resolva contas antes que o pavio queime, faça sequências ou dispute em tela dividida.",
+    "ru": "Решай примеры, пока не сгорел фитиль, собирай серии или соревнуйся с другом.",
+    "de": "Löse Aufgaben, bevor die Lunte abbrennt, sammle Serien oder tritt zu zweit an."
+  }
+}

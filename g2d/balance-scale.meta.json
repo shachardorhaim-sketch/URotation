@@ -1,0 +1,29 @@
+{
+  "id": "balance-scale",
+  "v": 1,
+  "order": 73,
+  "type": "PUZZLE",
+  "added": "2026-12-17",
+  "bg": "#cfeaff",
+  "icon": "⚖️",
+  "names": {
+    "he": "מובייל החיות",
+    "en": "Animal Mobile",
+    "ar": "متحرّكة الحيوانات",
+    "es": "Móvil de Animales",
+    "fr": "Le Mobile des Animaux",
+    "pt": "Móbile dos Bichos",
+    "ru": "Мобиль зверят",
+    "de": "Tier-Mobile"
+  },
+  "descs": {
+    "he": "תלו חיות-משקולות על מובייל כך שכל מוט מאוזן: משקל × מרחק. 30 שלבים.",
+    "en": "Hang animal weights on a mobile so every rod balances: weight × distance. 30 levels.",
+    "ar": "علّق حيوانات-أوزان على المتحرّكة لتتوازن كل عصا: الوزن × المسافة. 30 مرحلة.",
+    "es": "Cuelga animales en un móvil para equilibrar cada barra: peso × distancia. 30 niveles.",
+    "fr": "Accroche des animaux-poids pour équilibrer chaque tige : poids × distance. 30 niveaux.",
+    "pt": "Pendure bichos com peso no móbile para equilibrar cada haste: peso × distância. 30 fases.",
+    "ru": "Вешай зверят-гирьки так, чтобы каждая палочка была в равновесии: вес × плечо. 30 уровней.",
+    "de": "Häng Tier-Gewichte so auf, dass jede Stange balanciert: Gewicht × Abstand. 30 Level."
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "id": "peg-jump",
+  "v": 1,
+  "order": 72,
+  "type": "PUZZLE",
+  "added": "2026-12-17",
+  "bg": "#5aa555",
+  "icon": "🌰",
+  "names": {
+    "he": "בלוטים קופצים",
+    "en": "Acorn Hop",
+    "ar": "قفز البلوط",
+    "es": "Salta Bellotas",
+    "fr": "Saute-Glands",
+    "pt": "Pula Bolota",
+    "ru": "Прыг-жёлудь",
+    "de": "Eichel-Hüpfer"
+  },
+  "descs": {
+    "he": "סוליטר בלוטים: קפצו בלוט מעל בלוט והשאירו רק אחד. משולש, צלב, יהלום וריבוע.",
+    "en": "Acorn solitaire: hop acorns over each other and leave just one. Four board shapes.",
+    "ar": "سوليتير البلوط: اقفز بحبة فوق أخرى واترك واحدة فقط. مثلث وصليب ومعيّن ومربع.",
+    "es": "Solitario de bellotas: salta una sobre otra y deja solo una. Cuatro tableros.",
+    "fr": "Solitaire des glands : saute par-dessus les autres et n’en laisse qu’un. Quatre plateaux.",
+    "pt": "Resta um com bolotas: pule uma sobre a outra e deixe só uma. Quatro tabuleiros.",
+    "ru": "Солитер из желудей: прыгай через соседей и оставь один. Четыре вида поля.",
+    "de": "Eichel-Solitär: Spring über die anderen und lass nur eine übrig. Vier Brettformen."
+  }
+}

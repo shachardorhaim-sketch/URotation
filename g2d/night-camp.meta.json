@@ -1,0 +1,29 @@
+{
+  "id": "night-camp",
+  "v": 1,
+  "order": 97,
+  "type": "SURVIVAL",
+  "added": "2026-12-17",
+  "bg": "#0d1424",
+  "icon": "🔥",
+  "names": {
+    "he": "המדורה של הלילה",
+    "en": "Campfire Night",
+    "ar": "ليلة النار",
+    "es": "Noche de Fogata",
+    "fr": "Nuit au Feu de Camp",
+    "pt": "Noite da Fogueira",
+    "ru": "Ночь у костра",
+    "de": "Lagerfeuer-Nacht"
+  },
+  "descs": {
+    "he": "שמור על המדורה עד הזריחה: אסוף עצים ופירות והברח פרוותיים חמודים. 10 לילות.",
+    "en": "Keep the campfire alive until sunrise: gather wood and berries, shoo cute critters. 10 nights.",
+    "ar": "حافظ على النار حتى الشروق: اجمع الحطب والتوت وأبعد المخلوقات اللطيفة. 10 ليالٍ.",
+    "es": "Mantén la fogata hasta el amanecer: junta leña y bayas, espanta bichitos. 10 noches.",
+    "fr": "Garde le feu jusqu’à l’aube : ramasse bois et baies, chasse les bestioles. 10 nuits.",
+    "pt": "Mantenha a fogueira até o amanhecer: junte lenha e frutinhas, espante bichinhos. 10 noites.",
+    "ru": "Сохрани костёр до рассвета: собирай дрова и ягоды, гони зверьков. 10 ночей.",
+    "de": "Halte das Feuer bis zum Morgen: Holz und Beeren sammeln, Fellknäuel verscheuchen. 10 Nächte."
+  }
+}
