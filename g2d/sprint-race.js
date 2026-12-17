@@ -15,6 +15,44 @@
   const CPU_HJ = [0.7, 0.82, 0.88];     // סיכוי לקפיצה מושלמת
   const CPU_REACT = [0.4, 0.28, 0.18];   // זמן תגובה ליריית הזינוק (שניות)
   const CPU_SLIP = [0.12, 0.06, 0.02];   // סיכוי בכל שנייה למעידה קטנה בריצה
+  // ---------- הרצים הממוחשבים רצים כמו בני אדם (HumanBot מ-g2d/human.js; המחקר: GameResearch\human-like-bots) ----------
+  // כל רץ הוא בן אדם: קל = מתחילים, בינוני = אנשים רגילים, קשה = גיימרים חזקים (HumanBot.Human.SKILLS), וכל אחד
+  // בקצב משלו (pace). הוא עושה מה שהשחקן עושה: מגיב ליריית הזינוק בזמן של אדם (answerAt), לוחץ על הרגל הבאה
+  // פעם בכמה תיקונים (loop — מתחיל לאט יותר), לפעמים לוחץ פעמיים על אותה רגל (נפילת קשב), ורואה את המשוכה
+  // כמו שהיא הייתה לפני רגע (sees; רק שחקן טוב מקדים — expects), ולכן מתחיל קופץ קצת מאוחר.
+  // אותו "בן אדם" ברמה 0.6 רץ בשבילך בבדיקות (bot) — כך נמדד האיזון.
+  const TAP = 1.35;      // כמה תיקונים (loop) בין לחיצה ללחיצה (אדם רגיל: בערך 7 לחיצות בשנייה)
+  const SLIP = 0.3;      // איזה חלק מנפילות הקשב הופך ללחיצה על אותה רגל
+  const GAP = 0.3;       // ההבדל בקצב ההקשה בין הרמות קטן יותר מההבדל בתיקונים (1 = כל ההבדל, 0 = כולם באותו קצב)
+  const EARLY = 0.1;     // שניות: כל אחד יודע שהמשוכה מתקרבת וקופץ קצת לפני "הרגע המושלם" (קופצים מוקדם מדי פחות כואב)
+  const HB_ = () => window.HumanBot;
+  const raceT = S => (S.rt != null ? S.rt : S.clock);   // פריימים מהיריה, גם אחרי שהשחקן סיים
+  // מה בן אדם עושה עכשיו בריצה: { tap: 'L' | 'R' | null, jump: true/false }
+  function humanRun(S, r, H) {
+    const now = raceT(S) / 60, out = { tap: null, jump: false };
+    if (r.fin != null) return out;
+    if (r.go == null) r.go = H.answerAt(0, false);            // התגובה ליריית הזינוק
+    if (now < r.go) return out;
+    if (r.nextTap == null || now >= r.nextTap) {
+      r.nextTap = now + TAP * 0.105 * Math.pow(H.loop / 0.105, GAP) * (0.8 + 0.4 * H.uniform());   // 0.105 = התיקון של אדם רגיל
+      const wrong = r.last && H.uniform() < H.lapse * SLIP;
+      out.tap = wrong ? r.last : r.last === 'L' ? 'R' : 'L';
+    }
+    // משוכות: התמונה שלו של המרחק למשוכה הבאה
+    const h = S.hs.find(hh => hh.m > r.d && !hh.down[r.lane]);
+    if (!h || r.air > 0 || r.stumble > 0) { if (!h) r.seenH = null; return out; }
+    if (!r.tr) r.tr = new (HB_().Trail)();
+    if (r.seenH !== h) { r.seenH = h; r.tr.reset(); r.jumpAt = null; }
+    r.tr.remember([h.m - r.d], now);
+    if (r.jumpAt != null) { if (now >= r.jumpAt) { r.jumpAt = null; out.jump = true; } return out; }
+    if (!H.loopDue(now)) return out;
+    const dist = H.expects(r.tr, now, 30)[0];
+    if (dist <= 0.25 + r.v * ((AIR / 2) / 60 + EARLY)) {
+      if (H.uniform() < H.lapse) r.jumpAt = now + H.reaction();   // נפילת קשב: קופץ מאוחר
+      else out.jump = true;
+    }
+    return out;
+  }
   const LOOK = [
     { shirt: '#ff5d5d', shorts: '#2b2d42', skin: '#f2c299', hair: '#3b2a1d', band: '#ffe066' },
     { shirt: '#4dabf7', shorts: '#1b3a5c', skin: '#c68a5c', hair: '#1d1410', band: '#ffffff' },
@@ -45,6 +83,8 @@
       const d = CPU_V[g.diff] ? g.diff : 1;
       [0, 2, 3].forEach((lane, i) => R.push(Object.assign(newRunner(lane, i + 1, false), { vmax: cv[order[i]], hj: CPU_HJ[d], react: CPU_REACT[d] * (0.8 + Math.random() * 0.4), slip: CPU_SLIP[d] })));
     }
+    const HB = HB_();
+    if (HB) for (const r of R) if (!r.human) r.H = new HB.Human(HB.Human.SKILLS[is2(g) || !CPU_V[g.diff] ? 1 : g.diff]);
     for (const r of R) r.d = 0;
     const hs = isH(g) ? HURDLES.map(m => ({ m, down: [0, 0, 0, 0], ang: [0, 0, 0, 0] })) : [];
     return { R, hs, t: 0, phase: 'ready', cd: 0, clock: 0, cam: 0, crowd: [], done: false, placeN: 0, flash: 0 };
@@ -62,7 +102,7 @@
     r.last = foot; r.steps++;
     const a = 0.92 * (1 - r.v / 13.5);
     r.v += Math.max(0.05, a) * (r.air > 0 ? 0.3 : 1);
-    if (r.steps % 2 === 0) g.sfx('tick', { p: 0.6 + r.v * 0.05 });
+    if (r.human && r.steps % 2 === 0) g.sfx('tick', { p: 0.6 + r.v * 0.05 });
   }
   function jump(g, S, r) {
     if (S.phase !== 'run' || r.air > 0 || r.stumble > 0 || r.fin != null) return;
@@ -99,7 +139,7 @@
       }
     }
     if (r.fin == null && r.d >= RACE) {
-      r.fin = S.clock / 60 - ((r.d - RACE) / Math.max(0.1, r.v));
+      r.fin = raceT(S) / 60 - ((r.d - RACE) / Math.max(0.1, r.v));
       r.place = ++S.placeN;
       if (r.human) {
         g.sfx(r.place === 1 ? 'win' : 'score');
@@ -109,6 +149,12 @@
     }
   }
   function cpuThink(g, S, r) {
+    if (r.H) {   // בן אדם: לוחץ על הרגליים וקופץ דרך אותם step ו-jump של השחקן
+      const a = humanRun(S, r, r.H);
+      if (a.tap) step(g, S, r, a.tap);
+      if (a.jump) jump(g, S, r);
+      return;
+    }
     if (r.fin != null || r.stumble > 0) return;
     if (S.clock < r.react * 60) return;                                   // עוד לא הגיב ליריה
     if (r.v > 3 && Math.random() < r.slip / 60) { r.stumble = 10; return; }   // מעידה קטנה
@@ -133,7 +179,7 @@
     g.after(1.6, () => {
       if (g.s !== S) return;
       const others = S.R.filter(r => !r.human);
-      for (const o of others) if (o.fin == null) o.fin = S.clock / 60 + (RACE - o.d) / Math.max(1, o.vmax);   // מי שעוד רץ — לפי הקצב שלו
+      for (const o of others) if (o.fin == null) o.fin = raceT(S) / 60 + (RACE - o.d) / Math.max(1, o.H ? Math.max(o.v, o.d / Math.max(1, raceT(S) / 60)) : o.vmax);   // מי שעוד רץ — לפי הקצב שלו
       const all = S.R.slice().sort((a, b) => a.fin - b.fin);
       if (is2(g)) {
         const [a, b] = humans;
@@ -384,6 +430,7 @@
       }
       if (S.phase === 'run' || S.phase === 'end') {
         if (S.phase === 'run') S.clock++;
+        S.rt = S.phase === 'run' ? S.clock : raceT(S) + 1;   // זמן המרוץ ממשיך גם אחרי שסיימת (השעון על המסך נעצר)
         S.R.forEach((r, i) => moveRunner(g, S, r, i));
         finishCheck(g, S);
       }
@@ -400,9 +447,10 @@
 
     idle(g) { const S = g.s; if (S) { S.t++; for (const r of S.R) r.phase += 0.35; } },
 
-    // בוט לבדיקות: מתחיל, לוחץ לסירוגין כמו שחקן מהיר וקופץ לפני משוכות
+    // בוט לבדיקות (GK.bot): "אדם רגיל" (HumanBot ברמה 0.6) רץ בשביל כל שחקן — אותה ריצה של בן אדם כמו
+    // הרצים הממוחשבים, דרך המקשים של השחקן
     bot(g) {
-      const S = g.s;
+      const S = g.s, HB = HB_();
       if (!S) return;
       if (S.phase === 'ready') { g.hits.add('Space'); return; }
       if (S.phase !== 'run') return;
@@ -410,6 +458,13 @@
       hs.forEach((r, i) => {
         if (r.fin != null) return;
         const L = is2(g) ? (i ? 'ArrowLeft' : 'KeyA') : 'ArrowLeft', Rk = is2(g) ? (i ? 'ArrowRight' : 'KeyD') : 'ArrowRight', J = is2(g) ? (i ? 'ArrowUp' : 'KeyW') : 'ArrowUp';
+        if (HB) {
+          if (!r.botH) r.botH = new HB.Human(0.6);
+          const a = humanRun(S, r, r.botH);
+          if (a.tap) g.hits.add(a.tap === 'L' ? L : Rk);
+          if (a.jump) g.hits.add(J);
+          return;
+        }
         if (S.t % (5 + i) === 0) g.hits.add(r.last === 'L' ? Rk : L);
         const h = S.hs.find(hh => hh.m > r.d && !hh.down[r.lane]);
         if (h && r.air <= 0 && h.m - r.d < 0.1 + r.v * (AIR / 2) / 60 + 0.25) g.hits.add(J);

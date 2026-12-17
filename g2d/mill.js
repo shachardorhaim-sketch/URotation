@@ -102,7 +102,8 @@
   function order(ms) { return ms.sort((a, b) => (b[2] >= 0) - (a[2] >= 0)); }
   // חיפוש כמחולל (generator): עוצר כל כמה מאות צמתים, כך שהמחשבה מתפזרת על כמה פריימים והמסך לא קופא
   function* search(P, opt, rnd, out) {
-    let nodes = 0, abort = false;
+    let nodes = 0, abort = false, rootKey = 0;
+    const me = P.turn;
     function* nm(d, a, bt, ply) {
       if (++nodes > opt.nodes) { abort = true; return 0; }
       if ((nodes & 511) === 0) yield 0;
@@ -111,7 +112,9 @@
       if (!canMove(P, side)) return -(WIN - ply);
       if (P.quiet >= QUIET_DRAW) return 0;
       if (d <= 0) { let v = evaluate(P, side); if (opt.noise) v += (rnd() - 0.5) * opt.noise; return v; }
-      const ms = order(genMoves(P));
+      let ms = genMoves(P);
+      if (opt.hide && side !== me) { const vis = ms.filter(m => m[2] < 0 || !opt.hide(m, rootKey)); if (vis.length) ms = vis; }
+      ms = order(ms);
       let best = -Infinity;
       for (const m of ms) {
         const q = apply(P, m);
@@ -124,7 +127,7 @@
       }
       return best;
     }
-    let root = genMoves(P);
+    let root = opt.root ? opt.root.slice() : genMoves(P);
     for (let i = root.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); const t = root[i]; root[i] = root[j]; root[j] = t; }
     root = order(root);
     out.move = root[0];
@@ -132,6 +135,7 @@
       let a = -Infinity, cur = null;
       const scored = [];
       for (const m of root) {
+        rootKey = (m[0] + 1) * 32 + m[1];
         const q = apply(P, m);
         const v = -(yield* nm(depth - 1, -Infinity, -a, 1));
         undo(P, m, q);
@@ -160,6 +164,52 @@
     if (Math.random() < L.random) { out.move = ms[Math.floor(Math.random() * ms.length)]; return { out, gen: null }; }
     const copy = { b: Int8Array.from(P.b), hand: P.hand.slice(), cnt: P.cnt.slice(), turn: P.turn, quiet: P.quiet };
     return { out, gen: search(copy, L, Math.random, out) };
+  }
+
+  // ---------- המחשב משחק כמו בן אדם (HumanBot מ-g2d/human.js; המחקר: GameResearch\human-like-bots) ----------
+  // כל רמה היא בן אדם: קל = מתחיל, בינוני = אדם רגיל, קשה = גיימר חזק (HumanBot.Human.SKILLS[g.diff]).
+  // זמן מחשבה: H.ponder(מספר המהלכים) — זה הזמן שהוא חושב על המסך. במקום מהלך אקראי הוא טועה כמו אדם:
+  // דבר קיים בשבילו רק אם שם לב אליו לפני שסיים לחשוב — זמן אקראי שממוצעו H.glance × look × המרחק (בקווים על הלוח)
+  // מהמקום שבו העיניים שלו: הכבשה שהיריב הזיז עכשיו והכבשה שהוא הזיז. view = המהלכים שלו שהוא בכלל שוקל (לפי
+  // המשבצת שאליה הולכים; תמיד לפחות הראשון), look = טחנה שהיריב יכול לסגור אחרי המהלך שלו — אם לא שם לב, בחיפוש
+  // הוא חושב שהיריב לא יסגור אותה. depth = כמה מהלכים קדימה, noise = עין לא מדויקת. אם human.js חסר — cpuPlan הרגיל.
+  // נמדד מול ילד-מדמה Human(0.6) (tools/hb-c/mill.js): הילד מנצח קל ~74%, בינוני ~52%, קשה ~29%
+  const HLEVELS = [
+    { depth: 1, view: 0.65, look: 1.7, noise: 120, nodes: 3000 },
+    { depth: 2, view: 0.78, look: 1.35, noise: 100, nodes: 9000 },
+    { depth: 3, view: 0.85, look: 1.3, noise: 80, nodes: 20000 },
+  ];
+  // מרחק בקווים בין שתי נקודות (BFS על הלוח הריק)
+  const GD = [];
+  for (let s = 0; s < 24; s++) {
+    const d = new Array(24).fill(99), q = [s]; d[s] = 0;
+    for (let h = 0; h < q.length; h++) for (const t of ADJ[q[h]]) if (d[t] > d[q[h]] + 1) { d[t] = d[q[h]] + 1; q.push(t); }
+    GD.push(d);
+  }
+  function newMind(diff, seed) { return { L: HLEVELS[diff], H: new HumanBot.Human(HumanBot.Human.SKILLS[diff], seed), own: -1 }; }
+  function hashU(a, b, c) {
+    let x = Math.imul(a ^ Math.imul(b + 1, 0x9E3779B1) ^ Math.imul(c + 1, 0x85EBCA77), 0x27D4EB2F);
+    x ^= x >>> 15; x = Math.imul(x, 0x2C1B3C6D); x ^= x >>> 13;
+    return (x >>> 0) / 4294967296;
+  }
+  // תור של אדם: { out, gen, wait } כמו cpuPlan. last = המשבצת שהיריב הזיז אליה
+  function humanPlan(P, mind, last) {
+    const H = mind.H, L = mind.L, ms = genMoves(P), out = { move: ms[0] };
+    const T = H.ponder(stepsOf(P, P.turn).length);
+    const focus = [last, mind.own].filter(x => x >= 0);
+    const far = i => Math.min(4, Math.max(1, focus.length ? Math.min(...focus.map(f => GD[i][f])) : 2));
+    // המהלכים שגילה: כל משבצת יעד פעם אחת (עם כל ההסרות האפשריות)
+    const when = new Map();
+    for (const m of ms) if (!when.has(m[1])) when.set(m[1], H.exponential(H.glance * L.view * far(m[1])));
+    const first = [...when.entries()].sort((a, b) => a[1] - b[1])[0][0];
+    const root = ms.filter(m => m[1] === first || when.get(m[1]) <= T);
+    const done = () => { if (out.move) mind.own = out.move[1]; };
+    if (root.length === 1) { out.move = root[0]; done(); return { out, gen: null, wait: T, done }; }
+    const seed = (H.uniform() * 4294967296) >>> 0;
+    // טחנה שהיריב סוגר (משבצת to): שם לב אליה או לא — קבוע לכל מהלך שלו (rm) בתור הזה
+    const hide = (m, rm) => hashU(seed, rm, m[1]) < Math.exp(-T / (H.glance * L.look * far(m[1])));
+    const copy = { b: Int8Array.from(P.b), hand: P.hand.slice(), cnt: P.cnt.slice(), turn: P.turn, quiet: P.quiet };
+    return { out, gen: search(copy, { depth: L.depth, noise: L.noise, nodes: L.nodes, root, hide }, () => H.uniform(), out), wait: T, done };
   }
 
   // ---------- צבעים ----------
@@ -571,11 +621,16 @@
       // המחשב
       const th = S.think;
       if (th && !busy(S)) {
-        if (!th.plan) th.plan = cpuPlan(S.P, g.diff);
+        if (!th.plan) {
+          if (!S.mind && window.HumanBot) S.mind = newMind(g.diff);
+          th.plan = S.mind ? humanPlan(S.P, S.mind, S.last) : cpuPlan(S.P, g.diff);
+          if (th.plan.wait != null) { th.t0 = S.t; th.wait = th.plan.wait; }   // מתחיל לחשוב כשהלוח נרגע
+        }
         else if (th.plan.gen && th.plan.gen.next().done) th.plan.gen = null;
         const m = th.plan.out.move;
         if (!th.plan.gen && m && S.t - th.t0 >= th.wait) {
           S.think = null;
+          if (th.plan.done) th.plan.done();
           S.cpuRem = m[2];
           placeStep(g, m[0], m[1]);
         }

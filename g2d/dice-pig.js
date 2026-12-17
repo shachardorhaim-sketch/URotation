@@ -19,17 +19,37 @@
     { body: '#d9c2ff', dark: '#a98ae6', snout: '#c4a5ff', acc: '#ff4d6d', name: '#9b6dff' },   // פפיון אדום
     { body: '#b9f0d6', dark: '#76c9a3', snout: '#97e3c0', acc: '#26315a', name: '#21a86b' },   // משקפי שמש
   ];
-  // סגנונות המחשב: מתי לעצור (קופה), ועד כמה הוא מגיב למצב במשחק
-  function cpuWantsRoll(style, me, pot, others) {
+  // ---------- החזירון משחק כמו בן אדם (HumanBot מ-g2d/human.js; המחקר: GameResearch\human-like-bots) ----------
+  // כל רמה היא "בן אדם" (HumanBot.Human, הכישרון לפי HumanBot.Human.SKILLS): קל = מתחיל, בינוני = אדם רגיל, קשה = גיימר חזק.
+  // הסגנון (זהיר / פרוע / חכם) אומר כמה הוא רוצה בקופה; האדם אומר כמה הוא מדייק בזה:
+  //  - בתחילת כל תור הוא מחליט "בערך עד X" — היעד של הסגנון + H.gauss() * wobble (מתחיל מתנדנד הרבה, גיימר מעט).
+  //  - לפעמים (H.lapse, נפילת קשב) הוא נסחף וזורק עוד פעם אחת למרות שכבר הגיע ליעד — אבל ניצחון בטוח הוא תמיד שומר.
+  //  - זמן מחשבה לפני כל החלטה: H.ponder(2) — לגלגל או לשמור (ראה THINK).
+  // היעדים נמדדו מול "ילד" שהוא Human(0.6) שעוצר בסביבות 20 (ראה tools/hb-hb-d/pig-sim.js).
+  // קל = זהיר (ילד מנצח ~75%), בינוני = פרוע (~52%), קשה = חכם (21 + התאמה למצב, ~47%). במשחק מזל הוגן זה הגבול:
+  // גם האסטרטגיה הכי טובה שמצאנו מנצחת ילד שעוצר ב-20 (ומתחיל ראשון) רק בערך 53%.
+  const STYLE = [{ base: 8 }, { base: 25 }, { base: 21 }];
+  const THINK = { base: 0.45, max: 1.6 };   // זמן מחשבה בין זריקות (שניות)
+  const wobbleOf = H => 7 - 5 * H.skill;    // כמה היעד שלו זז מתור לתור (מתחיל ±7, גיימר ±2.5)
+  function newMind(diff) { const HB = window.HumanBot; return HB ? new HB.Human(HB.Human.SKILLS[diff]) : null; }
+  // סגנונות המחשב: מתי לעצור (קופה), ועד כמה הוא מגיב למצב במשחק. wob = הסטייה של התור הזה (null = בלי HumanBot)
+  function cpuWantsRoll(style, me, pot, others, wob) {
     const mine = me + pot, best = Math.max(0, ...others);
     if (mine >= GOAL) return false;
-    // זהיר (קל): נבהל מהר ושומר כבר אחרי 5–12, אז מתקדם לאט (ילד מנצח אותו ~75%)
-    if (style === 0) return pot < 5 + Math.floor(Math.random() * 8) + (best >= 85 ? 8 : 0);
-    if (style === 1) return pot < 26 + Math.floor(Math.random() * 10);              // פרוע (בינוני, ~55%)
+    const human = wob != null;
+    // זהיר (קל): נבהל מהר ושומר כבר אחרי מעט, אז מתקדם לאט
+    if (style === 0) return pot < (human ? STYLE[0].base + wob : 5 + Math.floor(Math.random() * 8)) + (best >= 85 ? 8 : 0);
+    if (style === 1) return pot < (human ? STYLE[1].base + wob : 26 + Math.floor(Math.random() * 10));   // פרוע (בינוני)
     // חכם (קשה): בסיס 21, מסתכן יותר כשהוא מפגר, וכשיריב מגיע ל-71 ממשיך לגלגל עד הניצחון.
-    // זו כמעט האסטרטגיה הטובה ביותר — במשחק מזל כזה ילד עדיין מנצח בערך בחצי מהמשחקים
+    // זו כמעט האסטרטגיה הטובה ביותר — במשחק מזל כזה ילד עדיין מנצח לא מעט
     if (best >= 71) return true;
-    return pot < 21 + Math.round((best - me) / 8);
+    return pot < (human ? STYLE[2].base + wob : 21) + Math.round((best - me) / 8);
+  }
+  // ההחלטה של בן אדם: היעד של התור (P.wob) + לפעמים נסחף לעוד זריקה
+  function humanWantsRoll(H, style, me, pot, others, wob) {
+    const want = cpuWantsRoll(style, me, pot, others, wob);
+    if (want || me + pot >= GOAL) return want;
+    return H.uniform() < H.lapse;
   }
 
   // ---------- טקסטים ----------
@@ -52,7 +72,7 @@
     if (m === 'cpu') { out.push({ name: g.t('you'), cpu: false }); out.push({ name: g.t('cpu'), cpu: true }); }
     else if (m === 'cpu3') { out.push({ name: g.t('you'), cpu: false }); for (let k = 1; k <= 3; k++) out.push({ name: g.t('cpuN', { n: k }), cpu: true }); }
     else { const n = m === '4p' ? 4 : m === '3p' ? 3 : 2; for (let k = 1; k <= n; k++) out.push({ name: g.t('p' + k), cpu: false }); }
-    out.forEach((p, k) => Object.assign(p, { skin: SKINS[k], score: 0, shown: 0, turns: 0, mood: 'idle', moodT: 0 }));
+    out.forEach((p, k) => Object.assign(p, { skin: SKINS[k], score: 0, shown: 0, turns: 0, mood: 'idle', moodT: 0, H: p.cpu ? newMind(g.diff) : null, wob: 0 }));
     return out;
   }
   const cur = S => S.players[S.cur];
@@ -374,10 +394,11 @@
       const P = cur(S);
       if (P.cpu && !S.over && !busy(S) && S.t >= S.cpuT) {
         const others = S.players.filter(q => q !== P).map(q => q.score);
-        const style = g.diff;
-        const wantRoll = S.rolls === 0 || cpuWantsRoll(style, P.score, S.pot, others);
+        const style = g.diff, H = P.H;
+        if (H && S.rolls === 0 && !S.say) P.wob = H.gauss() * wobbleOf(H);   // היעד של התור הזה
+        const wantRoll = S.rolls === 0 || (H ? humanWantsRoll(H, style, P.score, S.pot, others, P.wob) : cpuWantsRoll(style, P.score, S.pot, others));
         if (!S.say) { S.say = { roll: wantRoll, t: S.t }; S.cpuT = S.t + 0.45; setMood(P, 'think', 0.45, S); }
-        else { const r = S.say.roll; S.say = null; S.cpuT = S.t + 0.55 + Math.random() * 0.35; if (r) roll(g); else hold(g); }
+        else { const r = S.say.roll; S.say = null; S.cpuT = S.t + (H ? H.ponder(2, THINK) : 0.55 + Math.random() * 0.35); if (r) roll(g); else hold(g); }
       }
     },
 

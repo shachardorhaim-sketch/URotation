@@ -194,23 +194,53 @@
     });
   }
 
-  // ----- המחשב משחק -----
+  // ---------- המחשב זורק כמו בן אדם (HumanBot מ-g2d/human.js; המחקר: GameResearch\human-like-bots) ----------
+  // כל רמה היא בן אדם: קל = מתחיל, בינוני = אדם רגיל, קשה = גיימר חזק (HumanBot.Human.SKILLS).
+  // הזריקה שלו כמו של שחקן: חושב רגע לאן (ponder), מזיז את הכוונת למטרה — והיד שלו מפספסת קצת (aim()),
+  // מחזיק עד שהכוונת נרגעת ומשחרר אחרי זמן תגובה (reaction; נפילת קשב = מחזיק יותר מדי והיד מתעייפת),
+  // והחץ נוחת איפה שהכוונת הרועדת הייתה ברגע השחרור — בדיוק כמו אצל השחקן (wobble).
+  // אותו "בן אדם" ברמה 0.6 יושב בכיסא שלך בבדיקות (bot) — כך נמדד האיזון.
+  const THROW = 200;                    // פיקסלים לכל רדיאן של טעות היד ב-aim() (אדם רגיל: בערך 11 פיקסלים)
+  const RELEASE = 400;                  // פיקסלים לשנייה של רעד בזמן השחרור (כמו זמן התגובה שלו; אדם רגיל: בערך 25 פיקסלים)
+  const CLK_K = 0.7;                    // סביב השעון: פי כמה הפיזור (21 פגיעות ברצף מגדילות כל הבדל ביכולת)
+  const THINK = { base: 0.2, max: 1.2 };   // זמן מחשבה לפני כל חץ
+  function humanThrow(H, tg, clk) {
+    const jit = () => H.spread * H.gauss() + H.exponential(H.tail) - H.tail;   // רעד של זמן התגובה שלו, בממוצע 0
+    const k = clk ? CLK_K : 1;
+    const x = (H.aim(0) * THROW + jit() * RELEASE) * k + tg.x, y = (H.aim(0) * THROW + jit() * RELEASE) * k + tg.y;
+    // הכוונת לא יוצאת מהמסגרת (כמו אצל השחקן)
+    return { x: clamp(x, BX - R * 1.35, BX + R * 1.35), y: clamp(y, BY - R * 1.3, BY + R * 1.3), hold: 1.3 + H.reaction(), think: H.ponder(1, THINK) };
+  }
   function cpuStep(g, S) {
-    const p = curP(S);
+    const p = curP(S), HB = window.HumanBot;
     if (!S.cpuPlan) {
       const tg = planTarget(S, p, S.dout);
-      const err = (S.clk ? CPU_ERR_CLK : CPU_ERR)[g.diff] || 20;
-      S.cpuPlan = { tx: tg.x, ty: tg.y, ex: gauss() * err, ey: gauss() * err, t: 0, sx: S.aim.x, sy: S.aim.y };
+      if (HB) {
+        if (!S.cpuH) S.cpuH = new HB.Human(HB.Human.SKILLS[g.diff] ?? HB.Human.SKILLS[1]);
+        const h = humanThrow(S.cpuH, tg, S.clk);
+        S.cpuPlan = { tx: h.x, ty: h.y, ex: 0, ey: 0, t: -Math.round(h.think * 60), sx: S.aim.x, sy: S.aim.y, hold: h.hold };
+      } else {
+        const err = (S.clk ? CPU_ERR_CLK : CPU_ERR)[g.diff] || 20;
+        S.cpuPlan = { tx: tg.x, ty: tg.y, ex: gauss() * err, ey: gauss() * err, t: 0, sx: S.aim.x, sy: S.aim.y };
+      }
     }
     const c = S.cpuPlan;
     c.t++;
+    if (c.t <= 0) return;                     // עוד חושב
     const u = Math.min(1, c.t / 40);
     const e = u * u * (3 - 2 * u);
     const wb = wobble(S, Math.max(0.12, 0.6 - c.t / 120));
     S.aim.x = c.sx + (c.tx - c.sx) * e + wb.x * 0.4;
     S.aim.y = c.sy + (c.ty - c.sy) * e + wb.y * 0.4;
     S.cpuHold = c.t > 40 ? (c.t - 40) / 60 : 0;
-    if (c.t >= 40 + 50 + (c.ex > 0 ? 6 : 0)) {
+    if (c.hold != null) {
+      // בן אדם: משחרר אחרי hold שניות של החזקה, והחץ הולך לאן שהכוונת הרועדת מצביעה (כמו release של השחקן)
+      if (c.t >= 40 + c.hold * 60) {
+        const w2 = wobble(S, steadyK(c.hold));
+        S.cpuHold = 0; S.cpuPlan = null;
+        launch(g, S, c.tx + w2.x + (Math.random() - 0.5) * 4, c.ty + w2.y + (Math.random() - 0.5) * 4);
+      }
+    } else if (c.t >= 40 + 50 + (c.ex > 0 ? 6 : 0)) {
       S.cpuHold = 0;
       launch(g, S, c.tx + c.ex, c.ty + c.ey);
       S.cpuPlan = null;
@@ -505,15 +535,20 @@
 
     idle(g) { const S = g.s; if (S) S.t++; },
 
-    // בוט לבדיקות: מכוון כמו שחקן (מזיז את הכוונת), מחזיק עד שהיא יציבה ומשחרר
+    // בוט לבדיקות (GK.bot): "אדם רגיל" (HumanBot ברמה 0.6) בכיסא של השחקן — אותה זריקה של בן אדם כמו המחשב:
+    // מזיז את הכוונת (עם הטעות של היד), מחזיק עד שהיא יציבה ומשחרר
     bot(g) {
-      const S = g.s;
+      const S = g.s, HB = window.HumanBot;
       if (!S || S.over || S.phase !== 'aim' || !humanTurn(S)) return;
-      if (!S.botT) S.botT = planTarget(S, curP(S), S.dout);
+      if (!S.botT) {
+        const tg = planTarget(S, curP(S), S.dout);
+        if (HB) { if (!S.botH) S.botH = new HB.Human(0.6); const h = humanThrow(S.botH, tg, S.clk); S.botT = { x: h.x, y: h.y, hold: h.hold }; }
+        else S.botT = { x: tg.x, y: tg.y, hold: 1.5 };
+      }
       const tg = S.botT;
-      S.aim.x += (tg.x - S.aim.x) * 0.15; S.aim.y += (tg.y - S.aim.y) * 0.15;
-      if (!S.holding && Math.hypot(tg.x - S.aim.x, tg.y - S.aim.y) < 3) { S.holding = true; S.hold = 0; S.holdBy = 'ptr'; }
-      if (S.holding && S.hold > 1.5) { S.botT = null; release(g, S); }
+      if (!S.holding) { S.aim.x += (tg.x - S.aim.x) * 0.15; S.aim.y += (tg.y - S.aim.y) * 0.15; }
+      if (!S.holding && Math.hypot(tg.x - S.aim.x, tg.y - S.aim.y) < 0.5) { S.aim.x = tg.x; S.aim.y = tg.y; S.holding = true; S.hold = 0; S.holdBy = 'ptr'; }
+      if (S.holding && S.hold >= tg.hold) { S.botT = null; release(g, S); }
     },
 
     onPause(g) { const S = g.s; if (S) { S.holding = false; S.hold = 0; S.drag = null; } },

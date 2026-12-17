@@ -70,7 +70,7 @@
   function startTurn(g) {
     const S = g.s;
     S.ball = null; S.x0 = 0; S.aim = 0; S.spin = 0; S.ph = 0; S.phase = 'pos'; S.pt = g.time; S.drag = null;
-    S.cpuPlan = null; S.botT = 0; S.botX = null;
+    S.cpuPlan = null; S.botT = 0; S.botX = null; S.botPl = null; S.botP = null;
     const f = S.frames[S.cur][S.frame];
     if (!f || !f.length) S.pins = freshPins();
     if (isCpu(g, S.cur)) { S.phase = 'cpu'; S.cpuPlan = cpuPlan(g); }
@@ -93,8 +93,46 @@
     if (y > OIL) { const t = (y - OIL) / vy; x += 0.5 * spin * HOOK * t * t; }
     return x;
   }
-  function cpuPlan(g) {
+  // ---------- המחשב משחק כמו בן אדם (HumanBot מ-g2d/human.js; המחקר: GameResearch\human-like-bots) ----------
+  // כל רמה היא בן אדם: קל = מתחיל, בינוני = אדם רגיל, קשה = גיימר חזק (HumanBot.Human.SKILLS).
+  // הזריקה שלו כמו של שחקן: בוחר מקום, מחליט לאן לכוון ובכמה סיבוב, ועוצר את חץ הכיוון ואת מד הסיבוב.
+  // לעצור מד שזז: הוא לוחץ כשהסימן מגיע למקום, והזמן של הלחיצה רועד כמו זמן התגובה שלו (reaction():
+  // פיזור, זנב איטי ולפעמים נפילת קשב) — פחות מנוסה = רועד יותר. את האיחור הרגיל שלו הוא כבר למד לקזז.
+  // אותו "בן אדם" ברמה 0.6 יושב בכיסא שלך בבדיקות (bot) — כך נמדד האיזון.
+  const PRESS_T = 2.0;   // כמה הרעד של זמן התגובה מגיע ללחיצה (עין+יד על מד שזז מהר; אדם רגיל: בערך 0.12 שנ')
+  const AIM_T = 2.0, SPIN_T = 1.5;   // זמן מחזור של חץ הכיוון ושל מד הסיבוב (כמו ב-step)
+  const meterAt = (el, period) => Math.sin(el / period * Math.PI * 2);
+  // מתי (שניות מתחילת המד) הוא לוחץ כדי לעצור על want, ואיפה המד באמת נעצר
+  function humanPress(H, want, period) {
+    const w = Math.max(-1, Math.min(1, want)), a = Math.asin(w) / (Math.PI * 2) * period;
+    const up = H.uniform() < 0.5;                                   // תופס את המד בעלייה או בירידה
+    let t = up ? a : period / 2 - a;
+    while (t < 0.45) t += period;                                   // קודם מסתכל על המד, אחר כך לוחץ
+    t += (H.reaction() - H.typical - H.tail) * PRESS_T;             // רעד בזמן, בממוצע 0; נפילת קשב = לחיצה מאוחרת
+    t = Math.max(0.2, t);
+    return { t, v: meterAt(t, period) };
+  }
+  // התוכנית של בן אדם לזריקה: מקום, ואיפה הוא רוצה לעצור את שני המדים (האסטרטגיה של המשחק)
+  function humanPlan(g, H) {
     const S = g.s;
+    const stand = S.pins.filter(p => p.standing);
+    let target;
+    if (stand.length === 10 || !stand.length) target = g.pick([0.07, -0.07]);
+    else { stand.sort((a, b) => a.y - b.y); const front = stand[0]; target = stand.reduce((a, p) => a + p.x, 0) / stand.length * 0.5 + front.x * 0.5; }
+    const spinWant = g.rnd(-0.8, 0.8), x0 = g.rnd(-0.3, 0.3);
+    const base = predictX(x0, 0, spinWant, SPEED, HEAD);
+    const aimWant = Math.asin(Math.max(-1, Math.min(1, (target - base) / HEAD))) / 0.045;
+    return { x0, aimWant, spinWant };
+  }
+  function cpuPlan(g) {
+    const S = g.s, HB = window.HumanBot;
+    if (HB) {
+      if (!S.cpuH) S.cpuH = new HB.Human(HB.Human.SKILLS[g.diff] ?? HB.Human.SKILLS[1]);
+      const H = S.cpuH, pl = humanPlan(g, H);
+      const aim = humanPress(H, pl.aimWant, AIM_T).v, spin = humanPress(H, pl.spinWant, SPIN_T).v;
+      return { x0: pl.x0, theta: aim * 0.045, spin, speed: SPEED, aimShown: aim };
+    }
+    // בלי HumanBot: הבוט הישן
     // כוונון רמות: פיזור הכיוון (בערך כמו ילד/ה), וסיכוי לזריקה גרועה (סטייה גדולה, לפעמים לתעלה)
     const noise = [0.46, 0.29, 0.21][g.diff], slip = [0.2, 0.1, 0.05][g.diff];
     const stand = S.pins.filter(p => p.standing);
@@ -405,6 +443,22 @@
 
   const meter = (g, S, period) => Math.sin((g.time - S.pt) / period * Math.PI * 2);
 
+  // הבוט הישן לבדיקות (אם אין HumanBot): זז למקום אקראי ואז עוצר את החץ ואת הסיבוב דרך אותם מצבים של השחקן
+  function oldBot(g) {
+    const S = g.s;
+    if (++S.botT < 12) return;
+    if (S.phase === 'pos') {
+      if (S.botX == null) S.botX = g.rnd(-0.3, 0.3);
+      S.x0 += Math.max(-0.02, Math.min(0.02, S.botX - S.x0));
+      if (Math.abs(S.botX - S.x0) < 0.02 && g.time - S.pt > 0.3) { S.botX = null; S.botT = 0; S.phase = 'aim'; S.pt = g.time; }
+    } else if (S.phase === 'aim') {
+      const want = -S.x0 / 0.7;
+      if (Math.abs(S.aim - want) < 0.12 || g.time - S.pt > 4) { S.botT = 0; S.phase = 'spin'; S.pt = g.time; }
+    } else if (S.phase === 'spin') {
+      if (Math.abs(S.spin) < 0.4 && Math.random() < 0.3) { S.botT = 0; release(g, S.x0, S.aim * 0.045, S.spin, SPEED); }
+    }
+  }
+
   GK.register('bowling', {
     w: W, h: H, bg: '#06122b', accent: '#4fc3f7',
     modes: ['cpu', '2p'],
@@ -461,19 +515,24 @@
       }
     },
 
-    // בוט לבדיקות: זז למקום אקראי ואז עוצר את החץ ואת הסיבוב דרך אותם מצבים של השחקן
+    // בוט לבדיקות (GK.bot): "אדם רגיל" (HumanBot ברמה 0.6) בכיסא של השחקן — אותה זריקה של בן אדם כמו המחשב,
+    // דרך אותם מצבים של השחקן: זז למקום, ולוחץ רווח כשהוא חושב שהחץ והסיבוב במקום (עם הטעות של היד שלו)
     bot(g) {
-      const S = g.s;
-      if (++S.botT < 12) return;
+      const S = g.s, HB = window.HumanBot, el = g.time - S.pt;
+      if (!HB) { oldBot(g); return; }
+      if (!S.botH) S.botH = new HB.Human(0.6);
+      const H = S.botH;
       if (S.phase === 'pos') {
-        if (S.botX == null) S.botX = g.rnd(-0.3, 0.3);
-        S.x0 += Math.max(-0.02, Math.min(0.02, S.botX - S.x0));
-        if (Math.abs(S.botX - S.x0) < 0.02 && g.time - S.pt > 0.3) { S.botX = null; S.botT = 0; S.phase = 'aim'; S.pt = g.time; }
-      } else if (S.phase === 'aim') {
-        const want = -S.x0 / 0.7;
-        if (Math.abs(S.aim - want) < 0.12 || g.time - S.pt > 4) { S.botT = 0; S.phase = 'spin'; S.pt = g.time; }
-      } else if (S.phase === 'spin') {
-        if (Math.abs(S.spin) < 0.4 && Math.random() < 0.3) { S.botT = 0; release(g, S.x0, S.aim * 0.045, S.spin, SPEED); }
+        if (!S.botPl) S.botPl = humanPlan(g, H);
+        const dx = S.botPl.x0 - S.x0;
+        S.x0 += Math.max(-0.012, Math.min(0.012, dx));
+        if (Math.abs(dx) < 1e-6 && el > 0.3) { g.hits.add('Space'); S.botP = null; }
+      } else if ((S.phase === 'aim' || S.phase === 'spin') && S.botPl) {
+        if (!S.botP || S.botP.ph !== S.phase) {
+          const aim = S.phase === 'aim';
+          S.botP = Object.assign(humanPress(H, aim ? S.botPl.aimWant : S.botPl.spinWant, aim ? AIM_T : SPIN_T), { ph: S.phase });
+        }
+        if (el >= S.botP.t) { g.hits.add('Space'); if (S.phase === 'spin') S.botPl = null; }
       }
     },
 

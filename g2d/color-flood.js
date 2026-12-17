@@ -89,6 +89,53 @@
     return best;
   }
 
+  // ----- המחשב משחק כמו בן אדם (HumanBot מ-g2d/human.js; המחקר: GameResearch\human-like-bots) -----
+  // כל רמה היא בן אדם: קל = מתחיל, בינוני = אדם רגיל, קשה = גיימר חזק.
+  // אדם לא סופר משבצות: הוא מעריך בעין כמה כל צבע יבלע, וטועה יותר כשהוא פחות מנוסה. שחקן טוב גם חושב
+  // מה היריב יקבל אחריו. הוא שוקל רק את הצבעים ששם לב אליהם בזמן המחשבה שלו (ponder: יותר צבעים = יותר זמן;
+  // מתחיל מסתכל לאט יותר — glance), ולפעמים — נפילת קשב — לוחץ על צבע בלי לחשוב.
+  // בלי HumanBot (לא אמור לקרות) — aiPick הישן
+  const TEST_SKILL = 0.6;   // הבוט של הבדיקות = אדם רגיל
+  // המחשב בכל רמה: eye — כמה ההערכה בעין של גודל כתם טועה (פי e^(eye·גאוס)); look — כמה לאט הוא שם לב לכל צבע
+  // (כפול glance של המודל: מתחיל רואה רק צבע או שניים ליד הכתם שלו). איזון מול "אדם רגיל" (0.6) שמתחיל ראשון —
+  // יתרון של כ-8%: הילד מנצח קל ~75%, בינוני ~50%, קשה ~30% (tools/hb-b/flood.js)
+  const CPU_MIND = [{ eye: 1.2, look: 4 }, { eye: 0.6, look: 1 }, { eye: 0.1, look: 1 }];
+  function newMind(skill, lvl) {
+    const HB = window.HumanBot;
+    if (!HB) return null;
+    const H = new HB.Human(skill), s = H.skill, by = (a, b) => a + (b - a) * s;
+    return Object.assign({
+      H, s,
+      eye: by(1.4, 0.1),      // ילד: מתחיל מעריך בערך, גיימר כמעט סופר
+      ahead: by(0, 0.6),      // כמה הוא שוקל את מה שהיריב יבלע בתור הבא (קשה הישן: 0.6)
+      look: 1,
+    }, lvl != null ? CPU_MIND[lvl] || CPU_MIND[1] : null);
+  }
+  const PONDER = { base: 0.45, max: 2.2 };   // זמן מחשבה: קצר, כדי שילד לא יחכה
+  const optsOf = (S, p) => { const o = []; for (let c = 0; c < S.k; c++) if (legal(S, p, c)) o.push(c); return o; };
+  // T = כמה שניות הוא חושב (מ-ponder)
+  function humanPick(S, p, M, T) {
+    const H = M.H, all = optsOf(S, p);
+    if (!all.length) return -1;
+    if (T == null) T = H.ponder(all.length, PONDER);
+    if (H.uniform() < H.lapse) return all[Math.floor(H.uniform() * all.length)];   // נפילת קשב
+    // הצבעים ששם לב אליהם עד שהחליט (תמיד לפחות הראשון)
+    const looks = all.map(c => ({ c, t: H.exponential(H.glance * M.look) })).sort((a, b) => a.t - b.t);
+    const opts = looks.filter((x, i) => i === 0 || x.t <= T).map(x => x.c);
+    let best = opts[0], bs = -1e9;
+    for (const c of opts) {
+      const a = gainOf(S.n, S.col, S.own, p, c);
+      let sc = a.gain * Math.exp(M.eye * H.gauss());
+      if (M.ahead > 0) {
+        let rep = 0;
+        for (let d = 0; d < S.k; d++) { if (d === colorOf({ col: a.col, n: S.n }, 3 - p) || d === c) continue; rep = Math.max(rep, gainOf(S.n, a.col, a.own, 3 - p, d).gain); }
+        sc -= M.ahead * rep * Math.exp(M.eye * H.gauss());
+      }
+      if (sc > bs) { bs = sc; best = c; }
+    }
+    return best;
+  }
+
   // ----- מצב -----
   function newBoard(g) {
     const S = g.s, n = S.n;
@@ -321,8 +368,12 @@
       for (let i = 0; i < 6; i++) { S.potShake[i] = Math.max(0, S.potShake[i] - 0.05); S.potPress[i] = Math.max(0, S.potPress[i] - 0.1); }
       for (let i = 0; i < S.pop.length; i++) if (S.pop[i] > 0 && S.t >= S.chg[i]) S.pop[i] = Math.max(0, S.pop[i] - 0.08);
       if (S.vs && S.mode === 'cpu' && S.turn === 2 && !S.over && S.busy === 0) {
-        if (!S.cpuWait) S.cpuWait = 30 + Math.floor(Math.random() * 20);
-        if (--S.cpuWait <= 0) { S.cpuWait = 0; const c = aiPick(S, 2, g.diff); if (c >= 0) play(g, c); else S.turn = 1; }
+        if (S.mind === undefined) S.mind = newMind(window.HumanBot ? window.HumanBot.Human.SKILLS[g.diff] : 0, g.diff);
+        if (!S.cpuWait) {
+          S.cpuT = S.mind ? S.mind.H.ponder(optsOf(S, 2).length, PONDER) : 0;   // זמן מחשבה של אדם (שניות)
+          S.cpuWait = S.mind ? Math.max(1, Math.round(S.cpuT * 60)) : 30 + Math.floor(Math.random() * 20);
+        }
+        if (--S.cpuWait <= 0) { S.cpuWait = 0; const c = S.mind ? humanPick(S, 2, S.mind, S.cpuT) : aiPick(S, 2, g.diff); if (c >= 0) play(g, c); else S.turn = 1; }
       }
       hud(g);
     },
@@ -344,7 +395,9 @@
       if (++S.botT < 22) return;
       S.botT = 0;
       const p = S.vs ? S.turn : 1;
-      play(g, aiPick(S, p, Math.random() < 0.7 ? 1 : 0));
+      // בוט לבדיקות: "אדם רגיל" (HumanBot ברמה 0.6)
+      if (S.botMind === undefined) S.botMind = newMind(TEST_SKILL);
+      play(g, S.botMind ? humanPick(S, p, S.botMind) : aiPick(S, p, Math.random() < 0.7 ? 1 : 0));
     },
 
     onKey(g, e) {

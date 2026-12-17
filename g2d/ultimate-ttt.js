@@ -69,8 +69,8 @@
     }
     return P.win;
   }
-  function makeMcts(P, iters) {
-    const root = { m: -1, p: 3 - P.turn, kids: [], untried: legal(P, []), w: 0, v: 0, parent: null };
+  function makeMcts(P, iters, roots) {
+    const root = { m: -1, p: 3 - P.turn, kids: [], untried: roots ? roots.slice() : legal(P, []), w: 0, v: 0, parent: null };
     let done = 0;
     function iterate() {
       let node = root;
@@ -110,14 +110,46 @@
       },
     };
   }
-  // כיול לילדים: iters = כמה משחקי ניסיון המחשב מריץ, random = סיכוי למהלך אקראי (פספוס). גם "קשה" טועה לפעמים כדי שאפשר לנצח
-  const LEVELS = [{ iters: 60, random: 0.55 }, { iters: 150, random: 0.4 }, { iters: 350, random: 0.3 }];
-  function cpuPlan(P, diff) {
+  // ---------- המחשב משחק כמו בן אדם (HumanBot מ-g2d/human.js; המחקר: GameResearch\human-like-bots) ----------
+  // כל רמה היא "בן אדם" (HumanBot.Human, הכישרון לפי HumanBot.Human.SKILLS): קל = מתחיל, בינוני = אדם רגיל, קשה = גיימר חזק.
+  // זמן מחשבה: H.ponder(מספר המהלכים החוקיים) — יותר אפשרויות = יותר זמן; מהלך יחיד = הפסקה קצרה; אף פעם לא מיד.
+  // מה הוא רואה: כל משבצת חוקית הוא מגלה אחרי זמן אקראי — בממוצע H.glance (מתחיל לאט, גיימר מהר) כפול view של הרמה,
+  // ויותר ככל שהממלכה שלה רחוקה מהמקום שבו הוא מסתכל (הממלכה שבה השחקן שיחק עכשיו והממלכה של המהלך הקודם שלו).
+  // כשנשלח לממלכה אחת הכול מול העיניים; כשמותר לשחק בכל מקום — הוא מפספס ממלכות רחוקות, כמו אדם.
+  // משבצת שהייתה אפשרית לו כבר בתור הקודם — הוא מכיר מאז. הוא בוחר רק מבין המשבצות שגילה (ולפחות אחת).
+  // ביניהן הוא "מדמיין" משחקים (חיפוש מונטה-קרלו): iters = כמה משחקי ניסיון — כמה רחוק הוא רואה לאן כל מהלך שולח.
+  // ניצחון מיידי במשחק כולו הוא תמיד רואה. רמות נמדדו מול "ילד" Human(0.6) (ראה tools/hb-hb-d/uttt-sim.js).
+  // קל: מעט משחקי ניסיון ומבט צר (ילד מנצח ~76%); בינוני: אדם רגיל (~52%); קשה: מבט רחב וחושב רחוק (~30%)
+  const LEVELS = [{ iters: 25, view: 2.5 }, { iters: 100, view: 1.8 }, { iters: 200, view: 1.2 }];
+  const QUICK = { base: 0.2, max: 0.9 };   // מהלך יחיד: הפסקה קצרה
+  // בלי HumanBot (הגרסה הישנה): iters = משחקי ניסיון, random = סיכוי למהלך אקראי (פספוס)
+  const OLD = [{ iters: 60, random: 0.55 }, { iters: 150, random: 0.4 }, { iters: 350, random: 0.3 }];
+  const kDist = (a, b) => Math.max(Math.abs(((a / 3) | 0) - ((b / 3) | 0)), Math.abs((a % 3) - (b % 3)));
+  // "הראש" של מחשב אחד: מי הוא (H), כמה זמן חשב בתור הקודם, הממלכה של המהלך האחרון שלו, והמהלכים שהיו לו אז
+  function newMind(diff) { const HB = window.HumanBot; return HB ? { H: new HB.Human(HB.Human.SKILLS[diff]), Tprev: 0, own: -1, mine: [] } : null; }
+  // אילו מהלכים הוא גילה בזמן T (H.glance × view × מרחק), ולפחות אחד
+  function seenMoves(P, ms, mind, view, last, T) {
+    const H = mind.H, focus = [last >= 0 ? (last / 9) | 0 : -1, mind.own].filter(x => x >= 0);
+    const far = i => (P.next >= 0 || !focus.length ? 1 : 1 + Math.min(...focus.map(f => kDist((i / 9) | 0, f))));
+    const looks = ms.map(i => ({ i, t: H.exponential(H.glance * view * far(i)) - (mind.mine.includes(i) ? mind.Tprev : 0) }));
+    looks.sort((a, b) => a.t - b.t);
+    return looks.filter((x, k) => k === 0 || x.t <= T).map(x => x.i);
+  }
+  // תור של המחשב. last = המהלך האחרון של השחקן (-1 אם אין). מחזיר { fixed } או { tree }, ו-wait (שניות מחשבה)
+  function cpuPlan(P, diff, mind, last) {
     const L = LEVELS[diff], ms = legal(P, []);
-    // ניצחון מיידי במשחק כולו — תמיד רואה; ברמה קלה לפעמים פשוט משחק אקראי
-    for (const i of ms) { const Q = clone(P); play(Q, i); if (Q.win === P.turn) return { fixed: i }; }
-    if (Math.random() < L.random) return { fixed: ms[Math.floor(Math.random() * ms.length)] };
-    return { tree: makeMcts(P, L.iters) };
+    const T = mind ? (ms.length > 1 ? mind.H.ponder(ms.length) : mind.H.ponder(1, QUICK)) : 0.5 + Math.random() * 0.5;
+    const out = o => Object.assign(o, { wait: T });
+    // ניצחון מיידי במשחק כולו — תמיד רואה
+    for (const i of ms) { const Q = clone(P); play(Q, i); if (Q.win === P.turn) return out({ fixed: i }); }
+    if (!mind) {
+      if (Math.random() < OLD[diff].random) return out({ fixed: ms[Math.floor(Math.random() * ms.length)] });
+      return out({ tree: makeMcts(P, OLD[diff].iters) });
+    }
+    const seen = seenMoves(P, ms, mind, L.view, last, T);
+    mind.Tprev = T; mind.mine = ms;
+    if (seen.length === 1) return out({ fixed: seen[0] });
+    return out({ tree: makeMcts(P, L.iters, seen) });
   }
 
   // ---------- טקסטים ----------
@@ -189,7 +221,7 @@
     const S = g.s;
     if (S.over || g.demo) return;
     if (P_any(S)) S.anyPulse = S.t;
-    if (isCpu(S, S.P.turn)) S.think = { t0: S.t, wait: 0.5 + Math.random() * 0.5, plan: cpuPlan(S.P, g.diff) };
+    if (isCpu(S, S.P.turn)) { const plan = cpuPlan(S.P, g.diff, S.mind, S.last); S.think = { t0: S.t, wait: plan.wait, plan }; }
   }
   const P_any = S => S.P.next < 0;
   function finishLater(g, o, sec) { g.s.pendingEnd = { o: Object.assign({ sound: 'none', delay: 350 }, o), at: g.s.t + (sec || 1.4) }; }
@@ -372,6 +404,7 @@
         keep, vsCpu, P: newPos(starter), t: 0, wait: 0, afterWait: null, think: null, cursor: 40, hover: -1, mouse: false, last: -1,
         born: new Float32Array(81).fill(-9), flag: new Float32Array(9).fill(-9), over: false, winner: 0, bigLine: null, wiggle: null,
         streak: vsCpu ? (+g.load('streak' + g.diff, 0) || 0) : 0, botT: 0, pendingEnd: null, demoT: 1,
+        mind: vsCpu && !g.demo ? newMind(g.diff) : null,
       };
       if (g.demo) {
         const rnd = g.seeded(4);
@@ -396,6 +429,7 @@
         if (ready && S.t - th.t0 >= th.wait) {
           const m = th.plan.fixed != null ? th.plan.fixed : th.plan.tree.best();
           S.think = null;
+          if (S.mind) S.mind.own = (m / 9) | 0;
           doMove(g, m);
         }
       }

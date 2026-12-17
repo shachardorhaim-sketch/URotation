@@ -40,7 +40,7 @@
 
   function nextKick(g) {
     const S = g.s;
-    S.shot = null; S.dive = null; S.choice = null; S.res = null; S.diveT = 0; S.kickRun = 0; S.power = 0; S.pdir = 1;
+    S.shot = null; S.dive = null; S.choice = null; S.res = null; S.diveT = 0; S.kickRun = 0; S.power = 0; S.pdir = 1; S.botAim = null;
     S.aim = { x: 0, y: 0.45 };
     S.netHit = null;
     const ka = S.kicks[0].length, kb = S.kicks[1].length;
@@ -77,7 +77,13 @@
     const S = g.s;
     // השוער של המחשב בוחר ברגע הבעיטה
     if (!human(g, 'keep')) {
-      if (Math.random() < CPU_READ[g.diff]) S.dive = Math.abs(tx) < 0.3 ? 0 : Math.sign(tx);
+      const HB = window.HumanBot;
+      let read;
+      if (HB) {
+        const H = humanOf(S, 'cpuH', HB.Human.SKILLS[g.diff] ?? HB.Human.SKILLS[1]);
+        read = H.answerAt(g.time, true) - g.time + DIVE <= T;   // הספיק לראות לאן ולהגיע לפני הכדור?
+      } else read = Math.random() < CPU_READ[g.diff];
+      if (read) S.dive = Math.abs(tx) < 0.3 ? 0 : Math.sign(tx);
       else S.dive = g.pick([-1, 0, 1]);
     } else S.dive = S.choice == null ? 0 : S.choice;
     let res;
@@ -91,18 +97,54 @@
     g.sfx('whoosh');
     g.tone({ f: 140, f2: 60, dur: 0.12, vol: 0.3 });
   }
-  function humanShot(g) {
-    const S = g.s, p = S.power;
+  // לאן הכדור הולך כשמכוונים ל-(ax, ay) ועוצרים את הכוח על p (אותו חוק לשחקן ולמחשב)
+  function shotOf(g, ax, ay, p) {
     const spread = 0.04 + (p > 0.8 ? (p - 0.8) * 1.4 : 0) + (p < 0.3 ? 0.08 : 0);
-    let tx = S.aim.x + g.rnd(-1, 1) * spread;
-    let ty = S.aim.y + g.rnd(-0.5, 1) * spread + (p > 0.84 ? (p - 0.84) * 3.2 : 0);
+    let tx = ax + g.rnd(-1, 1) * spread;
+    let ty = ay + g.rnd(-0.5, 1) * spread + (p > 0.84 ? (p - 0.84) * 3.2 : 0);
     ty = Math.max(0.02, ty);
     const T = 0.95 - p * 0.45;
-    S.pendingShot = { tx, ty, T, slow: p < 0.32 };
+    return { tx, ty, T, slow: p < 0.32 };
+  }
+  function humanShot(g) {
+    const S = g.s;
+    S.pendingShot = shotOf(g, S.aim.x, S.aim.y, S.power);
     setPhase(g, 'kick');
   }
+
+  // ---------- המחשב משחק כמו בן אדם (HumanBot מ-g2d/human.js; המחקר: GameResearch\human-like-bots) ----------
+  // כל רמה היא בן אדם: קל = מתחיל, בינוני = אדם רגיל, קשה = גיימר חזק (HumanBot.Human.SKILLS).
+  // כבועט הוא עושה מה שהשחקן עושה: בוחר פינה, מכוון — והיד שלו מפספסת קצת (aim()), ועוצר את פס הכוח
+  // (פס במהירות הרגילה; הפס המהיר/האיטי הוא רמת הקושי שלך) כשהזמן של הלחיצה רועד כמו זמן התגובה שלו
+  // (reaction; נפילת קשב = כוח לא נכון).
+  // כשוער הבעיטה היא הפתעה: הוא עונה עליה בזמן של אדם (answerAt, אף פעם לא מהר מ-0.15 שנ'); אם הספיק להגיע
+  // לפני הכדור הוא קופץ לצד הנכון, ואם לא — הוא מנחש. בעיטה חזקה (מהירה) קשה יותר לקרוא.
+  // אותו "בן אדם" ברמה 0.6 יושב בכיסא שלך בבדיקות (bot) — כך נמדד האיזון.
+  const AIM_K = 2.5;      // כמה מטעות היד של aim() (רדיאנים) מגיעה לשער (רוחב השער = 2; אדם רגיל: בערך 0.14)
+  const PRESS_K = 1.5;    // כמה מהרעד של זמן התגובה מגיע ללחיצה על פס הכוח (אדם רגיל: בערך 0.09 שנ')
+  const DIVE = 0.45;      // שניות שהשוער צריך כדי להגיע לפינה אחרי שהחליט (לכן בעיטה חזקה כמעט תמיד מוקדמת מדי בשבילו)
+  const barTOf = g => BAR_T[g.mode === '2p' ? 1 : g.diff] || BAR_T[1];
+  // הכוח ברגע t (שניות) אחרי שהפס התחיל: עולה ל-1 ב-barT/2 ויורד חזרה
+  const barAt = (t, barT) => { const u = (t / (barT / 2)) % 2; return u <= 1 ? u : 2 - u; };
+  // התוכנית של בועט אנושי: לאן לכוון (עם הטעות של היד) ומתי ללחוץ על פס הכוח
+  function humanKick(g, H, barT) {
+    const s = H.skill, side = H.uniform() < 0.5 ? -1 : 1;
+    let tx, ty;
+    // מתחיל בועט יותר לכיוון השוער; שחקן טוב הולך לפינות (מאמצע 0.15–0.6 של חצי השער, ולפעמים ישר לאמצע)
+    if (H.uniform() < 0.3 - 0.25 * s) { tx = g.rnd(-0.25, 0.25); ty = g.rnd(0.1, 0.8); }                     // באמצע
+    else { tx = side * g.rnd(0.15 + 0.5 * s, 0.93); ty = g.rnd(0.05, 0.78 + 0.15 * s); }                     // לצד
+    const want = g.rnd(0.55, 0.75 + 0.3 * (1 - s) * (1 - s));   // באזור הירוק; מתחיל לפעמים רוצה "חזק" מדי (ועף מעל)
+    const press = Math.max(0.1, want * barT / 2 + (H.reaction() - H.typical - H.tail) * PRESS_K);
+    return { x: tx + H.aim(0) * AIM_K, y: ty + H.aim(0) * AIM_K, press, p: barAt(press, barT) };
+  }
+  function humanOf(S, key, skill) { const HB = window.HumanBot; if (!S[key]) S[key] = new HB.Human(skill); return S[key]; }
   function cpuShot(g) {
-    const S = g.s;
+    const S = g.s, HB = window.HumanBot;
+    if (HB) {
+      const k = humanKick(g, humanOf(S, 'cpuH', HB.Human.SKILLS[g.diff] ?? HB.Human.SKILLS[1]), BAR_T[1]);
+      S.pendingShot = shotOf(g, Math.max(-1.15, Math.min(1.15, k.x)), Math.max(0.02, Math.min(1.15, k.y)), k.p);
+      return;
+    }
     const side = g.pick([-1, 1]);
     let tx, ty;
     if (Math.random() < CPU_MISS[g.diff]) {
@@ -350,6 +392,21 @@
     return { x, y, rot, arms };
   }
 
+  // הבוט הישן לבדיקות (אם אין HumanBot): מכוון, עוצר את הכוח בטווח סביר ובוחר צד לשוער — דרך אותם מצבים של השחקן
+  function oldBot(g) {
+    const S = g.s;
+    if (++S.botT < 20) return;
+    if (S.phase === 'aim') {
+      if (!S.botAim) S.botAim = { x: g.rnd(-0.9, 0.9), y: g.rnd(0.1, 0.85) };
+      const dx = S.botAim.x - S.aim.x, dy = S.botAim.y - S.aim.y;
+      S.aim.x += Math.max(-0.03, Math.min(0.03, dx)); S.aim.y += Math.max(-0.03, Math.min(0.03, dy));
+      if (Math.abs(dx) < 0.03 && Math.abs(dy) < 0.03) { S.botAim = null; S.botT = 0; setPhase(g, 'power'); S.power = 0; S.pdir = 1; }
+    } else if (S.phase === 'power') {
+      if (S.power > 0.5 && S.power < 0.82 && Math.random() < 0.2) { S.botT = 0; humanShot(g); }
+    } else if (S.phase === 'runup' && S.choice === null) { S.choice = g.pick([-1, 0, 1]); }
+    else if (S.phase === 'secret') { S.choice = g.pick([-1, 0, 1]); S.botT = 0; setPhase(g, 'aim'); }
+  }
+
   GK.register('penalty-kick', {
     w: W, h: H, bg: '#1d2a4a', accent: '#ffd23f',
     modes: ['cpu', '2p'],
@@ -407,20 +464,22 @@
       else if (S.phase === 'secret' && type === 'down' && g.time - S.pt > 0.3) { S.choice = p.x < 290 ? -1 : p.x > 510 ? 1 : 0; g.sfx('place'); g.msg(g.t('chosen'), 700); setPhase(g, 'aim'); }
     },
 
-    // בוט לבדיקות: מכוון, עוצר את הכוח בטווח סביר ובוחר צד לשוער — דרך אותם מצבים של השחקן
+    // בוט לבדיקות (GK.bot): "אדם רגיל" (HumanBot ברמה 0.6) בכיסא של השחקן — בועט כמו המחשב (אותה בעיטה של בן אדם)
+    // דרך אותם מצבים של השחקן, וכשוער מנחש צד לפני הבעיטה (כמו שחקן, שלא רואה לאן הבעיטה תלך)
     bot(g) {
-      const S = g.s;
+      const S = g.s, HB = window.HumanBot;
       if (S.over) return;
-      if (++S.botT < 20) return;
+      if (!HB) { oldBot(g); return; }
+      const H = humanOf(S, 'botH', 0.6), el = g.time - S.pt;
       if (S.phase === 'aim') {
-        if (!S.botAim) S.botAim = { x: g.rnd(-0.9, 0.9), y: g.rnd(0.1, 0.85) };
+        if (!S.botAim) { S.botAim = humanKick(g, H, barTOf(g)); S.botAim.x = Math.max(-1.15, Math.min(1.15, S.botAim.x)); S.botAim.y = Math.max(0.02, Math.min(1.15, S.botAim.y)); }
         const dx = S.botAim.x - S.aim.x, dy = S.botAim.y - S.aim.y;
         S.aim.x += Math.max(-0.03, Math.min(0.03, dx)); S.aim.y += Math.max(-0.03, Math.min(0.03, dy));
-        if (Math.abs(dx) < 0.03 && Math.abs(dy) < 0.03) { S.botAim = null; S.botT = 0; setPhase(g, 'power'); S.power = 0; S.pdir = 1; }
-      } else if (S.phase === 'power') {
-        if (S.power > 0.5 && S.power < 0.82 && Math.random() < 0.2) { S.botT = 0; humanShot(g); }
+        if (Math.abs(dx) < 1e-6 && Math.abs(dy) < 1e-6 && el > 0.3) { setPhase(g, 'power'); S.power = 0; S.pdir = 1; }
+      } else if (S.phase === 'power' && S.botAim) {
+        if (el >= S.botAim.press) { S.botAim = null; g.hits.add('Space'); }
       } else if (S.phase === 'runup' && S.choice === null) { S.choice = g.pick([-1, 0, 1]); }
-      else if (S.phase === 'secret') { S.choice = g.pick([-1, 0, 1]); S.botT = 0; setPhase(g, 'aim'); }
+      else if (S.phase === 'secret') { S.choice = g.pick([-1, 0, 1]); setPhase(g, 'aim'); }
     },
 
     draw(g, ctx) {

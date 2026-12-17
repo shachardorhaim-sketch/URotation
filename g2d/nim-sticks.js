@@ -42,28 +42,52 @@
     for (let i = 0; i < h.length; i++) { const t = h[i] ^ x; if (t < h[i]) return { row: i, n: h[i] - t }; }
     return null;
   }
-  function randomMove(h, small) {
+  function randomMove(h, small, rnd) {
+    rnd = rnd || Math.random;
     const rows = []; h.forEach((v, i) => { if (v > 0) rows.push(i); });
-    const row = rows[Math.floor(Math.random() * rows.length)];
+    const row = rows[Math.floor(rnd() * rows.length)];
     const max = small ? Math.min(h[row], 2) : h[row];
-    return { row, n: 1 + Math.floor(Math.random() * max) };
+    return { row, n: 1 + Math.floor(rnd() * max) };
   }
-  function cpuMove(h, rule, diff) {
-    // כמה פעמים הינשוף מוצא את המהלך המנצח. גם בקשה הוא מתבלבל לפעמים (~30%), כדי שילד שמכיר את הסוף יוכל לנצח
-    const smart = [0.25, 0.6, 0.72][diff];
-    if (Math.random() < smart) { const m = bestMove(h, rule); if (m) return m; }
-    // אין מהלך מנצח (או שהינשוף "מתבלבל"): מהלך קטן כדי להאריך את המשחק
+  // ---------- הינשוף משחק כמו בן אדם (HumanBot מ-g2d/human.js; המחקר: GameResearch\human-like-bots) ----------
+  // כל רמה היא "בן אדם" (HumanBot.Human, הכישרון לפי HumanBot.Human.SKILLS): קל = מתחיל, בינוני = אדם רגיל, קשה = גיימר חזק.
+  // זמן מחשבה: H.ponder(כמה מהלכים אפשריים) — יותר גפרורים = יותר זמן (חוק היק), מתחיל חושב לאט יותר; אף פעם לא מיד.
+  // מה הוא מוצא: את המהלך המנצח צריך לחשב בראש. הזמן שזה לוקח לו אקראי — בממוצע H.glance (מתחיל לאט, גיימר מהר)
+  // כפול look של הרמה כפול (מספר השורות הפתוחות פחות 1.5, לפחות 0.35) — בסוף המשחק, שורה-שתיים, זה הרבה יותר קל.
+  // אם לא סיים לחשב עד שנגמר זמן המחשבה שלו — הוא משחק כמו מי שלא מצא: קשה = מהלך קטן כדי להאריך, אחרים = מהלך
+  // סביר-אקראי (מתחיל לוקח 1-2). ככה הוא טועה כמו אדם: בעיקר באמצע משחק עם הרבה שורות, כמעט לא בסוף.
+  // look = כמה לאט הוא מחשב לעומת "ילד" שהוא Human(0.6) עם look 1 (נמדד: ילד מנצח קל ~76%, בינוני ~52%, קשה ~32%).
+  // הקשה הוא Human(0.9) שחושב מהר, ולכן גם עם look 1.05 הוא הכי חזק.
+  const LOOK = [3.0, 0.95, 1.05];
+  function newMind(diff) { const HB = window.HumanBot; return HB ? { H: new HB.Human(HB.Human.SKILLS[diff]), look: LOOK[diff] } : null; }
+  const optionsOf = h => total(h);   // כמה מהלכים אפשריים (שורה + כמה)
+  // זמן מחשבה לפני מהלך (שניות)
+  function thinkTime(mind, h) { return mind.H.ponder(optionsOf(h)); }
+  // האם הספיק לחשב את המהלך המנצח בזמן T
+  function solved(mind, h, T) {
+    const open = h.filter(v => v > 0).length;
+    return mind.H.exponential(mind.H.glance * mind.look * Math.max(0.35, open - 1.5)) <= T;
+  }
+  function cpuMove(h, rule, diff, mind, T) {
+    const rnd = mind ? () => mind.H.uniform() : Math.random;
+    if (mind) { if (solved(mind, h, T)) { const m = bestMove(h, rule); if (m) return m; } }
+    else {
+      // בלי HumanBot: כמה פעמים הינשוף מוצא את המהלך המנצח (הגרסה הישנה)
+      const smart = [0.25, 0.6, 0.72][diff];
+      if (Math.random() < smart) { const m = bestMove(h, rule); if (m) return m; }
+    }
+    // אין מהלך מנצח (או שהינשוף לא מצא אותו): מהלך קטן כדי להאריך את המשחק
     if (diff === 2) {
       let bi = 0; h.forEach((v, i) => { if (v > h[bi]) bi = i; });
       return { row: bi, n: 1 };
     }
     // לא לוקחים את האחרון בכוונה כשזה מפסיד, אלא אם אין ברירה
     for (let k = 0; k < 8; k++) {
-      const m = randomMove(h, diff === 0);
+      const m = randomMove(h, diff === 0, rnd);
       const left = total(h) - m.n;
       if (!(rule === 'misere' && left === 0 && total(h) > 1)) return m;
     }
-    return randomMove(h, true);
+    return randomMove(h, true, rnd);
   }
   function makeSetup(nRows, maxLen, needWin, rule) {
     for (let k = 0; k < 400; k++) {
@@ -145,7 +169,9 @@
       return;
     }
     S.turn = 1 - S.turn;
-    S.think = isCpu(g) && S.turn === 1 ? 0.75 + Math.random() * 0.6 : 0;
+    // זמן המחשבה של הינשוף: H.ponder (ואז עוד 0.45 שנ' שבהן רואים את הגפרורים שבחר לפני שהוא לוקח)
+    S.cpuT = isCpu(g) && S.turn === 1 && S.mind ? thinkTime(S.mind, S.rows) : 0;
+    S.think = isCpu(g) && S.turn === 1 ? (S.mind ? S.cpuT + 0.45 : 0.75 + Math.random() * 0.6) : 0;
     S.cpuPlan = null;
     if (!isCpu(g)) g.msg(g.t('turnOf', { name: nameOf(g, S.turn) }), 900, colorOf(g, S.turn));
     // מקום התחלה טבעי לבחירה במקלדת
@@ -539,6 +565,7 @@
         rows: [], init: [], drop: null, taken: [0, 0], turn: starter, moves: 0, sel: null, hover: null, hoverPill: false,
         fly: [], anim: 0, think: 0, cpuPlan: null, over: false, winner: -1, endAt: 0, lastTaker: -1, kRow: 0,
         streak: cpu ? (+g.load('streak' + g.diff, 0) || 0) : 0, botT: 0, pillPop: 0, btnPress: 0,
+        mind: cpu ? newMind(g.diff) : null, cpuT: 0,
       };
       newBoard(g, false);
       if (g.demo) {
@@ -561,7 +588,7 @@
       if (S.over) { if (S.t >= S.endAt && g.state === 'play') finish(g); }
       else if (isCpu(g) && S.turn === 1 && !S.anim) {
         S.think -= dt;
-        if (!S.cpuPlan && S.think < 0.45) { S.cpuPlan = cpuMove(S.rows, S.rule, g.diff); S.sel = { row: S.cpuPlan.row, n: S.cpuPlan.n }; g.sfx('tick'); }
+        if (!S.cpuPlan && S.think < 0.45) { S.cpuPlan = cpuMove(S.rows, S.rule, g.diff, S.mind, S.cpuT); S.sel = { row: S.cpuPlan.row, n: S.cpuPlan.n }; g.sfx('tick'); }
         if (S.think <= 0 && S.cpuPlan) { const m = S.cpuPlan; S.cpuPlan = null; take(g, m.row, m.n); }
       }
       // HUD
