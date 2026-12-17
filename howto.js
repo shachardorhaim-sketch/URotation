@@ -307,23 +307,26 @@
 };
 
   const UI = {
-    he: { title: 'איך משחקים?', about: 'על המשחק', goal: 'המטרה', pc: 'במחשב', phone: 'בטלפון ובטאבלט', two: 'שני שחקנים', more: 'את שאר ההסבר רואים בתפריט של המשחק.' },
-    en: { title: 'How to play', about: 'About the game', goal: 'Goal', pc: 'On a computer', phone: 'On a phone or tablet', two: 'Two players', more: 'The game menu has the rest of the explanation.' },
-    ar: { title: 'كيف تلعب؟', about: 'عن اللعبة', goal: 'الهدف', pc: 'على الكمبيوتر', phone: 'على الهاتف أو الجهاز اللوحي', two: 'لاعبان', more: 'باقي الشرح في قائمة اللعبة.' },
-    es: { title: '¿Cómo se juega?', about: 'Sobre el juego', goal: 'Objetivo', pc: 'En el ordenador', phone: 'En el móvil o la tableta', two: 'Dos jugadores', more: 'El resto está en el menú del juego.' },
-    fr: { title: 'Comment jouer ?', about: 'Le jeu', goal: 'But', pc: 'Sur ordinateur', phone: 'Sur téléphone ou tablette', two: 'Deux joueurs', more: 'La suite est dans le menu du jeu.' },
-    pt: { title: 'Como jogar?', about: 'Sobre o jogo', goal: 'Objetivo', pc: 'No computador', phone: 'No celular ou tablet', two: 'Dois jogadores', more: 'O resto está no menu do jogo.' },
-    ru: { title: 'Как играть?', about: 'Об игре', goal: 'Цель', pc: 'На компьютере', phone: 'На телефоне или планшете', two: 'Два игрока', more: 'Остальное — в меню игры.' },
-    de: { title: 'Wie spielt man?', about: 'Über das Spiel', goal: 'Ziel', pc: 'Am Computer', phone: 'Am Handy oder Tablet', two: 'Zwei Spieler', more: 'Der Rest steht im Spielmenü.' },
+    he: { close: 'סגירה', title: 'איך משחקים?', about: 'על המשחק', goal: 'המטרה', pc: 'במחשב', phone: 'בטלפון ובטאבלט', two: 'שני שחקנים', more: 'את שאר ההסבר רואים בתפריט של המשחק.' },
+    en: { close: 'Close', title: 'How to play', about: 'About the game', goal: 'Goal', pc: 'On a computer', phone: 'On a phone or tablet', two: 'Two players', more: 'The game menu has the rest of the explanation.' },
+    ar: { close: 'إغلاق', title: 'كيف تلعب؟', about: 'عن اللعبة', goal: 'الهدف', pc: 'على الكمبيوتر', phone: 'على الهاتف أو الجهاز اللوحي', two: 'لاعبان', more: 'باقي الشرح في قائمة اللعبة.' },
+    es: { close: 'Cerrar', title: '¿Cómo se juega?', about: 'Sobre el juego', goal: 'Objetivo', pc: 'En el ordenador', phone: 'En el móvil o la tableta', two: 'Dos jugadores', more: 'El resto está en el menú del juego.' },
+    fr: { close: 'Fermer', title: 'Comment jouer ?', about: 'Le jeu', goal: 'But', pc: 'Sur ordinateur', phone: 'Sur téléphone ou tablette', two: 'Deux joueurs', more: 'La suite est dans le menu du jeu.' },
+    pt: { close: 'Fechar', title: 'Como jogar?', about: 'Sobre o jogo', goal: 'Objetivo', pc: 'No computador', phone: 'No celular ou tablet', two: 'Dois jogadores', more: 'O resto está no menu do jogo.' },
+    ru: { close: 'Закрыть', title: 'Как играть?', about: 'Об игре', goal: 'Цель', pc: 'На компьютере', phone: 'На телефоне или планшете', two: 'Два игрока', more: 'Остальное — в меню игры.' },
+    de: { close: 'Schließen', title: 'Wie spielt man?', about: 'Über das Spiel', goal: 'Ziel', pc: 'Am Computer', phone: 'Am Handy oder Tablet', two: 'Zwei Spieler', more: 'Der Rest steht im Spielmenü.' },
   };
 
   const box = document.getElementById('howto');
+  const btn = document.getElementById('howtoBtn');
+  const lbl = document.getElementById('howtoLbl');
+  const fab = document.getElementById('howtoFab');
   if (!box) return;
-  const MOBILE = window.matchMedia ? matchMedia('(max-width:1099px)') : { matches: false };
   let curId = null, timer = null;
 
   const lang = () => { try { return localStorage.getItem('flrot:lang') || 'en'; } catch (e) { return 'en'; } };
   const ui = k => (UI[lang()] || UI.en)[k];
+  const isOpen = () => !box.hidden;
 
   function el(tag, cls, text) {
     const n = document.createElement(tag);
@@ -352,13 +355,28 @@
     return card ? card.textContent : '';
   }
 
+  // הכיתוב על הכפתורים, בשפה של האתר
+  function labels() {
+    const t = ui('title');
+    if (lbl) lbl.textContent = t;
+    [btn, fab].forEach(b => { if (b) { b.title = t; b.setAttribute('aria-label', t); } });
+    if (btn) btn.setAttribute('aria-expanded', isOpen() ? 'true' : 'false');
+  }
+
   function draw() {
     const id = curId;
+    const keepScroll = box.querySelector('.ht-body') ? box.querySelector('.ht-body').scrollTop : 0;
     box.innerHTML = '';
+    labels();
     if (!id) return;
-    const det = el('details', 'ht');
-    det.open = !MOBILE.matches;
-    det.appendChild(el('summary', 'ht-title', '💡 ' + ui('title')));
+    const head = el('div', 'ht-head');
+    head.appendChild(el('h3', '', '💡 ' + ui('title')));
+    const x = el('button', 'ht-x', '✕');
+    x.type = 'button';
+    x.title = ui('close'); x.setAttribute('aria-label', ui('close'));
+    x.onclick = () => show(false);
+    head.appendChild(x);
+    box.appendChild(head);
     const body = el('div', 'ht-body');
     const about = aboutText(id);
     const m = MANUAL[id];
@@ -381,20 +399,30 @@
         timer = setTimeout(() => { if (curId === id) draw(); }, 250);
       }
     }
-    det.appendChild(body);
-    box.appendChild(det);
+    box.appendChild(body);
+    body.scrollTop = keepScroll;
   }
 
+  // פתיחה וסגירה של החלון. המשחק עצמו נשאר כמו שהוא מתחת.
+  function show(on) {
+    if (!curId) on = false;
+    box.hidden = !on;
+    labels();
+    if (on) { const x = box.querySelector('.ht-x'); if (x) x.focus({ preventScroll: true }); }
+  }
+  const toggle = e => { if (e) e.currentTarget.blur(); show(!isOpen()); };
+  if (btn) btn.onclick = toggle;
+  if (fab) fab.onclick = toggle;
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && isOpen()) { e.stopPropagation(); show(false); } }, true);
+
+  // hub.js קורא לזה כשמשחק נפתח או נסגר (id) וכשהשפה משתנה (אותו id)
   window.flrotHowto = function (id) {
     clearTimeout(timer);
     const same = id === curId;
     curId = id || null;
-    // כשרק השפה משתנה שומרים אם ההסבר פתוח או סגור
-    const was = box.querySelector('details');
-    const open = was ? was.open : null;
+    if (!same) box.hidden = true;   // משחק חדש מתחיל נקי, בלי החלון
     draw();
-    const now = box.querySelector('details');
-    if (same && now && open != null) now.open = open;
   };
-  window.FLROT_HOWTO = { MANUAL, UI };
+  window.FLROT_HOWTO = { MANUAL, UI, show };
+  labels();
 })();
