@@ -12,6 +12,7 @@ function mountChess(root) {
   <section id="ch-lobby" class="ch-lobby">
     <div class="ch-lobby-shell">
       <div class="ch-lobby-brand"><span class="ch-brand-mark">♞</span> CHESS</div>
+      <div class="ch-credit" style="font-size:12px;opacity:.75;margin:2px 0 12px;text-align:center">מבוסס על משחק השחמט המקורי של <a href="https://dannyshmueli.com/chess/" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">dannyshmueli.com</a></div>
       <button class="ch-settings-open ch-lobby-settings" aria-label="הגדרות">⚙ <span>הגדרות</span></button>
       <div class="ch-lobby-copy"><p class="ch-eyebrow">ברוכים הבאים</p><h2>איך משחקים<br><em>היום?</em></h2><p>בחרו יריב, הכינו את הכלים — וצאו לדרך.</p></div>
       <div class="ch-mode-cards">
