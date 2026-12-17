@@ -24,6 +24,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800;900&display=swap">
 <link rel="stylesheet" href="style.css?v=hub-16">
+<link rel="stylesheet" href="trivia.css?v=1">
 </head>
 <body class="site">
 
@@ -56,6 +57,13 @@
         <section class="cat-sec" id="cat-games" hidden>
           <div class="cat-head"></div>
           <div class="grid" id="grid"></div>
+        </section>
+
+        <!-- קטגוריה: טריוויה (trivia.js) -->
+        <section class="cat-sec" id="cat-trivia" hidden>
+          <div class="cat-head"></div>
+          <div class="grid" id="triviaGrid"></div>
+          <div class="tq-panel" id="triviaPlay" hidden></div>
         </section>
 
         <!-- מסך משחק (#play/<id>): המשחק במסגרת, פס עם השם והכפתורים, ועוד משחקים (hub.js) -->
@@ -106,8 +114,11 @@
 <!-- 2. הפלטפורמה (חייב להיות אחרון!) -->
 <script src="platform.js?v=hub-35"></script>
 
-<!-- 3. הקטגוריות: ניווט, אריחים וכותרות (אחרון — סופר את הכרטיסים של כולם) -->
-<script src="hub.js?v=hub-10"></script>
+<!-- 3. הטריוויה: השאלונים (לפני hub.js — כדי שיספור אותם) -->
+<script src="trivia.js?v=1"></script>
+
+<!-- 4. הקטגוריות: ניווט, אריחים וכותרות (אחרון — סופר את הכרטיסים של כולם) -->
+<script src="hub.js?v=hub-11"></script>
 
 </body>
 </html>
