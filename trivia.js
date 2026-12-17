@@ -13,6 +13,7 @@
     {
       id: 'space', icon: '🚀', color: '#7c5cff',
       name: { he: 'חלל', en: 'Space', ar: 'الفضاء', es: 'El espacio', fr: "L'espace", pt: 'Espaço', ru: 'Космос', de: 'Weltraum' },
+      desc: { he: 'כוכבי לכת, אסטרונאוטים והירח', en: 'Planets, astronauts and the Moon' },
       qs: [
         Q('איזה כוכב לכת הכי קרוב לשמש?', 'Which planet is closest to the Sun?', ['כוכב חמה (מרקורי)', 'Mercury'], ['נוגה (ונוס)', 'Venus'], ['כדור הארץ', 'Earth'], ['מאדים', 'Mars']),
         Q('מהו כוכב הלכת הגדול ביותר במערכת השמש?', 'Which is the largest planet in the Solar System?', ['צדק', 'Jupiter'], ['שבתאי', 'Saturn'], ['נפטון', 'Neptune'], ['כדור הארץ', 'Earth']),
@@ -29,6 +30,7 @@
     {
       id: 'animals', icon: '🐾', color: '#22c55e',
       name: { he: 'בעלי חיים', en: 'Animals', ar: 'الحيوانات', es: 'Animales', fr: 'Animaux', pt: 'Animais', ru: 'Животные', de: 'Tiere' },
+      desc: { he: 'עכבישים, לווייתנים, קנגורו ועוד', en: 'Spiders, whales, kangaroos and more' },
       qs: [
         Q('כמה רגליים יש לעכביש?', 'How many legs does a spider have?', ['8', '8'], ['6', '6'], ['10', '10'], ['4', '4']),
         Q('כמה רגליים יש לחרק?', 'How many legs does an insect have?', ['6', '6'], ['8', '8'], ['4', '4'], ['10', '10']),
@@ -45,6 +47,7 @@
     {
       id: 'body', icon: '🫀', color: '#ef4444',
       name: { he: 'גוף האדם', en: 'The human body', ar: 'جسم الإنسان', es: 'El cuerpo humano', fr: 'Le corps humain', pt: 'O corpo humano', ru: 'Тело человека', de: 'Der menschliche Körper' },
+      desc: { he: 'הלב, העצמות והדם שלנו', en: 'Our heart, bones and blood' },
       qs: [
         Q('איזה איבר מזרים את הדם בכל הגוף?', 'Which organ pumps blood around the body?', ['הלב', 'The heart'], ['הריאות', 'The lungs'], ['הכבד', 'The liver'], ['הקיבה', 'The stomach']),
         Q('מהו האיבר הגדול ביותר בגוף האדם?', 'What is the largest organ of the human body?', ['העור', 'The skin'], ['הכבד', 'The liver'], ['הלב', 'The heart'], ['המוח', 'The brain']),
@@ -61,6 +64,7 @@
     {
       id: 'capitals', icon: '🏛️', color: '#f59e0b',
       name: { he: 'בירות העולם', en: 'World capitals', ar: 'عواصم العالم', es: 'Capitales del mundo', fr: 'Capitales du monde', pt: 'Capitais do mundo', ru: 'Столицы мира', de: 'Hauptstädte der Welt' },
+      desc: { he: 'איזו עיר היא הבירה?', en: 'Which city is the capital?' },
       qs: [
         Q('מהי בירת צרפת?', 'What is the capital of France?', ['פריז', 'Paris'], ['ליון', 'Lyon'], ['מרסיי', 'Marseille'], ['ניס', 'Nice']),
         Q('מהי בירת יפן?', 'What is the capital of Japan?', ['טוקיו', 'Tokyo'], ['קיוטו', 'Kyoto'], ['אוסקה', 'Osaka'], ['סיאול', 'Seoul']),
@@ -77,6 +81,7 @@
     {
       id: 'earth', icon: '🌍', color: '#0ea5e9',
       name: { he: 'כדור הארץ', en: 'Planet Earth', ar: 'كوكب الأرض', es: 'El planeta Tierra', fr: 'La planète Terre', pt: 'O planeta Terra', ru: 'Планета Земля', de: 'Planet Erde' },
+      desc: { he: 'אוקיינוסים, מדבריות והרי געש', en: 'Oceans, deserts and volcanoes' },
       qs: [
         Q('מהו האוקיינוס הגדול ביותר?', 'Which is the largest ocean?', ['האוקיינוס השקט', 'The Pacific Ocean'], ['האוקיינוס האטלנטי', 'The Atlantic Ocean'], ['האוקיינוס ההודי', 'The Indian Ocean'], ['אוקיינוס הקרח הצפוני', 'The Arctic Ocean']),
         Q('מהו ההר הגבוה ביותר מעל פני הים?', 'What is the highest mountain above sea level?', ['האוורסט', 'Mount Everest'], ['קילימנג׳רו', 'Kilimanjaro'], ['מון בלאן', 'Mont Blanc'], ['K2', 'K2']),
@@ -93,6 +98,7 @@
     {
       id: 'science', icon: '🔬', color: '#14b8a6',
       name: { he: 'מדע', en: 'Science', ar: 'العلوم', es: 'Ciencia', fr: 'Sciences', pt: 'Ciência', ru: 'Наука', de: 'Wissenschaft' },
+      desc: { he: 'מים, יסודות והאטום', en: 'Water, elements and the atom' },
       qs: [
         Q('מהי הנוסחה הכימית של מים?', 'What is the chemical formula for water?', ['H₂O', 'H₂O'], ['CO₂', 'CO₂'], ['O₂', 'O₂'], ['NaCl', 'NaCl']),
         Q('בגובה פני הים, באיזו טמפרטורה מים טהורים רותחים?', 'At sea level, at what temperature does pure water boil?', ['100 מעלות צלזיוס', '100 °C'], ['50 מעלות צלזיוס', '50 °C'], ['0 מעלות צלזיוס', '0 °C'], ['200 מעלות צלזיוס', '200 °C']),
@@ -109,6 +115,7 @@
     {
       id: 'math', icon: '➗', color: '#3b82f6',
       name: { he: 'מתמטיקה', en: 'Math', ar: 'الرياضيات', es: 'Matemáticas', fr: 'Maths', pt: 'Matemática', ru: 'Математика', de: 'Mathe' },
+      desc: { he: 'חשבון, צורות ואחוזים', en: 'Sums, shapes and percents' },
       qs: [
         Q('כמה זה 7 × 8?', 'What is 7 × 8?', ['56', '56'], ['54', '54'], ['48', '48'], ['64', '64']),
         Q('כמה זה 12 × 12?', 'What is 12 × 12?', ['144', '144'], ['124', '124'], ['132', '132'], ['154', '154']),
@@ -125,6 +132,7 @@
     {
       id: 'places', icon: '🗼', color: '#ec4899',
       name: { he: 'מקומות מפורסמים', en: 'Famous places', ar: 'أماكن مشهورة', es: 'Lugares famosos', fr: 'Lieux célèbres', pt: 'Lugares famosos', ru: 'Знаменитые места', de: 'Berühmte Orte' },
+      desc: { he: 'מגדלים, פסלים ומבנים מפורסמים', en: 'Famous towers, statues and buildings' },
       qs: [
         Q('באיזו עיר נמצא מגדל אייפל?', 'In which city is the Eiffel Tower?', ['פריז', 'Paris'], ['לונדון', 'London'], ['רומא', 'Rome'], ['מדריד', 'Madrid']),
         Q('באיזו מדינה נמצאות הפירמידות של גיזה?', 'In which country are the Pyramids of Giza?', ['מצרים', 'Egypt'], ['מקסיקו', 'Mexico'], ['יוון', 'Greece'], ['עיראק', 'Iraq']),
@@ -141,6 +149,7 @@
     {
       id: 'sports', icon: '⚽', color: '#84cc16',
       name: { he: 'ספורט ומשחקים', en: 'Sports and games', ar: 'الرياضة والألعاب', es: 'Deportes y juegos', fr: 'Sports et jeux', pt: 'Esportes e jogos', ru: 'Спорт и игры', de: 'Sport und Spiele' },
+      desc: { he: 'שחמט, אולימפיאדה, קוביות ועוד', en: 'Chess, the Olympics, dice and more' },
       qs: [
         Q('כמה שחקנים יש לכל קבוצה על המגרש בכדורגל?', 'How many players does each soccer team have on the field?', ['11', '11'], ['9', '9'], ['10', '10'], ['12', '12']),
         Q('כמה שחקנים יש לכל קבוצה על המגרש בכדורסל?', 'How many players does each basketball team have on the court?', ['5', '5'], ['4', '4'], ['6', '6'], ['7', '7']),
@@ -158,14 +167,14 @@
 
   // ---------- הממשק ב-8 השפות ----------
   const UI = {
-    he: { n: 'שאלות', play: 'שחק', of: 'מתוך', q: 'שאלה', next: 'הבא', finish: 'לתוצאה', again: 'שחק שוב', back: 'כל השאלונים', score: 'צדקת ב־', right: 'נכון!', wrong: 'לא נכון. התשובה הנכונה מסומנת בירוק.', great: 'מושלם! אתה אלוף.', good: 'כל הכבוד!', ok: 'לא רע, נסה שוב כדי לשפר.', low: 'אפשר לנסות שוב ולהצליח יותר.' },
-    en: { n: 'questions', play: 'Play', of: 'of', q: 'Question', next: 'Next', finish: 'See result', again: 'Play again', back: 'All quizzes', score: 'You got ', right: 'Correct!', wrong: 'Not quite. The right answer is in green.', great: 'Perfect! You are a champion.', good: 'Well done!', ok: 'Not bad, try again to do better.', low: 'Try again and you will do better.' },
-    ar: { n: 'أسئلة', play: 'العب', of: 'من', q: 'سؤال', next: 'التالي', finish: 'النتيجة', again: 'العب مرة أخرى', back: 'كل الاختبارات', score: 'أجبت بشكل صحيح عن ', right: 'صحيح!', wrong: 'ليس تمامًا. الإجابة الصحيحة باللون الأخضر.', great: 'ممتاز! أنت بطل.', good: 'أحسنت!', ok: 'ليس سيئًا، حاول مرة أخرى.', low: 'حاول مرة أخرى وستنجح أكثر.' },
-    es: { n: 'preguntas', play: 'Jugar', of: 'de', q: 'Pregunta', next: 'Siguiente', finish: 'Ver resultado', again: 'Jugar otra vez', back: 'Todos los cuestionarios', score: 'Acertaste ', right: '¡Correcto!', wrong: 'No es así. La respuesta correcta está en verde.', great: '¡Perfecto! Eres un campeón.', good: '¡Muy bien!', ok: 'Nada mal, inténtalo otra vez.', low: 'Inténtalo otra vez y lo harás mejor.' },
-    fr: { n: 'questions', play: 'Jouer', of: 'sur', q: 'Question', next: 'Suivant', finish: 'Voir le résultat', again: 'Rejouer', back: 'Tous les quiz', score: 'Bonnes réponses : ', right: 'Bravo !', wrong: 'Pas tout à fait. La bonne réponse est en vert.', great: 'Parfait ! Tu es un champion.', good: 'Bien joué !', ok: 'Pas mal, réessaie pour faire mieux.', low: 'Réessaie, tu feras mieux.' },
-    pt: { n: 'perguntas', play: 'Jogar', of: 'de', q: 'Pergunta', next: 'Próxima', finish: 'Ver resultado', again: 'Jogar de novo', back: 'Todos os quizzes', score: 'Você acertou ', right: 'Certo!', wrong: 'Não foi dessa vez. A resposta certa está em verde.', great: 'Perfeito! Você é um campeão.', good: 'Muito bem!', ok: 'Nada mal, tente de novo.', low: 'Tente de novo e você vai melhorar.' },
-    ru: { n: 'вопросов', play: 'Играть', of: 'из', q: 'Вопрос', next: 'Дальше', finish: 'Результат', again: 'Ещё раз', back: 'Все викторины', score: 'Правильных ответов: ', right: 'Верно!', wrong: 'Не совсем. Правильный ответ отмечен зелёным.', great: 'Идеально! Ты чемпион.', good: 'Молодец!', ok: 'Неплохо, попробуй ещё раз.', low: 'Попробуй ещё раз, получится лучше.' },
-    de: { n: 'Fragen', play: 'Spielen', of: 'von', q: 'Frage', next: 'Weiter', finish: 'Ergebnis', again: 'Nochmal spielen', back: 'Alle Quizze', score: 'Richtig: ', right: 'Richtig!', wrong: 'Nicht ganz. Die richtige Antwort ist grün.', great: 'Perfekt! Du bist ein Champion.', good: 'Gut gemacht!', ok: 'Nicht schlecht, versuch es nochmal.', low: 'Versuch es nochmal, dann klappt es besser.' },
+    he: { best: 'שיא', newBest: 'שיא חדש!', keys: ['א', 'ב', 'ג', 'ד'], n: 'שאלות', play: 'שחק', of: 'מתוך', q: 'שאלה', next: 'הבא', finish: 'לתוצאה', again: 'שחק שוב', back: 'כל השאלונים', score: 'צדקת ב־', right: 'נכון!', wrong: 'לא נכון. התשובה הנכונה מסומנת בירוק.', great: 'מושלם! אתה אלוף.', good: 'כל הכבוד!', ok: 'לא רע, נסה שוב כדי לשפר.', low: 'אפשר לנסות שוב ולהצליח יותר.' },
+    en: { best: 'Best', newBest: 'New best!', keys: ['A', 'B', 'C', 'D'], n: 'questions', play: 'Play', of: 'of', q: 'Question', next: 'Next', finish: 'See result', again: 'Play again', back: 'All quizzes', score: 'You got ', right: 'Correct!', wrong: 'Not quite. The right answer is in green.', great: 'Perfect! You are a champion.', good: 'Well done!', ok: 'Not bad, try again to do better.', low: 'Try again and you will do better.' },
+    ar: { best: 'الأفضل', newBest: 'رقم قياسي جديد!', keys: ['أ', 'ب', 'ج', 'د'], n: 'أسئلة', play: 'العب', of: 'من', q: 'سؤال', next: 'التالي', finish: 'النتيجة', again: 'العب مرة أخرى', back: 'كل الاختبارات', score: 'أجبت بشكل صحيح عن ', right: 'صحيح!', wrong: 'ليس تمامًا. الإجابة الصحيحة باللون الأخضر.', great: 'ممتاز! أنت بطل.', good: 'أحسنت!', ok: 'ليس سيئًا، حاول مرة أخرى.', low: 'حاول مرة أخرى وستنجح أكثر.' },
+    es: { best: 'Récord', newBest: '¡Nuevo récord!', keys: ['A', 'B', 'C', 'D'], n: 'preguntas', play: 'Jugar', of: 'de', q: 'Pregunta', next: 'Siguiente', finish: 'Ver resultado', again: 'Jugar otra vez', back: 'Todos los cuestionarios', score: 'Acertaste ', right: '¡Correcto!', wrong: 'No es así. La respuesta correcta está en verde.', great: '¡Perfecto! Eres un campeón.', good: '¡Muy bien!', ok: 'Nada mal, inténtalo otra vez.', low: 'Inténtalo otra vez y lo harás mejor.' },
+    fr: { best: 'Record', newBest: 'Nouveau record !', keys: ['A', 'B', 'C', 'D'], n: 'questions', play: 'Jouer', of: 'sur', q: 'Question', next: 'Suivant', finish: 'Voir le résultat', again: 'Rejouer', back: 'Tous les quiz', score: 'Bonnes réponses : ', right: 'Bravo !', wrong: 'Pas tout à fait. La bonne réponse est en vert.', great: 'Parfait ! Tu es un champion.', good: 'Bien joué !', ok: 'Pas mal, réessaie pour faire mieux.', low: 'Réessaie, tu feras mieux.' },
+    pt: { best: 'Recorde', newBest: 'Novo recorde!', keys: ['A', 'B', 'C', 'D'], n: 'perguntas', play: 'Jogar', of: 'de', q: 'Pergunta', next: 'Próxima', finish: 'Ver resultado', again: 'Jogar de novo', back: 'Todos os quizzes', score: 'Você acertou ', right: 'Certo!', wrong: 'Não foi dessa vez. A resposta certa está em verde.', great: 'Perfeito! Você é um campeão.', good: 'Muito bem!', ok: 'Nada mal, tente de novo.', low: 'Tente de novo e você vai melhorar.' },
+    ru: { best: 'Рекорд', newBest: 'Новый рекорд!', keys: ['А', 'Б', 'В', 'Г'], n: 'вопросов', play: 'Играть', of: 'из', q: 'Вопрос', next: 'Дальше', finish: 'Результат', again: 'Ещё раз', back: 'Все викторины', score: 'Правильных ответов: ', right: 'Верно!', wrong: 'Не совсем. Правильный ответ отмечен зелёным.', great: 'Идеально! Ты чемпион.', good: 'Молодец!', ok: 'Неплохо, попробуй ещё раз.', low: 'Попробуй ещё раз, получится лучше.' },
+    de: { best: 'Rekord', newBest: 'Neuer Rekord!', keys: ['A', 'B', 'C', 'D'], n: 'Fragen', play: 'Spielen', of: 'von', q: 'Frage', next: 'Weiter', finish: 'Ergebnis', again: 'Nochmal spielen', back: 'Alle Quizze', score: 'Richtig: ', right: 'Richtig!', wrong: 'Nicht ganz. Die richtige Antwort ist grün.', great: 'Perfekt! Du bist ein Champion.', good: 'Gut gemacht!', ok: 'Nicht schlecht, versuch es nochmal.', low: 'Versuch es nochmal, dann klappt es besser.' },
   };
 
   let lang = 'en';
@@ -183,6 +192,25 @@
     return a;
   };
 
+  const ART = window.URO_TRIVIA_ART || {};
+  // tag נותן מזהים אחרים לציור (בפס של השאלון), כדי שלא יתנגשו עם הציור שבכרטיס
+  const art = (z, tag) => {
+    const a = ART[z.id];
+    if (!a) return '<span class="gicon">' + z.icon + '</span>';
+    return tag ? a.split('id="' + z.id + '-').join('id="' + tag + z.id + '-').split('url(#' + z.id + '-').join('url(#' + tag + z.id + '-') : a;
+  };
+
+  // השיא בכל שאלון נשמר בדפדפן
+  const BEST_KEY = 'flrot:trivia-best';
+  function bests() { try { return JSON.parse(localStorage.getItem(BEST_KEY)) || {}; } catch (e) { return {}; } }
+  function saveBest(id, score) {
+    const b = bests();
+    if (b[id] != null && b[id] >= score) return false;
+    b[id] = score;
+    try { localStorage.setItem(BEST_KEY, JSON.stringify(b)); } catch (e) {}
+    return true;
+  }
+
   // ---------- כרטיסי השאלונים ----------
   QUIZZES.forEach(z => {
     const card = document.createElement('div');
@@ -191,7 +219,7 @@
     card.tabIndex = 0;
     card.style.setProperty('--c', z.color);
     card.innerHTML =
-      '<div class="gthumb tq-thumb"><span class="gicon">' + z.icon + '</span></div>' +
+      '<div class="gthumb tq-thumb">' + art(z) + '<span class="tq-chip tq-count-chip"></span><span class="tq-chip tq-best" hidden></span></div>' +
       '<div class="gbody"><h3></h3><p></p><button class="gplay"></button></div>';
     card.onclick = () => start(z.id);
     card.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); start(z.id); } };
@@ -199,21 +227,26 @@
   });
 
   function paintCards() {
+    const b = bests();
     grid.querySelectorAll('.tq-card').forEach(card => {
       const z = QUIZZES.find(x => x.id === card.dataset.quiz);
       card.querySelector('h3').textContent = txt(z.name);
-      card.querySelector('p').textContent = z.qs.length + ' ' + ui('n');
+      card.querySelector('p').textContent = txt(z.desc);
+      card.querySelector('.tq-count-chip').textContent = '❓ ' + z.qs.length + ' ' + ui('n');
+      const best = card.querySelector('.tq-best');
+      best.hidden = b[z.id] == null;
+      best.textContent = '⭐ ' + ui('best') + ' ' + (b[z.id] || 0) + '/' + z.qs.length;
       card.querySelector('.gplay').textContent = ui('play');
     });
   }
 
   // ---------- משחק בשאלון ----------
-  let cur = null; // { z, order, i, score, answered }
+  let cur = null; // { z, order, i, score, answered, marks }
 
   function start(id) {
     const z = QUIZZES.find(x => x.id === id);
     if (!z) return;
-    cur = { z, order: shuffle(z.qs).map(q => ({ q, opts: shuffle(q.a.map((a, k) => ({ a, ok: k === 0 }))) })), i: 0, score: 0, answered: false };
+    cur = { z, order: shuffle(z.qs).map(q => ({ q, opts: shuffle(q.a.map((a, k) => ({ a, ok: k === 0 }))) })), i: 0, score: 0, answered: false, marks: [] };
     grid.hidden = true;
     panel.hidden = false;
     panel.style.setProperty('--c', z.color);
@@ -226,6 +259,7 @@
     panel.hidden = true;
     panel.innerHTML = '';
     grid.hidden = false;
+    paintCards();
   }
 
   function el(tag, cls, text) {
@@ -235,66 +269,105 @@
     return n;
   }
 
+  // הפס העליון: הציור של השאלון, השם וכפתור חזרה
+  function hero(small) {
+    const h = el('div', 'tq-hero' + (small ? ' small' : ''));
+    h.innerHTML = art(cur.z, 'hx-');
+    const shade = el('div', 'tq-shade');
+    const back = el('button', 'tq-back', '← ' + ui('back'));
+    back.onclick = close;
+    shade.appendChild(back);
+    shade.appendChild(el('h2', 'tq-name', txt(cur.z.name)));
+    h.appendChild(shade);
+    return h;
+  }
+
+  // התקדמות: נקודה לכל שאלה, ירוקה או אדומה אחרי שעונים
+  function steps() {
+    const total = cur.order.length;
+    const row = el('div', 'tq-steps');
+    for (let k = 0; k < total; k++) {
+      const d = el('span', 'tq-step' + (cur.marks[k] === true ? ' ok' : cur.marks[k] === false ? ' bad' : k === cur.i ? ' cur' : ''));
+      row.appendChild(d);
+    }
+    return row;
+  }
+
   function draw() {
     if (!cur) return;
     panel.innerHTML = '';
-    const top = el('div', 'tq-top');
-    const back = el('button', 'tq-back', '← ' + ui('back'));
-    back.onclick = close;
-    top.appendChild(back);
-    top.appendChild(el('span', 'tq-name', cur.z.icon + ' ' + txt(cur.z.name)));
-    panel.appendChild(top);
-
     if (cur.i >= cur.order.length) return drawEnd();
+    panel.appendChild(hero(true));
 
     const total = cur.order.length;
-    const bar = el('div', 'tq-bar');
-    const fill = el('div', 'tq-fill');
-    fill.style.width = (cur.i / total * 100) + '%';
-    bar.appendChild(fill);
-    panel.appendChild(bar);
-    panel.appendChild(el('div', 'tq-count', ui('q') + ' ' + (cur.i + 1) + ' ' + ui('of') + ' ' + total));
+    const box = el('div', 'tq-inner');
+    const meta = el('div', 'tq-meta');
+    meta.appendChild(el('span', 'tq-count', ui('q') + ' ' + (cur.i + 1) + ' ' + ui('of') + ' ' + total));
+    meta.appendChild(el('span', 'tq-pts', '⭐ ' + cur.score));
+    box.appendChild(meta);
+    box.appendChild(steps());
 
     const item = cur.order[cur.i];
-    panel.appendChild(el('h3', 'tq-q', txt(item.q.q)));
+    box.appendChild(el('h3', 'tq-q', txt(item.q.q)));
     const opts = el('div', 'tq-opts');
     const msg = el('div', 'tq-msg');
-    const next = el('button', 'gplay tq-next', cur.i + 1 < total ? ui('next') : ui('finish'));
+    const next = el('button', 'gplay tq-next', (cur.i + 1 < total ? ui('next') : ui('finish')) + ' →');
     next.hidden = true;
     next.onclick = () => { cur.i++; cur.answered = false; draw(); };
 
-    item.opts.forEach(o => {
-      const b = el('button', 'tq-opt', txt(o.a));
+    const keys = ui('keys');
+    item.opts.forEach((o, k) => {
+      const b = el('button', 'tq-opt');
+      b.appendChild(el('span', 'tq-key', keys[k]));
+      b.appendChild(el('span', 'tq-txt', txt(o.a)));
       b.dataset.ok = o.ok ? '1' : '0';
       b.onclick = () => {
         if (cur.answered) return;
         cur.answered = true;
+        cur.marks[cur.i] = o.ok;
         if (o.ok) cur.score++;
         opts.querySelectorAll('.tq-opt').forEach(x => {
           x.disabled = true;
           if (x.dataset.ok === '1') x.classList.add('ok');
+          else if (x !== b) x.classList.add('dim');
         });
         if (!o.ok) b.classList.add('bad');
-        msg.textContent = o.ok ? ui('right') : ui('wrong');
+        msg.textContent = o.ok ? '✅ ' + ui('right') : '❌ ' + ui('wrong');
         msg.className = 'tq-msg ' + (o.ok ? 'ok' : 'bad');
+        const old = box.querySelector('.tq-steps');
+        old.replaceWith(steps());
+        box.querySelector('.tq-pts').textContent = '⭐ ' + cur.score;
         next.hidden = false;
-        next.focus();
+        next.focus({ preventScroll: true });
       };
       opts.appendChild(b);
     });
-    panel.appendChild(opts);
-    panel.appendChild(msg);
-    panel.appendChild(next);
+    box.appendChild(opts);
+    box.appendChild(msg);
+    box.appendChild(next);
+    panel.appendChild(box);
   }
 
   function drawEnd() {
     const total = cur.order.length, s = cur.score;
-    const box = el('div', 'tq-end');
+    const isNew = saveBest(cur.z.id, s);
+    panel.appendChild(hero(false));
+    const box = el('div', 'tq-inner tq-end');
+    const r = s / total;
+    const stars = r >= 0.9 ? 3 : r >= 0.6 ? 2 : r >= 0.3 ? 1 : 0;
+    const st = el('div', 'tq-stars');
+    for (let k = 0; k < 3; k++) {
+      const x = el('span', 'tq-star' + (k < stars ? ' on' : ''), '★');
+      x.style.animationDelay = (0.15 + k * 0.18) + 's';
+      st.appendChild(x);
+    }
+    box.appendChild(st);
     box.appendChild(el('div', 'tq-big', s + ' / ' + total));
     box.appendChild(el('p', 'tq-score', ui('score') + s + ' ' + ui('of') + ' ' + total));
-    const r = s / total;
+    if (isNew && s > 0) box.appendChild(el('div', 'tq-new', '🏆 ' + ui('newBest')));
     box.appendChild(el('p', 'tq-say', r === 1 ? ui('great') : r >= 0.7 ? ui('good') : r >= 0.4 ? ui('ok') : ui('low')));
-    const again = el('button', 'gplay', ui('again'));
+    box.appendChild(steps());
+    const again = el('button', 'gplay', '↻ ' + ui('again'));
     const id = cur.z.id;
     again.onclick = () => start(id);
     const back = el('button', 'tq-back', ui('back'));
@@ -306,6 +379,18 @@
     panel.appendChild(box);
   }
 
+  // מקשים 1 עד 4 בוחרים תשובה, Enter עובר לשאלה הבאה
+  document.addEventListener('keydown', e => {
+    if (!cur || panel.hidden || e.altKey || e.ctrlKey || e.metaKey) return;
+    const t = e.target;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
+    const n = '1234'.indexOf(e.key);
+    if (n >= 0 && !cur.answered) {
+      const b = panel.querySelectorAll('.tq-opt')[n];
+      if (b) { e.preventDefault(); b.click(); }
+    }
+  });
+
   // יוצאים מהשאלון כשעוברים למקום אחר באתר
   window.addEventListener('hashchange', () => { if (cur) close(); });
   window.addEventListener('popstate', () => { if (cur) close(); });
@@ -314,5 +399,5 @@
   paintCards();
 
   // לבדיקות
-  window.URO_TRIVIA = { QUIZZES, start, close };
+  window.URO_TRIVIA = { QUIZZES, start, close, bests };
 })();
