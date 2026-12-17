@@ -23,7 +23,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800;900&display=swap">
-<link rel="stylesheet" href="style.css?v=hub-16">
+<link rel="stylesheet" href="style.css?v=hub-17">
 <link rel="stylesheet" href="trivia.css?v=1">
 </head>
 <body class="site">
@@ -68,8 +68,12 @@
 
         <!-- מסך משחק (#play/<id>): המשחק במסגרת, פס עם השם והכפתורים, ועוד משחקים (hub.js) -->
         <section class="game-view" id="gameHost" hidden>
-          <div class="player" id="player">
-            <div id="gameMount"></div>
+          <div class="play-row">
+            <div class="player" id="player">
+              <div id="gameMount"></div>
+            </div>
+            <!-- "איך משחקים?" בצד המשחק (howto.js) -->
+            <aside class="howto" id="howto"></aside>
           </div>
           <div class="player-bar">
             <div class="pb-info">
@@ -117,8 +121,11 @@
 <!-- 3. הטריוויה: השאלונים (לפני hub.js — כדי שיספור אותם) -->
 <script src="trivia.js?v=1"></script>
 
-<!-- 4. הקטגוריות: ניווט, אריחים וכותרות (אחרון — סופר את הכרטיסים של כולם) -->
-<script src="hub.js?v=hub-11"></script>
+<!-- 4. "איך משחקים?" ליד כל משחק -->
+<script src="howto.js?v=1"></script>
+
+<!-- 5. הקטגוריות: ניווט, אריחים וכותרות (אחרון — סופר את הכרטיסים של כולם) -->
+<script src="hub.js?v=hub-12"></script>
 
 </body>
 </html>

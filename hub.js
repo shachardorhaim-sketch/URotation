@@ -187,6 +187,7 @@
     openId = id;
     fillBar();
     fillMore();
+    if (window.flrotHowto) window.flrotHowto(id);   // "איך משחקים?" בצד (howto.js)
     watchFit();
   }
   function stopGame() {
@@ -194,6 +195,7 @@
     if (fitObs) { fitObs.disconnect(); fitObs = null; }
     if (kidObs) { kidObs.disconnect(); kidObs = null; }
     closeGame();                               // platform.js מפרק את המשחק
+    if (window.flrotHowto) window.flrotHowto(null);
     mount.style.backgroundColor = '';
     openId = null;
     document.title = BASE_TITLE;
@@ -286,7 +288,7 @@
     $('moreTitle').textContent = tx('more');
     if (fullBtn) { fullBtn.title = tx('full'); fullBtn.setAttribute('aria-label', tx('full')); }
     if (backBtn) { backBtn.title = tx('close'); backBtn.setAttribute('aria-label', tx('close')); }
-    if (openId) { fillBar(); fillMore(); }
+    if (openId) { fillBar(); fillMore(); if (window.flrotHowto) window.flrotHowto(openId); }
   }
 
   document.addEventListener('flrot:lang', e => apply(e.detail));
