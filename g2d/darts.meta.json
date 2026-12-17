@@ -1,0 +1,29 @@
+{
+  "id": "darts",
+  "v": 1,
+  "order": 94,
+  "type": "SPORT",
+  "added": "2026-12-17",
+  "bg": "#16293d",
+  "icon": "🎯",
+  "names": {
+    "he": "אלוף החצים",
+    "en": "Dart Champ",
+    "ar": "بطل السهام",
+    "es": "Campeón de Dardos",
+    "fr": "Champion de Fléchettes",
+    "pt": "Campeão dos Dardos",
+    "ru": "Чемпион дартса",
+    "de": "Dart-Champ"
+  },
+  "descs": {
+    "he": "החזק לייצב, שחרר לזרוק! 301 או סביב השעון, נגד המחשב או לשניים.",
+    "en": "Hold to steady, release to throw! 301 or around the clock, vs computer or 2 players.",
+    "ar": "اضغط للتثبيت واترك للرمي! 301 أو حول الساعة، ضد الكمبيوتر أو للاعبَين.",
+    "es": "¡Mantén para apuntar y suelta para lanzar! 301 o reloj, contra la compu o a dos.",
+    "fr": "Maintiens pour viser, lâche pour lancer ! 301 ou horloge, contre l’ordi ou à deux.",
+    "pt": "Segure para mirar e solte para lançar! 301 ou relógio, contra o PC ou a dois.",
+    "ru": "Зажми, чтобы прицелиться, отпусти — бросок! 301 или «часы», с компьютером или вдвоём.",
+    "de": "Halten zum Zielen, loslassen zum Werfen! 301 oder Uhr, gegen den PC oder zu zweit."
+  }
+}

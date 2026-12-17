@@ -1,0 +1,29 @@
+{
+  "id": "orbit-hop",
+  "v": 1,
+  "order": 60,
+  "type": "ARCADE",
+  "added": "2026-12-17",
+  "bg": "#0c0a2e",
+  "icon": "🪐",
+  "names": {
+    "he": "קופץ הכוכבים",
+    "en": "Star Hopper",
+    "ar": "قافز الكواكب",
+    "es": "Saltaplanetas",
+    "fr": "Saute-Planètes",
+    "pt": "Pula-Planetas",
+    "ru": "Прыгун по планетам",
+    "de": "Planetenhüpfer"
+  },
+  "descs": {
+    "he": "קפוץ עם נובי האסטרונאוט מכוכב לכת לכוכב לכת, אסוף כוכבים והתחמק מאסטרואידים.",
+    "en": "Hop with Novi the astronaut from planet to planet, grab stars and dodge asteroids.",
+    "ar": "اقفز مع رائد الفضاء نوفي من كوكب إلى كوكب، واجمع النجوم وتفادَ الكويكبات.",
+    "es": "Salta con Novi el astronauta de planeta en planeta, junta estrellas y esquiva asteroides.",
+    "fr": "Saute de planète en planète avec Novi l'astronaute, attrape des étoiles, évite les rochers.",
+    "pt": "Pule com o astronauta Novi de planeta em planeta, pegue estrelas e desvie de asteroides.",
+    "ru": "Прыгай с космонавтом Нови с планеты на планету, собирай звёзды и уворачивайся.",
+    "de": "Hüpf mit Astronaut Novi von Planet zu Planet, sammle Sterne und weich Asteroiden aus."
+  }
+}

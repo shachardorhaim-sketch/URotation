@@ -1,0 +1,20 @@
+{
+  "id": "mancala",
+  "v": 1,
+  "order": 80,
+  "type": "STRATEGY",
+  "added": "2026-12-17",
+  "bg": "#0a3f6b",
+  "icon": "🦀",
+  "names": { "he": "מערת הפנינים", "en": "Pearl Cave", "ar": "كهف اللآلئ", "es": "La Cueva de las Perlas", "fr": "La Grotte aux Perles", "pt": "Caverna das Pérolas", "ru": "Жемчужная пещера", "de": "Perlenhöhle" },
+  "descs": {
+    "he": "משחק הזריעה העתיק מתחת לים: פזר פנינים, קבל עוד תור ולכוד את הגומות של היריב.",
+    "en": "The ancient sowing game under the sea: spread pearls, earn extra turns, capture pits.",
+    "ar": "لعبة البذر القديمة تحت البحر: وزّع اللآلئ، اكسب أدواراً إضافية والتقط الحفر.",
+    "es": "El antiguo juego de sembrar bajo el mar: reparte perlas, gana turnos y captura hoyos.",
+    "fr": "L'ancien jeu de semailles sous la mer : sème des perles, rejoue et capture des trous.",
+    "pt": "O antigo jogo de semear sob o mar: espalhe pérolas, ganhe turnos e capture covas.",
+    "ru": "Древняя игра-сеялка под водой: раскладывай жемчуг, получай ходы и забирай лунки.",
+    "de": "Das uralte Säspiel unter Wasser: Perlen verteilen, Extrazüge holen, Mulden fangen."
+  }
+}

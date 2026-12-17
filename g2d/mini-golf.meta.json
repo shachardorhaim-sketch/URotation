@@ -1,0 +1,20 @@
+{
+  "id": "mini-golf",
+  "v": 1,
+  "order": 92,
+  "type": "SPORT",
+  "added": "2026-12-17",
+  "bg": "#2f6b3a",
+  "icon": "⛳",
+  "names": { "he": "גולף בגינה", "en": "Garden Golf", "ar": "غولف الحديقة", "es": "Golf del Jardín", "fr": "Golf du Jardin", "pt": "Golfe no Jardim", "ru": "Садовый гольф", "de": "Gartengolf" },
+  "descs": {
+    "he": "9 גומות של מיני גולף עם טחנות רוח, מים ומדרונות. גרור, שחרר ונסה לרדת מתחת לפאר.",
+    "en": "9 mini golf holes with windmills, water and slopes. Drag, let go and beat par.",
+    "ar": "9 حفر غولف صغيرة مع طواحين وماء ومنحدرات. اسحب واترك وتغلب على المعدل.",
+    "es": "9 hoyos de minigolf con molinos, agua y cuestas. Arrastra, suelta y bate el par.",
+    "fr": "9 trous de minigolf avec moulins, eau et pentes. Tire, relâche et bats le par.",
+    "pt": "9 buracos de minigolfe com moinhos, água e ladeiras. Arraste, solte e vença o par.",
+    "ru": "9 лунок мини-гольфа с мельницами, водой и склонами. Тяни, отпускай, бей пар.",
+    "de": "9 Minigolf-Löcher mit Windmühlen, Wasser und Hängen. Ziehen, loslassen, Par schlagen."
+  }
+}

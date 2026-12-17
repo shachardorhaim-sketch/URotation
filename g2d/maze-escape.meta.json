@@ -1,0 +1,20 @@
+{
+  "id": "maze-escape",
+  "v": 1,
+  "order": 77,
+  "type": "PUZZLE",
+  "added": "2026-12-17",
+  "bg": "#1d1533",
+  "icon": "🔑",
+  "names": { "he": "מבוך המפתח", "en": "Key Maze", "ar": "متاهة المفتاح", "es": "Laberinto de la Llave", "fr": "Labyrinthe à Clé", "pt": "Labirinto da Chave", "ru": "Лабиринт с ключом", "de": "Schlüssel-Labyrinth" },
+  "descs": {
+    "he": "מבוכים חדשים בכל פעם: אספו את המפתח וברחו מהדלת לפני שהזמן נגמר. יש ערפל וג׳לים!",
+    "en": "A new maze every time: grab the key and escape through the door in time. Fog and slimes!",
+    "ar": "متاهة جديدة كل مرة: خذ المفتاح واهرب من الباب في الوقت. ضباب وهلام!",
+    "es": "Un laberinto nuevo cada vez: coge la llave y escapa a tiempo. ¡Niebla y babosas!",
+    "fr": "Un nouveau labyrinthe à chaque fois : prends la clé et file à temps. Brouillard et gelées !",
+    "pt": "Um labirinto novo a cada vez: pegue a chave e fuja a tempo. Neblina e gosmas!",
+    "ru": "Каждый раз новый лабиринт: возьми ключ и успей к двери. Туман и желе!",
+    "de": "Jedes Mal ein neues Labyrinth: Schlüssel holen und rechtzeitig raus. Nebel und Glibber!"
+  }
+}

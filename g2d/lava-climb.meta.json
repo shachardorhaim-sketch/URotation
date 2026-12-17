@@ -1,0 +1,20 @@
+{
+  "id": "lava-climb",
+  "v": 1,
+  "order": 57,
+  "type": "ARCADE",
+  "added": "2026-12-17",
+  "bg": "#2a1a3a",
+  "icon": "🌋",
+  "names": { "he": "טופי בורח מהלבה", "en": "Topi's Lava Escape", "ar": "توبي يهرب من الحمم", "es": "Topi huye de la lava", "fr": "Topi fuit la lave", "pt": "Topi foge da lava", "ru": "Топи убегает от лавы", "de": "Topi flieht vor der Lava" },
+  "descs": {
+    "he": "קפצו מעלה על מדפים במערה בזמן שהלבה עולה. מטבעות, מדפים מתפוררים ופטריות קפיציות!",
+    "en": "Jump up cave ledges while the lava rises. Coins, crumbling ledges and bouncy mushrooms!",
+    "ar": "اقفز على رفوف الكهف بينما ترتفع الحمم. عملات ورفوف تتفتّت وفطر نطّاط!",
+    "es": "Salta por las repisas de la cueva mientras sube la lava. ¡Monedas y setas saltarinas!",
+    "fr": "Grimpe de corniche en corniche pendant que la lave monte. Pièces et champignons sauteurs !",
+    "pt": "Pule pelas bordas da caverna enquanto a lava sobe. Moedas e cogumelos saltitantes!",
+    "ru": "Прыгай по уступам пещеры, пока поднимается лава. Монеты и прыгучие грибы!",
+    "de": "Spring Felsvorsprünge hinauf, während die Lava steigt. Münzen und Sprungpilze!"
+  }
+}

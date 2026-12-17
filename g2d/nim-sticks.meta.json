@@ -1,0 +1,29 @@
+{
+  "id": "nim-sticks",
+  "v": 1,
+  "order": 84,
+  "type": "STRATEGY",
+  "added": "2026-12-17",
+  "bg": "#5a3218",
+  "icon": "🔥",
+  "names": {
+    "he": "הגפרור האחרון",
+    "en": "The Last Match",
+    "ar": "عود الثقاب الأخير",
+    "es": "El Último Fósforo",
+    "fr": "La Dernière Allumette",
+    "pt": "O Último Palito",
+    "ru": "Последняя спичка",
+    "de": "Das letzte Streichholz"
+  },
+  "descs": {
+    "he": "קח גפרורים משורה אחת בכל תור — ומי שלוקח את האחרון מפסיד! מול ינשוף חכם או חבר.",
+    "en": "Take matches from one row each turn — whoever takes the last one loses! Vs a clever owl or a friend.",
+    "ar": "خذ أعواد ثقاب من صف واحد في كل دور — ومن يأخذ الأخير يخسر! ضد بومة ذكية أو صديق.",
+    "es": "Quita fósforos de una fila por turno: ¡quien toma el último pierde! Contra un búho o un amigo.",
+    "fr": "Prends des allumettes d'une rangée : qui prend la dernière perd ! Contre un hibou ou un ami.",
+    "pt": "Tire palitos de uma fileira por vez: quem pega o último perde! Contra uma coruja ou um amigo.",
+    "ru": "Бери спички из одного ряда — кто возьмёт последнюю, проиграл! Против умной совы или друга.",
+    "de": "Nimm Hölzer aus einer Reihe – wer das letzte nimmt, verliert! Gegen eine schlaue Eule oder Freunde."
+  }
+}

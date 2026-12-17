@@ -1,0 +1,29 @@
+{
+  "id": "balloon-inflate",
+  "v": 1,
+  "order": 99,
+  "type": "FUNNY",
+  "added": "2026-12-17",
+  "bg": "#7fd1ff",
+  "icon": "🎈",
+  "names": {
+    "he": "בלוני צחוק",
+    "en": "Giggle Balloons",
+    "ar": "بالونات الضحك",
+    "es": "Globos de Risa",
+    "fr": "Ballons Rigolos",
+    "pt": "Balões da Risada",
+    "ru": "Весёлые шарики",
+    "de": "Kicher-Ballons"
+  },
+  "descs": {
+    "he": "נפחו בלונים מצחיקים כמה שיותר — וקשרו לפני שהם מתפוצצים! 1–4 שחקנים",
+    "en": "Pump up silly-faced balloons as big as you dare — tie them before they pop! 1–4 players",
+    "ar": "انفخ بالونات مضحكة قدر ما تجرؤ — واربطها قبل أن تنفجر! 1–4 لاعبين",
+    "es": "Infla globos con caras graciosas todo lo que te atrevas, ¡y átalos antes de que exploten!",
+    "fr": "Gonfle des ballons rigolos au maximum, et noue-les avant qu’ils n’éclatent ! 1 à 4 joueurs",
+    "pt": "Encha balões engraçados o quanto puder e amarre antes que estourem! 1 a 4 jogadores",
+    "ru": "Надувай смешные шарики побольше и завязывай, пока не лопнули! 1–4 игрока",
+    "de": "Pump lustige Ballons auf, so groß du dich traust — und knote sie vor dem Platzen zu!"
+  }
+}

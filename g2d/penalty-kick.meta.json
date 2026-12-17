@@ -1,0 +1,20 @@
+{
+  "id": "penalty-kick",
+  "v": 1,
+  "order": 91,
+  "type": "SPORT",
+  "added": "2026-12-17",
+  "bg": "#1d2a4a",
+  "icon": "⚽",
+  "names": { "he": "דו-קרב פנדלים", "en": "Penalty Duel", "ar": "مبارزة ركلات الجزاء", "es": "Duelo de Penaltis", "fr": "Duel de Penalties", "pt": "Duelo de Pênaltis", "ru": "Серия пенальти", "de": "Elfmeter-Duell" },
+  "descs": {
+    "he": "כוון, עצור את פס הכוח ובעט — ואז קפוץ כשוער. 5 בעיטות ומוות פתאומי, גם לשניים.",
+    "en": "Aim, stop the power bar and shoot — then dive as keeper. 5 kicks and sudden death.",
+    "ar": "صوّب وأوقف شريط القوة وسدد، ثم اقفز كحارس. 5 ركلات وموت مفاجئ، ولاعبين أيضاً.",
+    "es": "Apunta, para la barra de fuerza y dispara; luego tírate de portero. 5 tiros y más.",
+    "fr": "Vise, arrête la barre de puissance et tire, puis plonge comme gardien. Aussi à 2.",
+    "pt": "Mire, pare a barra de força e chute — depois pule como goleiro. Também para 2.",
+    "ru": "Целься, останавливай шкалу силы и бей, а потом прыгай вратарём. Можно вдвоём.",
+    "de": "Zielen, Kraftbalken stoppen und schießen — dann als Torwart springen. Auch zu zweit."
+  }
+}

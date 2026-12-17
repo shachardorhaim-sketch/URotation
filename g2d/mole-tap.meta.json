@@ -1,0 +1,29 @@
+{
+  "id": "mole-tap",
+  "v": 1,
+  "order": 87,
+  "type": "CASUAL",
+  "added": "2026-12-17",
+  "bg": "#4f9e33",
+  "icon": "🔨",
+  "names": {
+    "he": "קפצונים בגינה",
+    "en": "Garden Hoppers",
+    "ar": "قافزو الحديقة",
+    "es": "Saltarines del Jardín",
+    "fr": "Les Sauteurs du Jardin",
+    "pt": "Saltitantes do Jardim",
+    "ru": "Попрыгунчики в саду",
+    "de": "Gartenhüpfer"
+  },
+  "descs": {
+    "he": "הקש על הקפצונים שקופצים מהגומות — אבל לא על אלה עם פרח! 60 שניות של מהירות.",
+    "en": "Bonk the critters popping from the holes — but not the ones holding a flower! 60 fast seconds.",
+    "ar": "انقر على المخلوقات القافزة من الحفر — لكن ليس على من يحمل زهرة! 60 ثانية سريعة.",
+    "es": "¡Toca a los bichitos que salen de los hoyos, pero no a los que llevan flor! 60 segundos.",
+    "fr": "Tape les bestioles qui sortent des trous, mais pas celles avec une fleur ! 60 secondes.",
+    "pt": "Toque nos bichinhos que saem dos buracos, mas não nos que têm flor! 60 segundos rápidos.",
+    "ru": "Стукай зверьков из норок, но не тех, кто держит цветок! 60 быстрых секунд.",
+    "de": "Tippe die Tierchen aus den Löchern an – aber nicht die mit Blume! 60 schnelle Sekunden."
+  }
+}

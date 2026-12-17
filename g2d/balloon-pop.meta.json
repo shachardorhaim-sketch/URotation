@@ -1,0 +1,20 @@
+{
+  "id": "balloon-pop",
+  "v": 1,
+  "order": 58,
+  "type": "ARCADE",
+  "added": "2026-12-17",
+  "bg": "#7fd0ff",
+  "icon": "🎈",
+  "names": { "he": "פופ! בלונים בצבעים", "en": "Pop! Color Balloons", "ar": "بوب! بالونات ملوّنة", "es": "¡Pop! Globos de colores", "fr": "Pop ! Ballons de couleur", "pt": "Pop! Balões coloridos", "ru": "Поп! Цветные шарики", "de": "Pop! Bunte Ballons" },
+  "descs": {
+    "he": "פוצצו רק בלונים בצבע שעל השלט — הוא מתחלף! רצפים, בלוני זהב, וזהירות מקוצים.",
+    "en": "Pop only balloons in the sign's color — it keeps changing! Chase streaks, avoid spikes.",
+    "ar": "فرقع فقط بالونات لون اللافتة — إنه يتغيّر! سلاسل وبالونات ذهبية واحذر الأشواك.",
+    "es": "Revienta solo globos del color del cartel, ¡que cambia! Rachas, globos dorados y pinchos.",
+    "fr": "N'éclate que les ballons de la couleur affichée, qui change ! Séries, or et piquants.",
+    "pt": "Estoure só balões da cor da placa, que muda! Sequências, balões dourados e espinhos.",
+    "ru": "Лопай только шарики цвета таблички — он меняется! Серии, золотые шарики и колючки.",
+    "de": "Lass nur Ballons in der Schildfarbe platzen — sie wechselt! Serien, Goldballons, Stacheln."
+  }
+}

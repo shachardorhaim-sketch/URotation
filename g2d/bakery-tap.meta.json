@@ -1,0 +1,29 @@
+{
+  "id": "bakery-tap",
+  "v": 1,
+  "order": 86,
+  "type": "CASUAL",
+  "added": "2026-12-17",
+  "bg": "#3b1f12",
+  "icon": "🧁",
+  "names": {
+    "he": "המאפייה המתוקה",
+    "en": "The Sweet Bakery",
+    "ar": "المخبز الحلو",
+    "es": "La Pastelería Dulce",
+    "fr": "La Douce Boulangerie",
+    "pt": "A Padaria Doce",
+    "ru": "Сладкая пекарня",
+    "de": "Die süße Bäckerei"
+  },
+  "descs": {
+    "he": "הקש על התנור, אפה מאפים, מכור ללקוחות חמודים ושדרג את המאפייה — יום אחרי יום!",
+    "en": "Tap the oven, bake treats, sell to cute customers and upgrade your bakery day by day!",
+    "ar": "المس الفرن واخبز الحلويات وبِعها لزبائن لطفاء وطوّر مخبزك يومًا بعد يوم!",
+    "es": "¡Toca el horno, hornea dulces, véndelos a clientes tiernos y mejora tu pastelería!",
+    "fr": "Touche le four, cuis des gâteaux, vends-les à de mignons clients et agrandis ta boutique !",
+    "pt": "Toque o forno, asse doces, venda para clientes fofos e melhore sua padaria dia após dia!",
+    "ru": "Жми на печь, выпекай сладости, продавай милым покупателям и улучшай пекарню!",
+    "de": "Tippe auf den Ofen, backe Leckereien, verkaufe sie an süße Kunden und baue aus!"
+  }
+}

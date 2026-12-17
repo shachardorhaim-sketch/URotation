@@ -1,0 +1,29 @@
+{
+  "id": "sprint-race",
+  "v": 1,
+  "order": 96,
+  "type": "SPORT",
+  "added": "2026-12-17",
+  "bg": "#3c4a66",
+  "icon": "🏃",
+  "names": {
+    "he": "ריצת ה-100",
+    "en": "Sprint 100",
+    "ar": "سباق المئة",
+    "es": "Carrera de 100",
+    "fr": "Sprint 100",
+    "pt": "Corrida dos 100",
+    "ru": "Спринт 100",
+    "de": "Sprint 100"
+  },
+  "descs": {
+    "he": "לחץ לסירוגין כדי לרוץ 100 מטר וקפוץ מעל משוכות. שבור את השיא שלך, גם לשניים.",
+    "en": "Tap two keys in turn to sprint 100 m and leap hurdles. Beat your best, 2 players too.",
+    "ar": "اضغط بالتناوب لتركض 100 متر واقفز فوق الحواجز. حطّم رقمك، وللاعبَين أيضاً.",
+    "es": "Alterna dos teclas para correr 100 m y saltar vallas. Supera tu récord, también a dos.",
+    "fr": "Alterne deux touches pour courir 100 m et sauter des haies. Bats ton record, aussi à deux.",
+    "pt": "Alterne duas teclas para correr 100 m e pular barreiras. Bata seu recorde, também a dois.",
+    "ru": "Жми две клавиши по очереди, беги 100 м и прыгай через барьеры. Можно вдвоём.",
+    "de": "Drück zwei Tasten abwechselnd, sprinte 100 m und spring über Hürden. Auch zu zweit."
+  }
+}

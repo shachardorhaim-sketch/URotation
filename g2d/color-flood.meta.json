@@ -1,0 +1,29 @@
+{
+  "id": "color-flood",
+  "v": 1,
+  "order": 71,
+  "type": "PUZZLE",
+  "added": "2026-12-17",
+  "bg": "#e9d8bb",
+  "icon": "🎨",
+  "names": {
+    "he": "שטף הצבעים",
+    "en": "Color Flood",
+    "ar": "فيضان الألوان",
+    "es": "Inundación de Color",
+    "fr": "Inondation de Couleurs",
+    "pt": "Inundação de Cores",
+    "ru": "Цветной потоп",
+    "de": "Farbflut"
+  },
+  "descs": {
+    "he": "בחרו צבעים ושטפו את כל הלוח מהפינה לפני שנגמרים המהלכים. גם נגד המחשב!",
+    "en": "Pick colors and flood the whole board before moves run out. Vs computer too!",
+    "ar": "اختر الألوان وأغرق اللوحة كلها من الزاوية قبل أن تنفد الحركات. وضد الكمبيوتر أيضاً!",
+    "es": "Elige colores e inunda todo el tablero desde la esquina antes de quedarte sin jugadas.",
+    "fr": "Choisis des couleurs et inonde tout le plateau depuis le coin avant la fin des coups.",
+    "pt": "Escolha cores e inunde o tabuleiro todo a partir do canto antes que as jogadas acabem.",
+    "ru": "Выбирай цвета и затопи всё поле, пока не кончились ходы. Есть и против компьютера!",
+    "de": "Wähle Farben und flute das ganze Feld aus der Ecke, bevor die Züge ausgehen."
+  }
+}

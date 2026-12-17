@@ -1,0 +1,29 @@
+{
+  "id": "lemonade-stand",
+  "v": 1,
+  "order": 103,
+  "type": "SIMULATION",
+  "added": "2026-12-17",
+  "bg": "#6ec6ff",
+  "icon": "🍋",
+  "names": {
+    "he": "דוכן הלימונדה",
+    "en": "Lemonade Stand",
+    "ar": "كشك الليموناضة",
+    "es": "Puesto de Limonada",
+    "fr": "Le Stand de Limonade",
+    "pt": "Barraca de Limonada",
+    "ru": "Лимонадный киоск",
+    "de": "Limonadenstand"
+  },
+  "descs": {
+    "he": "נהלו דוכן לימונדה 14 ימים: קנו מצרכים, קבעו מתכון ומחיר והרוויחו!",
+    "en": "Run a lemonade stand for 14 days: buy supplies, set the recipe and price, make a profit!",
+    "ar": "أدِر كشك ليموناضة 14 يوماً: اشترِ المستلزمات وحدد الوصفة والسعر واربح!",
+    "es": "Lleva un puesto de limonada 14 días: compra, elige receta y precio, ¡y gana dinero!",
+    "fr": "Tiens un stand de limonade 14 jours : achète, choisis recette et prix, fais des bénéfices !",
+    "pt": "Cuide de uma barraca de limonada por 14 dias: compre, defina receita e preço e lucre!",
+    "ru": "Управляй лимонадным киоском 14 дней: закупай, выбирай рецепт и цену, зарабатывай!",
+    "de": "Führe 14 Tage einen Limonadenstand: einkaufen, Rezept und Preis wählen, Gewinn machen!"
+  }
+}

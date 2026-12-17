@@ -1,0 +1,20 @@
+{
+  "id": "hex",
+  "v": 1,
+  "order": 82,
+  "type": "STRATEGY",
+  "added": "2026-12-17",
+  "bg": "#9ad77a",
+  "icon": "🐝",
+  "names": { "he": "גשר הדבש", "en": "Honey Bridge", "ar": "جسر العسل", "es": "Puente de Miel", "fr": "Le Pont de Miel", "pt": "Ponte de Mel", "ru": "Медовый мост", "de": "Honigbrücke" },
+  "descs": {
+    "he": "דבורים מול פרפרים: בנה גשר של משושים מצד לצד לפני היריב. אין אף פעם תיקו!",
+    "en": "Bees vs butterflies: build a bridge of hexagons across the board first. Never a draw!",
+    "ar": "النحل ضد الفراشات: ابنِ جسراً من المسدسات عبر اللوح أولاً. لا تعادل أبداً!",
+    "es": "Abejas contra mariposas: construye primero un puente de hexágonos. ¡Nunca hay empate!",
+    "fr": "Abeilles contre papillons : bâtis le premier un pont d'hexagones. Jamais de nul !",
+    "pt": "Abelhas contra borboletas: construa primeiro uma ponte de hexágonos. Nunca empata!",
+    "ru": "Пчёлы против бабочек: первым построй мост из шестиугольников. Ничьих не бывает!",
+    "de": "Bienen gegen Schmetterlinge: Bau zuerst eine Sechseck-Brücke. Nie unentschieden!"
+  }
+}

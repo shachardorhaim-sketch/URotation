@@ -1,0 +1,20 @@
+{
+  "id": "block-fit",
+  "v": 1,
+  "order": 75,
+  "type": "PUZZLE",
+  "added": "2026-12-17",
+  "bg": "#383a52",
+  "icon": "🪟",
+  "names": { "he": "ויטראז' קסום", "en": "Magic Glass", "ar": "الزجاج السحري", "es": "Vitral Mágico", "fr": "Vitrail Magique", "pt": "Vitral Mágico", "ru": "Волшебный витраж", "de": "Zauberglas" },
+  "descs": {
+    "he": "מלאו את חלון הטירה בחלקי זכוכית צבעוניים בלי רווחים: גוררים, מסובבים והופכים.",
+    "en": "Fill the castle window with colored glass pieces, no gaps: drag, rotate and flip.",
+    "ar": "املأ نافذة القلعة بقطع زجاج ملونة بلا فراغات: اسحب ودوّر واقلب.",
+    "es": "Llena la ventana del castillo con vidrios de colores sin huecos: arrastra, gira y voltea.",
+    "fr": "Remplis la fenêtre du château de verre coloré sans trous : glisse, tourne, retourne.",
+    "pt": "Preencha a janela do castelo com vidros coloridos sem buracos: arraste, gire e vire.",
+    "ru": "Заполни окно замка цветными стёклами без дыр: тащи, поворачивай, отражай.",
+    "de": "Füll das Burgfenster lückenlos mit bunten Glasteilen: ziehen, drehen, spiegeln."
+  }
+}

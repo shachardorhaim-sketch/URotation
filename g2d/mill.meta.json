@@ -1,0 +1,20 @@
+{
+  "id": "mill",
+  "v": 1,
+  "order": 79,
+  "type": "STRATEGY",
+  "added": "2026-12-17",
+  "bg": "#5aa845",
+  "icon": "🐑",
+  "names": { "he": "כבשי הטחנה", "en": "Windmill Flock", "ar": "خراف الطاحونة", "es": "Ovejas del Molino", "fr": "Les Moutons du Moulin", "pt": "Ovelhas do Moinho", "ru": "Овечья мельница", "de": "Mühlenschafe" },
+  "descs": {
+    "he": "סדר שלוש כבשים בשורה ושלח את הכבשים של היריב לדיר — נגד המחשב או מול חבר.",
+    "en": "Line up three sheep to send your rival's flock to the pen. Vs the computer or a friend.",
+    "ar": "صفّ ثلاثة خراف في خط لترسل خراف خصمك إلى الحظيرة. ضد الكمبيوتر أو صديق.",
+    "es": "Alinea tres ovejas y manda el rebaño rival al corral. Contra la computadora o un amigo.",
+    "fr": "Aligne trois moutons pour envoyer ceux de l'adversaire à l'enclos. Contre l'ordi ou un ami.",
+    "pt": "Alinhe três ovelhas e mande o rebanho rival para o curral. Contra o computador ou um amigo.",
+    "ru": "Ставь три овечки в ряд и отправляй овечек соперника в загон. С компьютером или другом.",
+    "de": "Bilde Dreierreihen und schick die Schafe des Gegners in den Stall. Gegen Computer oder Freunde."
+  }
+}

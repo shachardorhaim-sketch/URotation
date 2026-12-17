@@ -1,0 +1,20 @@
+{
+  "id": "ice-slide",
+  "v": 1,
+  "order": 68,
+  "type": "PUZZLE",
+  "added": "2026-12-17",
+  "bg": "#9fdcfb",
+  "icon": "🐧",
+  "names": { "he": "פיפו על הקרח", "en": "Pipo on Ice", "ar": "بيبو على الجليد", "es": "Pipo en el hielo", "fr": "Pipo sur la glace", "pt": "Pipo no gelo", "ru": "Пипо на льду", "de": "Pipo auf dem Eis" },
+  "descs": {
+    "he": "הפינגווין מחליק עד שהוא נתקע בסלע. תכנן מסלול אל הדג, עקוף חורים ופתח שערים. 30 שלבים.",
+    "en": "The penguin slides until it hits a rock. Plan a path to the fish, dodge holes, open gates. 30 levels.",
+    "ar": "البطريق ينزلق حتى يصطدم بصخرة. خطط طريقاً إلى السمكة وتجنب الثقوب. 30 مرحلة.",
+    "es": "El pingüino resbala hasta chocar con una roca. Llega al pez y esquiva agujeros. 30 niveles.",
+    "fr": "Le pingouin glisse jusqu'à un rocher. Trouve le chemin du poisson, évite les trous. 30 niveaux.",
+    "pt": "O pinguim desliza até bater numa pedra. Chegue ao peixe e evite os buracos. 30 fases.",
+    "ru": "Пингвин скользит до камня. Проложи путь к рыбке, обходи полыньи, открывай ворота. 30 уровней.",
+    "de": "Der Pinguin rutscht bis zum Felsen. Finde den Weg zum Fisch, meide Löcher. 30 Level."
+  }
+}

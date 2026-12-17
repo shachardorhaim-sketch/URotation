@@ -1,0 +1,20 @@
+{
+  "id": "key-rain",
+  "v": 1,
+  "order": 89,
+  "type": "CASUAL",
+  "added": "2026-12-17",
+  "bg": "#2c3a6b",
+  "icon": "🌧️",
+  "names": { "he": "גשם של אותיות", "en": "Letter Rain", "ar": "مطر الحروف", "es": "Lluvia de Letras", "fr": "Pluie de Lettres", "pt": "Chuva de Letras", "ru": "Буквенный дождь", "de": "Buchstabenregen" },
+  "descs": {
+    "he": "הקלד את האותיות והמילים באנגלית לפני שהן נוחתות על הכפר. 12 שלבים של תרגול הקלדה.",
+    "en": "Type the falling letters and words before they land on the village. 12 typing levels.",
+    "ar": "اكتب الحروف والكلمات المتساقطة قبل أن تهبط على القرية. 12 مرحلة للتدرب على الكتابة.",
+    "es": "Escribe las letras y palabras que caen antes de que lleguen al pueblo. 12 niveles.",
+    "fr": "Tape les lettres et les mots qui tombent avant qu'ils touchent le village. 12 niveaux.",
+    "pt": "Digite as letras e palavras que caem antes que cheguem à vila. 12 fases de digitação.",
+    "ru": "Печатай падающие буквы и слова, пока они не упали на деревню. 12 уровней.",
+    "de": "Tippe fallende Buchstaben und Wörter, bevor sie im Dorf landen. 12 Tipp-Level."
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "id": "quick-reflex",
+  "v": 1,
+  "order": 88,
+  "type": "CASUAL",
+  "added": "2026-12-17",
+  "bg": "#14122b",
+  "icon": "⚡",
+  "names": {
+    "he": "מהיר כברק",
+    "en": "Lightning Reflexes",
+    "ar": "سريع كالبرق",
+    "es": "Reflejos de Rayo",
+    "fr": "Réflexes Éclair",
+    "pt": "Reflexos de Raio",
+    "ru": "Быстрее молнии",
+    "de": "Blitzreflexe"
+  },
+  "descs": {
+    "he": "5 מבחני תגובה קצרים — אור ירוק, יוצא דופן, כוכב נופל ועוד. לבד או בשניים!",
+    "en": "5 quick reaction tests — green light, odd one out, falling star and more. Solo or 2 players!",
+    "ar": "5 اختبارات رد فعل سريعة — ضوء أخضر، المختلف، نجمة ساقطة والمزيد. وحدك أو لاعبان!",
+    "es": "5 pruebas de reflejos: luz verde, el diferente, estrella fugaz y más. ¡Solo o 2 jugadores!",
+    "fr": "5 tests de réflexes : feu vert, l'intrus, étoile filante et plus. Seul ou à 2 !",
+    "pt": "5 testes de reflexo: luz verde, o diferente, estrela cadente e mais. Sozinho ou a 2!",
+    "ru": "5 тестов на реакцию: зелёный свет, лишний, падающая звезда и другие. Один или вдвоём!",
+    "de": "5 Reaktionstests: grünes Licht, der Andere, Sternschnuppe und mehr. Allein oder zu zweit!"
+  }
+}

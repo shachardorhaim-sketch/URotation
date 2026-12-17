@@ -1,0 +1,29 @@
+{
+  "id": "echo-lights",
+  "v": 1,
+  "order": 70,
+  "type": "PUZZLE",
+  "added": "2026-12-17",
+  "bg": "#123b55",
+  "icon": "🐸",
+  "names": {
+    "he": "מקהלת הצפרדעים",
+    "en": "Frog Choir",
+    "ar": "جوقة الضفادع",
+    "es": "Coro de Ranas",
+    "fr": "La Chorale des Grenouilles",
+    "pt": "Coral dos Sapos",
+    "ru": "Лягушачий хор",
+    "de": "Froschchor"
+  },
+  "descs": {
+    "he": "שש צפרדעים שרות שיר שהולך ומתארך — הקשיבו, זכרו ושירו אותו בחזרה בדיוק.",
+    "en": "Six frogs sing a song that keeps growing — listen, remember and sing it back exactly.",
+    "ar": "ست ضفادع تغني أغنية تطول باستمرار — استمع وتذكّر وأعدها بدقة.",
+    "es": "Seis ranas cantan una canción que no deja de crecer: escucha, recuerda y repítela.",
+    "fr": "Six grenouilles chantent une chanson qui s’allonge : écoute, retiens et rechante-la.",
+    "pt": "Seis sapos cantam uma canção que só cresce: ouça, lembre e repita direitinho.",
+    "ru": "Шесть лягушек поют всё более длинную песню — слушай, запоминай и повторяй.",
+    "de": "Sechs Frösche singen ein immer längeres Lied — hör zu, merk es dir und sing es nach."
+  }
+}

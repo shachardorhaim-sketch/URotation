@@ -1,0 +1,29 @@
+{
+  "id": "drone-delivery",
+  "v": 1,
+  "order": 63,
+  "type": "ARCADE",
+  "added": "2026-12-17",
+  "bg": "#7ec8ff",
+  "icon": "📦",
+  "names": {
+    "he": "זוזו השליח",
+    "en": "Zuzu Delivers",
+    "ar": "زوزو للتوصيل",
+    "es": "Zuzu Repartidor",
+    "fr": "Zuzu Livreur",
+    "pt": "Zuzu Entregador",
+    "ru": "Зузу-курьер",
+    "de": "Zuzu liefert"
+  },
+  "descs": {
+    "he": "הטס את זוזו הרחפן בעיר, נחת בעדינות ומסור חבילות לפני שהסוללה נגמרת. 15 שלבים.",
+    "en": "Fly Zuzu the drone through the city, land gently and deliver packages. 15 levels.",
+    "ar": "طِر بالدرون زوزو في المدينة، اهبط بلطف وسلّم الطرود قبل نفاد البطارية. 15 مرحلة.",
+    "es": "Pilota al dron Zuzu por la ciudad, aterriza suave y entrega paquetes. 15 niveles.",
+    "fr": "Pilote le drone Zuzu en ville, pose-toi en douceur et livre les colis. 15 niveaux.",
+    "pt": "Pilote o drone Zuzu pela cidade, pouse devagar e entregue pacotes. 15 fases.",
+    "ru": "Веди дрон Зузу по городу, мягко садись и доставляй посылки. 15 уровней.",
+    "de": "Flieg Drohne Zuzu durch die Stadt, lande sanft und liefere Pakete. 15 Level."
+  }
+}

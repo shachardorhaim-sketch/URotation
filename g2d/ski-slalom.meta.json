@@ -1,0 +1,29 @@
+{
+  "id": "ski-slalom",
+  "v": 1,
+  "order": 95,
+  "type": "SPORT",
+  "added": "2026-12-17",
+  "bg": "#cfe4f7",
+  "icon": "⛷️",
+  "names": {
+    "he": "סלאלום בפסגה",
+    "en": "Peak Slalom",
+    "ar": "تزلج القمة",
+    "es": "Eslalon en la Cumbre",
+    "fr": "Slalom au Sommet",
+    "pt": "Slalom no Pico",
+    "ru": "Слалом на вершине",
+    "de": "Gipfel-Slalom"
+  },
+  "descs": {
+    "he": "גלוש בין דגלים, התחמק מעצים וקפוץ ממקפצות. שלושה מסלולים ומצב אינסופי.",
+    "en": "Ski through flag gates, dodge trees and fly off ramps. Three runs plus endless mode.",
+    "ar": "تزلج بين الأعلام، تفادَ الأشجار واقفز من المنحدرات. ثلاثة مسارات ووضع بلا نهاية.",
+    "es": "Esquía entre banderas, esquiva árboles y salta rampas. Tres pistas y modo infinito.",
+    "fr": "Skie entre les drapeaux, évite les arbres et saute des tremplins. 3 pistes et mode infini.",
+    "pt": "Esquie entre bandeiras, desvie de árvores e salte rampas. Três pistas e modo infinito.",
+    "ru": "Проезжай ворота, объезжай ёлки и прыгай с трамплинов. Три трассы и бесконечный режим.",
+    "de": "Fahr durch Flaggentore, weich Bäumen aus und spring über Schanzen. 3 Pisten und endlos."
+  }
+}

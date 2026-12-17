@@ -1,0 +1,20 @@
+{
+  "id": "beat-lanes",
+  "v": 1,
+  "order": 90,
+  "type": "CASUAL",
+  "added": "2026-12-17",
+  "bg": "#14092a",
+  "icon": "🎵",
+  "names": { "he": "מסלולי קצב", "en": "Beat Lanes", "ar": "ممرات الإيقاع", "es": "Carriles del Ritmo", "fr": "Couloirs du Rythme", "pt": "Pistas do Ritmo", "ru": "Ритм-дорожки", "de": "Beat-Bahnen" },
+  "descs": {
+    "he": "לחץ D F J K בדיוק בקצב וכל פגיעה מנגנת את המנגינה. ארבעה שירים מקוריים ודירוג.",
+    "en": "Hit D F J K right on the beat and every hit plays the tune. Four original songs.",
+    "ar": "اضغط D F J K على الإيقاع تماماً وكل إصابة تعزف اللحن. أربع أغانٍ أصلية.",
+    "es": "Pulsa D F J K al ritmo y cada acierto toca la melodía. Cuatro canciones originales.",
+    "fr": "Tape D F J K en rythme : chaque note réussie joue la mélodie. Quatre chansons.",
+    "pt": "Aperte D F J K no ritmo e cada acerto toca a melodia. Quatro músicas originais.",
+    "ru": "Жми D F J K точно в ритм — каждое попадание играет мелодию. Четыре песни.",
+    "de": "Drück D F J K im Takt, jeder Treffer spielt die Melodie. Vier eigene Lieder."
+  }
+}

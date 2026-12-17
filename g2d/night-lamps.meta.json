@@ -1,0 +1,20 @@
+{
+  "id": "night-lamps",
+  "v": 1,
+  "order": 64,
+  "type": "PUZZLE",
+  "added": "2026-12-17",
+  "bg": "#0b1030",
+  "icon": "🏮",
+  "names": { "he": "פנסי הלילה", "en": "Night Lanterns", "ar": "فوانيس الليل", "es": "Faroles de noche", "fr": "Lanternes de nuit", "pt": "Lanternas da noite", "ru": "Ночные фонарики", "de": "Nachtlaternen" },
+  "descs": {
+    "he": "כל לחיצה הופכת פנס ואת שכניו. כבה את כל הפנסים כדי שהעיר תירדם. 30 שלבים.",
+    "en": "Each tap flips a lantern and its neighbours. Switch them all off so the town can sleep. 30 levels.",
+    "ar": "كل لمسة تقلب فانوساً وجيرانه. أطفئها كلها لتنام المدينة. 30 مرحلة.",
+    "es": "Cada toque cambia un farol y sus vecinos. Apágalos todos para que la ciudad duerma. 30 niveles.",
+    "fr": "Chaque toucher inverse une lanterne et ses voisines. Éteins-les toutes. 30 niveaux.",
+    "pt": "Cada toque inverte uma lanterna e as vizinhas. Apague todas para a cidade dormir. 30 fases.",
+    "ru": "Каждое касание переключает фонарик и соседей. Погаси все, чтобы город уснул. 30 уровней.",
+    "de": "Jeder Tipp schaltet eine Laterne und ihre Nachbarn um. Mach alle aus. 30 Level."
+  }
+}
