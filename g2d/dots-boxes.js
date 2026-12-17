@@ -85,6 +85,70 @@
     return pick(best);
   }
 
+  // ----- המחשב משחק כמו בן אדם (HumanBot מ-g2d/human.js; המחקר: GameResearch\human-like-bots) -----
+  // כל רמה היא בן אדם: קל = מתחיל, בינוני = אדם רגיל, קשה = גיימר חזק (HumanBot.Human.SKILLS[g.diff]).
+  // זמן מחשבה: H.ponder(מספר הקווים הפנויים) — יותר אפשרויות = יותר זמן; אכילה נוספת ברצף = הפסקה קצרה.
+  // טעויות של אדם ולא הגרלות: דבר "קיים" בשבילו רק אם שם לב אליו לפני שסיים לחשוב — זמן אקראי שממוצעו
+  // H.glance × look × המרחק (בריבועים) מהקו האחרון שנמתח, כי שם העיניים שלו. cap = ריבוע פתוח לאכילה,
+  // third = לשים לב שהקו שבחר הוא צלע שלישית (מוסר ריבוע), end = לספור שרשראות בסוף ולמסור את הקטנה,
+  // trick = מכיר את טריק השרשרת (רק גיימר). אם human.js חסר — cpuMove הרגיל.
+  // נמדד מול ילד-מדמה Human(0.6) בלוח 4x4/5x5 (tools/hb-c/dots.js): הילד מנצח קל ~77%, בינוני ~50%, קשה ~28%
+  const HLEVELS = [
+    { cap: 0.6, third: 1.4, end: 3, trick: false },
+    { cap: 0.35, third: 1.2, end: 2.5, trick: false },
+    { cap: 0.3, third: 0.85, end: 1.3, trick: true },
+  ];
+  const QUICK = { base: 0.25, max: 0.9 };   // המשך אכילה ברצף: הפסקה קצרה
+  function newMind(diff, seed) { return { L: HLEVELS[diff], H: new HumanBot.Human(HumanBot.Human.SKILLS[diff], seed) }; }
+  // כמה ריבועים בין הקו id לקו last (לפחות 1)
+  function farOf(B, id, last) {
+    if (last < 0) return 2;
+    let d = 9;
+    for (const a of B.adj[id]) for (const b of B.adj[last]) d = Math.min(d, Math.max(Math.abs(a % B.C - b % B.C), Math.abs(((a / B.C) | 0) - ((b / B.C) | 0))));
+    return Math.max(1, d + 1);
+  }
+  // תור של אדם: { id, wait }. last = הקו האחרון שנמתח, again = ממשיך אחרי שסגר ריבוע
+  function humanMove(B, me, mind, last, again) {
+    const H = mind.H, L = mind.L, all = free(B);
+    const T = again ? H.ponder(1, QUICK) : H.ponder(all.length);
+    const sees = (look, far) => H.exponential(H.glance * look * far) <= T;
+    const out = id => ({ id, wait: T });
+    // ריבוע פתוח: לוקח את זה ששם לב אליו ראשון
+    let cap = captures(B).map(id => ({ id, t: H.exponential(H.glance * L.cap * farOf(B, id, last)) })).filter(x => x.t <= T);
+    cap.sort((a, b) => a.t - b.t);
+    const safe = safeMoves(B);
+    if (cap.length) {
+      if (L.trick && !safe.length && sees(L.end, 1)) {
+        // טריק השרשרת: כששני ריבועים אחרונים נשארו בשרשרת, משאירים אותם ליריב כדי לשמור על השליטה
+        const X = clone(B), chain = greedy(X, me), rest = X.left, c1 = captures(B);
+        if (chain === 2 && rest >= 3 && c1.length === 1) {
+          const Lc = c1[0], A = B.adj[Lc].find(b => B.sides[b] === 3), Bb = B.adj[Lc].find(b => b !== A);
+          if (Bb !== undefined && B.sides[Bb] === 2) {
+            const far = B.boxLines[Bb].find(id => id !== Lc && B.line[id] < 0);
+            if (far !== undefined && B.adj[far].every(b => b === Bb || B.sides[b] < 2)) return out(far);
+          }
+        }
+      }
+      return out(cap[0].id);
+    }
+    // מחפש קו: עובר על קווים בסדר אקראי. קו שסוגר ריבוע — לוקח. צלע שלישית — מוותר עליו רק אם שם לב
+    if (safe.length) {
+      const order = all.slice();
+      for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(H.uniform() * (i + 1)); const t = order[i]; order[i] = order[j]; order[j] = t; }
+      for (const id of order) {
+        if (B.adj[id].some(b => B.sides[b] === 3)) return out(id);
+        if (B.adj[id].every(b => B.sides[b] < 2) || !sees(L.third, 1)) return out(id);
+      }
+      return out(safe[Math.floor(H.uniform() * safe.length)]);
+    }
+    // אין קו בטוח: מי שסופר את השרשראות מוסר את הקטנה, אחרת קו אקראי
+    if (!sees(L.end, 1)) return out(all[Math.floor(H.uniform() * all.length)]);
+    if (captures(B).length) return out(captures(B)[0]);   // מי שסופר שרשראות רואה גם ריבוע פתוח
+    let best = [], bv = 1e9;
+    for (const id of all) { const v = sacrifice(B, id, me); if (v < bv) { bv = v; best = [id]; } else if (v === bv) best.push(id); }
+    return out(best[Math.floor(H.uniform() * best.length)]);
+  }
+
   // ----- מצב -----
   function newRound(g, size) {
     const [C, R] = SIZES[size];
@@ -95,7 +159,8 @@
     S.anim = new Float32Array(S.B.n); S.boxA = new Float32Array(C * R);
     S.cur = 0; S.hover = -1; S.kbd = false; S.last = -1; S.think = 0; S.over = false;
     S.turn = S.starter; if (!g.demo) S.starter = 1 - S.starter;
-    if (!g.demo && S.vsCpu && S.turn === 1) S.think = 0.7;
+    S.mind = !g.demo && S.vsCpu && window.HumanBot ? newMind(g.diff) : null;
+    if (!g.demo && S.vsCpu && S.turn === 1) cpuBegin(g, false);
     if (!g.demo && !S.vsCpu) g.msg(g.t('starts', { name: nameOf(g, S.turn) }), 1100, PEN[S.turn]);
     hud(g);
   }
@@ -120,9 +185,15 @@
       g.sfx('score', { p: 1 + Math.min(6, scoreOf(B, p)) * 0.03 });
       if (B.left === 0) { finish(g); hud(g); return true; }
     } else S.turn = 1 - p;
-    if (S.vsCpu && S.turn === 1) S.think = k > 0 ? 0.45 : 0.6 + Math.random() * 0.35;
+    if (S.vsCpu && S.turn === 1) cpuBegin(g, k > 0);
     hud(g);
     return true;
+  }
+  // תור המחשב מתחיל: האדם-בוט מחליט עכשיו (הלוח לא משתנה בזמן שהוא חושב) ומחכה את זמן המחשבה שלו
+  function cpuBegin(g, again) {
+    const S = g.s;
+    S.plan = S.mind ? humanMove(S.B, 1, S.mind, S.last, again) : null;
+    S.think = S.plan ? S.plan.wait : again ? 0.45 : 0.6 + Math.random() * 0.35;
   }
   function finish(g) {
     const S = g.s, B = S.B, a = scoreOf(B, 0), b = scoreOf(B, 1);
@@ -361,7 +432,7 @@
       for (let i = 0; i < S.boxA.length; i++) if (S.boxA[i] > 0 && S.boxA[i] < 1) S.boxA[i] = Math.min(1, S.boxA[i] + 0.06);
       if (S.vsCpu && S.turn === 1 && !S.over) {
         S.think -= 1 / 60;
-        if (S.think <= 0) draw1(g, cpuMove(S.B, 1, g.diff, Math.random));
+        if (S.think <= 0) { const p = S.plan; S.plan = null; draw1(g, p && S.B.line[p.id] < 0 ? p.id : cpuMove(S.B, 1, g.diff, Math.random)); }
       }
     },
     idle(g) {

@@ -125,6 +125,61 @@
     return best;
   }
 
+  // ---------- המחשב משחק כמו בן אדם (HumanBot מ-g2d/human.js; המחקר: GameResearch\human-like-bots) ----------
+  // כל רמה היא בן אדם: קל = מתחיל, בינוני = אדם רגיל, קשה = גיימר חזק (HumanBot.Human.SKILLS[g.diff]).
+  // זמן מחשבה: H.ponder(מספר המשושים הריקים) — זה גם הזמן שהוא "חושב" על המסך. במקום מהלכים אקראיים הוא טועה כמו אדם:
+  // דבר קיים בשבילו רק אם שם לב אליו לפני שסיים לחשוב — זמן אקראי שממוצעו H.glance × look × המרחק (במשושים)
+  // מהמקום שבו העיניים שלו: המהלך האחרון של היריב והמהלך האחרון שלו. win = משושה שמנצח לו, block = משושה שהיריב
+  // מנצח בו, bridge = היריב נכנס לגשר שלו (רק מי שמכיר גשרים), view = המשושים שהוא בכלל שוקל — את השאר הוא לא רואה,
+  // ובוחר ביניהם לפי מילויי הניסיון (fills) עם עין לא מדויקת (noise). אם human.js חסר — cpuPlan הרגיל.
+  // נמדד מול ילד-מדמה Human(0.6) (tools/hb-c/hex.js), לוח 9: הילד מנצח קל ~75%, בינוני ~50%, קשה ~28%
+  const HLEVELS = [
+    { win: 0.4, block: 1.6, bridge: 0, view: 2.0, fills: 40, noise: 0.3 },
+    { win: 0.2, block: 1.1, bridge: 0, view: 1.75, fills: 60, noise: 0.25 },
+    { win: 0.1, block: 1.0, bridge: 0.5, view: 1.6, fills: 90, noise: 0.25 },
+  ];
+  function newMind(diff, seed) { return { L: HLEVELS[diff], H: new HumanBot.Human(HumanBot.Human.SKILLS[diff], seed), own: -1 }; }
+  function hexDist(N, a, b) {
+    const dr = ((a / N) | 0) - ((b / N) | 0), dc = a % N - b % N;
+    return (Math.abs(dr) + Math.abs(dc) + Math.abs(dr + dc)) / 2;
+  }
+  // תור של אדם: { fixed } או { amaf, seen }, ובשניהם wait = זמן המחשבה
+  function humanPlan(cells, N, me, mind, last) {
+    const H = mind.H, L = mind.L, empty = [];
+    for (let i = 0; i < N * N; i++) if (!cells[i]) empty.push(i);
+    const T = H.ponder(empty.length);
+    const focus = [last, mind.own].filter(x => x >= 0);
+    const far = i => Math.min(4, Math.max(1, focus.length ? Math.min(...focus.map(f => hexDist(N, i, f))) : 2));   // עד 4: רחוק = רחוק
+    // בלוח ענק הוא שם לב קצת מהר יותר (כמו המילויים, לפי גודל הלוח), אחרת הרמות שם חלשות מדי מול ילד
+    const K = N === 7 ? 1.1 : N === 11 ? 0.8 : 1;
+    const sees = (look, i) => look > 0 && H.exponential(H.glance * look * K * far(i)) <= T;
+    const done = fixed => { mind.own = fixed; return { fixed, wait: T }; };
+    let w = winningCell(cells, N, me);
+    if (w >= 0 && sees(L.win, w)) return done(w);
+    w = winningCell(cells, N, 3 - me);
+    if (w >= 0 && sees(L.block, w)) return done(w);
+    w = bridgeReply(cells, N, me, last);
+    if (w >= 0 && sees(L.bridge, w)) return done(w);
+    // המשושים שגילה עד שסיים לחשוב (תמיד לפחות הראשון)
+    const looks = empty.map(i => ({ i, t: H.exponential(H.glance * L.view * K * far(i)) }));
+    looks.sort((a, b) => a.t - b.t);
+    const seen = looks.filter((x, k) => k === 0 || x.t <= T).map(x => x.i);
+    if (seen.length === 1) return done(seen[0]);
+    return { amaf: makeAmaf(cells, N, me, Math.round(L.fills * (N === 7 ? 0.7 : N === 9 ? 0.85 : 1))), seen, wait: T };
+  }
+  // בוחר מבין המשושים שראה: הציון ממילויי הניסיון + עין לא מדויקת
+  function humanPick(plan, N, mind) {
+    const sc = plan.amaf.scores(), mid = (N - 1) / 2;
+    let best = -1, bv = -Infinity;
+    for (const i of plan.seen) {
+      const r = (i / N) | 0, c = i % N;
+      const v = (sc.get(i) || 0) - 0.002 * (Math.abs(r - mid) + Math.abs(c - mid)) + mind.H.uniform() * mind.L.noise;
+      if (v > bv) { bv = v; best = i; }
+    }
+    mind.own = best;
+    return best;
+  }
+
   // ---------- טקסטים ----------
   const TEXT = {
     he: { title: 'גשר הדבש', help: ['הדבורים (כתום) מחברות למעלה ↔ למטה, הפרפרים (כחול) מחברים ימין ↔ שמאל', 'בכל תור צובעים משושה אחד בצבע שלך', 'הראשון שבונה גשר רציף בין שני הצדדים שלו מנצח — אין אף פעם תיקו!', 'טיפ: שני משושים עם שני שכנים ריקים משותפים הם כמעט מחוברים', 'עכבר: לחיצה על משושה · מקלדת: חצים ורווח'], helpTouch: ['הדבורים (כתום) מחברות למעלה ↔ למטה, הפרפרים (כחול) מחברים ימין ↔ שמאל', 'בכל תור גע במשושה אחד וצבע אותו בצבע שלך', 'הראשון שבונה גשר רציף בין שני הצדדים שלו מנצח — אין אף פעם תיקו!', 'טיפ: שני משושים עם שני שכנים ריקים משותפים הם כמעט מחוברים'], streak: 'רצף ניצחונות', you: 'אתה', bees: 'הדבורים', flies: 'הפרפרים', pickSize: 'בחר גודל לוח', s7: 'קטן ומהיר', s9: 'קלאסי', s11: 'ענק', yourTurn: 'התור שלך — חבר למעלה ↔ למטה', goal1: 'למעלה ↔ למטה', goal2: 'ימין ↔ שמאל', thinking: 'המחשב חושב…', taken: 'המשושה הזה כבר צבוע', cpuWins: 'המחשב ניצח', bridgeDone: 'הגשר הושלם ב-{n} מהלכים!', starts: '{name} מתחילים', tip1: 'טיפ: התחל קרוב לאמצע — משם קל לפנות לכל כיוון', tip2: 'טיפ: לחסום מקרוב קשה — חסום מרחוק, כמה משושים לפני היריב', tip3: 'טיפ: קפוץ בגשרים כפולים — הם מתקדמים מהר ובטוח' },
@@ -189,7 +244,11 @@
   function beginTurn(g) {
     const S = g.s;
     if (S.over || g.demo) return;
-    if (isCpu(S, S.turn)) S.think = { t0: S.t, wait: 0.45 + Math.random() * 0.5, plan: cpuPlan(S.cells, S.N, S.turn, S.last, g.diff) };
+    if (!isCpu(S, S.turn)) return;
+    if (S.mind && S.mind.N !== S.N) S.mind = null;
+    if (!S.mind && window.HumanBot) { S.mind = newMind(g.diff); S.mind.N = S.N; }
+    const plan = S.mind ? humanPlan(S.cells, S.N, S.turn, S.mind, S.last) : cpuPlan(S.cells, S.N, S.turn, S.last, g.diff);
+    S.think = { t0: S.t, wait: plan.wait != null ? plan.wait : 0.45 + Math.random() * 0.5, plan };
   }
   function finishLater(g, o, sec) { g.s.pendingEnd = { o: Object.assign({ sound: 'none', delay: 350 }, o), at: g.s.t + (sec || 1.6) }; }
   function winRound(g, p, path) {
@@ -442,7 +501,7 @@
         if (th.plan.amaf && !th.plan.amaf.done) th.plan.amaf.run(S.N === 11 ? 110 : 160);
         const ready = th.plan.fixed != null || th.plan.amaf.done;
         if (ready && S.t - th.t0 >= th.wait) {
-          const m = th.plan.fixed != null ? th.plan.fixed : pickFromScores(th.plan.amaf.scores(), S.N, g.diff);
+          const m = th.plan.fixed != null ? th.plan.fixed : th.plan.seen ? humanPick(th.plan, S.N, S.mind) : pickFromScores(th.plan.amaf.scores(), S.N, g.diff);
           S.think = null;
           if (m >= 0 && !S.cells[m]) doMove(g, m);
         }

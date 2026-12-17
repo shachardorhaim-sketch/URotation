@@ -52,11 +52,12 @@
   }
   function* search(P0, opt, rnd, out) {
     const me = P0.turn;
-    let nodes = 0, abort = false;
+    let nodes = 0, abort = false, rootMove = -1;
     function* mm(P, d, a, b) {
       if (++nodes > opt.nodes) { abort = true; return 0; }
       if ((nodes & 1023) === 0) yield 0;
-      const ms = legal(P);
+      let ms = legal(P);
+      if (opt.hide && P.turn !== me && ms.length > 1) { const vis = ms.filter(i => !opt.hide(P, i, rootMove)); if (vis.length) ms = vis; }
       if (!ms.length || d <= 0) { let v = evaluate(P, me); if (opt.noise) v += (rnd() - 0.5) * opt.noise; return v; }
       const maxi = P.turn === me;
       let best = maxi ? -Infinity : Infinity;
@@ -72,13 +73,14 @@
       }
       return best;
     }
-    let root = legal(P0);
+    let root = opt.root ? opt.root.slice() : legal(P0);
     for (let k = root.length - 1; k > 0; k--) { const j = Math.floor(rnd() * (k + 1)); const t = root[k]; root[k] = root[j]; root[j] = t; }
     out.move = root[0];
     for (let depth = 1; depth <= opt.depth; depth++) {
       let a = -Infinity, cur = -1;
       const sc = [];
       for (const i of root) {
+        rootMove = i;
         const Q = clone(P0), r = play(Q, i);
         const v = r.end ? (Q.a[storeOf(me)] - Q.a[storeOf(3 - me)]) * 1000 : yield* mm(Q, depth - 1, a, Infinity);
         if (abort) break;
@@ -102,6 +104,46 @@
     const L = LEVELS[diff], out = { move: -1 }, ms = legal(P);
     if (Math.random() < L.random) { out.move = ms[Math.floor(Math.random() * ms.length)]; return { out, gen: null }; }
     return { out, gen: search(clone(P), L, Math.random, out) };
+  }
+
+  // ---------- המחשב משחק כמו בן אדם (HumanBot מ-g2d/human.js; המחקר: GameResearch\human-like-bots) ----------
+  // כל רמה היא בן אדם: קל = מתחיל, בינוני = אדם רגיל, קשה = גיימר חזק (HumanBot.Human.SKILLS[g.diff]).
+  // זמן מחשבה: H.ponder(מספר הגומות שאפשר לבחור) — זה הזמן שהוא מתלבט על המסך. במקום מהלך אקראי הוא טועה כמו אדם:
+  // count = לספור לאן תגיע הפנינה האחרונה של גומה: זמן אקראי שממוצעו H.glance × count × (פנינים בגומה / 4, לפחות 1);
+  // גומה שלא הספיק לספור עד שסיים לחשוב — הוא לא שוקל (תמיד לפחות הראשונה). look = לשים לב שהיריב יכול לקבל
+  // עוד תור או ללכוד אחרי המהלך שלו: מה שלא שם לב אליו לא קיים בשבילו בחיפוש (הוא חושב שהיריב יזרע סתם).
+  // depth = כמה מהלכים קדימה, noise = עין לא מדויקת בהערכת מצב. אם human.js חסר — cpuPlan הרגיל.
+  // נמדד מול ילד-מדמה Human(0.6) (tools/hb-c/mancala.js): הילד מנצח קל ~76%, בינוני ~51%, קשה ~30%
+  const HLEVELS = [
+    { depth: 1, count: 1.0, look: 3, noise: 10, nodes: 2000 },
+    { depth: 2, count: 0.6, look: 2, noise: 8, nodes: 8000 },
+    { depth: 3, count: 0.4, look: 0.85, noise: 6, nodes: 20000 },
+  ];
+  function newMind(diff, seed) { return { L: HLEVELS[diff], H: new HumanBot.Human(HumanBot.Human.SKILLS[diff], seed) }; }
+  // מספר "אקראי" קבוע לכל זוג (מהלך שלו, תשובה של היריב) בתור הזה: אותה תשובה בכל עומק של החיפוש
+  function hashU(a, b, c) {
+    let x = Math.imul(a ^ Math.imul(b + 1, 0x9E3779B1) ^ Math.imul(c + 1, 0x85EBCA77), 0x27D4EB2F);
+    x ^= x >>> 15; x = Math.imul(x, 0x2C1B3C6D); x ^= x >>> 13;
+    return (x >>> 0) / 4294967296;
+  }
+  // תור של אדם: { out, gen, wait } כמו cpuPlan
+  function humanPlan(P, mind) {
+    const H = mind.H, L = mind.L, ms = legal(P), out = { move: ms[0] };
+    const T = H.ponder(ms.length);
+    const cnt = i => Math.max(1, P.a[i] / 4);
+    const looks = ms.map(i => ({ i, t: H.exponential(H.glance * L.count * cnt(i)) })).sort((x, y) => x.t - y.t);
+    const root = looks.filter((x, k) => k === 0 || x.t <= T).map(x => x.i);
+    out.move = root[0];
+    if (root.length === 1) return { out, gen: null, wait: T };
+    const seed = (H.uniform() * 4294967296) >>> 0, pNot = Math.exp(-T / (H.glance * L.look));
+    // תשובה של היריב שמביאה לו עוד תור או לכידה — מוסתרת אם לא שם לב אליה
+    const hide = (Q, i, rm) => {
+      if (lastOf(Q, i) === storeOf(Q.turn)) return hashU(seed, rm, i) < pNot;
+      const R = clone(Q), r = play(R, i);
+      return !!r.cap && hashU(seed, rm, i + 20) < pNot;
+    };
+    const opt = { depth: L.depth, noise: L.noise, nodes: L.nodes, root, hide };
+    return { out, gen: search(clone(P), opt, () => H.uniform(), out), wait: T };
   }
 
   // ---------- טקסטים ----------
@@ -482,7 +524,11 @@
       if (S.pendingEnd && S.t >= S.pendingEnd.at) { const o = S.pendingEnd.o; S.pendingEnd = null; g.end(o); return; }
       const th = S.think;
       if (th && !busy(S)) {
-        if (!th.plan) th.plan = cpuPlan(S.P, g.diff);
+        if (!th.plan) {
+          if (!S.mind && window.HumanBot) S.mind = newMind(g.diff);
+          th.plan = S.mind ? humanPlan(S.P, S.mind) : cpuPlan(S.P, g.diff);
+          if (th.plan.wait != null) { th.t0 = S.t; th.wait = th.plan.wait; }   // מתחיל לחשוב כשהלוח נרגע
+        }
         else if (th.plan.gen && th.plan.gen.next().done) th.plan.gen = null;
         // מרחף מעל גומות כאילו מתלבט
         if (S.t - th.hT > 0.28) { th.hT = S.t; const ms = legal(S.P); th.hover = ms[Math.floor(Math.random() * ms.length)]; g.sfx('tick', { p: 0.8 }); }

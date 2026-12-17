@@ -31,10 +31,32 @@
   function newKid(i) {
     return { i, x: i ? 470 : 330, y: BED_Y, vx: 0, vy: 0, face: i ? -1 : 1, act: 'idle', at: 0, kind: null, hitDone: false, fluff: 0, guard: 100, stun: 0, rot: 0, air: false, blink: 0, sq: 0, fallen: false, swingT: 0, brain: null, inp: {}, prev: {} };
   }
-  function newBrain(lvl) { return { lvl, wait: 0, cool: 40, plan: null, seen: null, hold: 0 }; }
+  // המחשב משחק כמו בן אדם (HumanBot מ-g2d/human.js; המחקר: GameResearch\human-like-bots).
+  // כל רמה היא בן אדם: קל = מתחיל, בינוני = אדם רגיל, קשה = גיימר חזק. skill — רק לבוט של הבדיקות ולתפריט.
+  // בלי HumanBot (לא אמור לקרות) — המוח הישן עם AI למעלה
+  const TEST_SKILL = 0.6;   // הבוט של הבדיקות = אדם רגיל
+  // כמה זמן (פריימים) בין מכה למכה של המחשב בכל רמה. זה מה שהכי משנה במשחק הזה (יותר מזמן התגובה).
+  // איזון מול "אדם רגיל" (0.6, מחכה בערך 30): השחקן מתעדכן ראשון בכל פריים וזה יתרון קטן, אז הבינוני לוחץ קצת יותר מהר.
+  // נמדד (tools/hb-b/pf.js): הילד מנצח קל ~75%, בינוני ~50%, קשה ~30%
+  const CPU_COOL = [28.5, 28, 29];
+  function newBrain(lvl, skill) {
+    const HB = window.HumanBot;
+    if (!HB) return { lvl, wait: 0, cool: 40, plan: null, seen: null, hold: 0 };
+    const H = new HB.Human(skill != null ? skill : HB.Human.SKILLS[lvl] ?? HB.Human.SKILLS[1]), s = H.skill, by = (a, b) => a + (b - a) * s;
+    return {
+      lvl, H, s, tr: new HB.Trail(),
+      good: by(0.45, 0.8),        // כשהספיק להגיב: כמה פעמים בוחר את ההגנה הנכונה (להתכופף, לקפוץ, לחסום)
+      smart: by(0.3, 0.9),        // כמה פעמים בוחר מכה לפי מה שהיריב עושה (מתכופף → נמוכה, באוויר → גבוהה)
+      cool: skill != null ? by(42, 22) : CPU_COOL[lvl] ?? CPU_COOL[1],   // פריימים בין מכה למכה (ילד: מתחיל מהסס, גיימר לוחץ)
+      seen: null, pend: null, plan: null, hold: 0, nextHit: 0, press: null, want: [0, 0],
+    };
+  }
 
   function resetPositions(S) {
-    for (const k of S.kids) { const n = newKid(k.i); n.brain = k.brain; n.prev = {}; Object.assign(k, n); }
+    for (const k of S.kids) {
+      const n = newKid(k.i); n.brain = k.brain; n.prev = {}; Object.assign(k, n);
+      if (k.brain && k.brain.tr) { k.brain.tr.reset(); k.brain.pend = k.brain.plan = k.brain.press = null; }
+    }
   }
 
   const busy = k => k.act === 'wind' || k.act === 'swing' || k.act === 'rec' || k.stun > 0 || k.act === 'fall' || k.act === 'down';
@@ -50,7 +72,63 @@
     return { l: any(map.l), r: any(map.r), u: tap(map.u), d: any(map.d), hi: tap(map.hi), lo: tap(map.lo) };
   }
 
+  // מוח של בן אדם. הוא רואה את היריב רק כמו שהיה לפני רגע (Trail): איפה הוא, אם הוא מתכופף, באוויר או פגיע.
+  // תנופה של היריב היא הפתעה: הוא עונה עליה רק אחרי זמן תגובה של אדם (answerAt, אף פעם לא מהר מ-0.15 שנ'),
+  // ואם התשובה מאחרת — המכה כבר נחתה. עד אז הוא ממשיך במה שעשה. הרגליים והמכות מתוקנות כעשר פעמים בשנייה (steer).
+  function aiHuman(g, k) {
+    const S = g.s, b = k.brain, H = b.H, o = S.kids[1 - k.i], now = S.frame / 60;
+    const inp = { l: false, r: false, u: false, d: false, hi: false, lo: false };
+    b.tr.remember([o.x, o.y, crouch(o) ? 1 : 0, o.air ? 1 : 0, o.act === 'rec' || o.stun > 0 ? 1 : 0], now);
+    if (k.act === 'fall' || k.act === 'down' || S.phase !== 'fight') { b.plan = b.pend = b.press = null; return inp; }
+    const sp = H.sees(b.tr, now), dx = sp[0] - k.x, dist = Math.abs(dx), toward = dx > 0 ? 'r' : 'l', away = dx > 0 ? 'l' : 'r';
+    // היריב מתחיל תנופה: הפתעה
+    if (o.act === 'wind' && b.seen !== o.swingT) { b.seen = o.swingT; b.pend = { sw: o.swingT, ans: H.answerAt(o.swingT / 60, true) }; b.plan = null; }
+    const live = o.swingT === b.seen && (o.act === 'wind' || (o.act === 'swing' && !o.hitDone));
+    if (b.pend && now >= b.pend.ans) {
+      b.pend = null; b.hold = 0;
+      if (live && dist < REACH + 30) {
+        const rem = o.act === 'wind' ? AT[o.kind].wind - o.at : 0;
+        if (H.uniform() < b.good) {
+          const r = H.uniform();
+          if (r < 0.45) b.plan = o.kind === 'hi' ? 'duck' : 'jump';
+          else if (r < 0.8 || rem < AT.hi.wind) b.plan = 'block';
+          else b.plan = 'counter';
+        } else b.plan = 'none';   // ענה, אבל לא נכון: נשאר במקום
+      }
+    }
+    if (live && b.plan) {
+      if (b.plan === 'duck') inp.d = true;
+      else if (b.plan === 'jump') { if (!k.air && b.hold++ === 0) inp.u = true; }
+      else if (b.plan === 'block') inp[away] = true;
+      else if (b.plan === 'counter' && !busy(k)) inp.hi = true;
+      return inp;
+    }
+    if (!live) b.plan = null;
+    // מה הוא רוצה לעשות (בלולאה של האדם): להתקרב, להתרחק או להכות
+    const decide = now >= H.nextKeys;
+    if (decide) {
+      const edgeDist = Math.min(k.x - BED_L, BED_R - k.x);
+      const want = edgeDist < 90 ? 70 : 92;
+      let wx = 0;
+      if (dist > want) wx = dx > 0 ? 1 : -1;
+      else if (now >= b.nextHit && !busy(k)) {
+        // מכה: נמוכה אם הוא רואה את היריב מתכופף, גבוהה אם באוויר, אחרת לפי מזל
+        let kind = H.uniform() < 0.5 ? 'hi' : 'lo';
+        if (H.uniform() < b.smart) { if (sp[2] > 0.5) kind = 'lo'; else if (sp[3] > 0.5) kind = 'hi'; else if (sp[4] > 0.5) kind = 'lo'; }
+        b.press = kind;
+        b.nextHit = now + (b.cool + b.cool * H.uniform()) / 60;
+      } else if (dist < 60) wx = dx > 0 ? -1 : 1;
+      b.want = [wx, 0];
+    }
+    const key = H.steer(b.want, now, decide);
+    if (key.x < -0.3) inp.l = true; else if (key.x > 0.3) inp.r = true;
+    if (b.press && !busy(k)) { inp[b.press] = true; b.press = null; }
+    return inp;
+  }
+
+  // המוח הישן (רק אם HumanBot חסר)
   function aiInput(g, k) {
+    if (k.brain.H) return aiHuman(g, k);
     const S = g.s, b = k.brain, o = S.kids[1 - k.i], L = b.lvl;
     const inp = { l: false, r: false, u: false, d: false, hi: false, lo: false };
     if (k.act === 'fall' || k.act === 'down' || S.phase !== 'fight') return inp;
@@ -519,8 +597,8 @@
       else g.hud([[g.t('p1'), S.pts[0] + ' · 🏆' + S.tally[0], SKIN[0].pj2], [g.t('p2'), S.pts[1] + ' · 🏆' + S.tally[1], SKIN[1].pj2]]);
     },
 
-    // בוט לבדיקות: מחשב בינוני משחק את שחקן 1 דרך אותו קלט
-    bot(g) { const S = g.s; if (S && S.kids && !S.kids[0].brain) S.kids[0].brain = newBrain(1); },
+    // בוט לבדיקות: "אדם רגיל" (HumanBot ברמה 0.6) משחק את שחקן 1 דרך אותו קלט
+    bot(g) { const S = g.s; if (S && S.kids && !S.kids[0].brain) S.kids[0].brain = newBrain(1, TEST_SKILL); },
 
     draw(g, ctx) {
       const S = g.s, t = S.t;

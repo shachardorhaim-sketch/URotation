@@ -6,7 +6,8 @@
 (function () {
   const W = 800, H = 600;
   const GOAL = 300;                       // שניות עד הבוס
-  const DIFF = [0.62, 0.87, 1.16];        // איזון: קל / בינוני / קשה (כמות, חוזק ומהירות האויבים)
+  const DIFF = [0.66, 0.84, 1.02];        // איזון: קל / בינוני / קשה (כמות, חוזק ומהירות האויבים). נמדד מול "אדם רגיל" (HumanBot 0.6):
+                                          // הילד מנצח קל ~75%, בינוני ~50%, קשה ~30% (tools/hb-b/ss.js; קודם 86% / 46% / 19%)
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
   const TAU = Math.PI * 2;
 
@@ -97,9 +98,18 @@
       g.msg(g.t('swarm'), 1300, '#ff8fc8'); g.sfx('laser');
     }
   }
+  // ----- מלך הג'לי משחק כמו בן אדם (HumanBot מ-g2d/human.js; המחקר: GameResearch\human-like-bots) -----
+  // כל רמה היא בן אדם: קל = מתחיל, בינוני = אדם רגיל, קשה = גיימר חזק.
+  // הוא רואה את החללית רק כמו שהייתה לפני רגע (Trail), ורק גיימר חזק מכוון קצת לפני הדרך שלה (expects).
+  // לאן לזחול הוא מחליט כעשר פעמים בשנייה, באחד מ-8 כיוונים (steer). את טבעת הבועות הוא "זורק" כך שבועה אחת
+  // תטוס לאן שהוא רואה את החללית, עם טעות של יד (aim). העוזרים שהוא קורא רצים לאן שהוא רואה אותה, לא לאן שהיא באמת.
+  // בלי HumanBot (לא אמור לקרות) — המלך הישן: רודף אחרי החללית האמיתית וטבעת בזווית אקראית
+  const SHIP_SEEN_MAX = 600;              // פיקסלים לשנייה: קפיצה מהירה מזה בתמונה היא לא תנועה
   function startBoss(g, S) {
     const hp = 1600 * S.dm;               // איזון: קרב בוס של כחצי דקה, לא דקות ארוכות
     S.boss = { x: S.ship.x, y: S.ship.y - 520, vx: 0, vy: 0, r: 72, hp, max: hp, hit: 0, ph: 0, ring: 160, call: 300, enter: 120 };
+    const HB = window.HumanBot;
+    if (HB) { S.boss.H = new HB.Human(HB.Human.SKILLS[g.diff] ?? HB.Human.SKILLS[1]); S.boss.want = [0, 0]; S.trShip = new HB.Trail(); }
     g.msg(g.t('bossIn'), 2200, '#ffd166');
     g.sfx('boom'); g.shake(10);
     // הבועות הקטנות בורחות
@@ -277,6 +287,8 @@
       const E = ENEMY[f.kind];
       const dx = sh.x - f.x, dy = sh.y - f.y, d = Math.hypot(dx, dy) || 1;
       let tx = dx / d, ty = dy / d, sp = f.spd;
+      // עוזר של המלך: רץ לאן שהמלך רואה את החללית (תמונה בת רגע)
+      if (f.hb && S.boss && S.boss.H) { const at = S.boss.H.sees(S.trShip, S.frame / 60), ex = at[0] - f.x, ey = at[1] - f.y, ed = Math.hypot(ex, ey) || 1; tx = ex / ed; ty = ey / ed; }
       if (f.flee) { tx = -tx; ty = -ty; sp *= 2; }
       else if (E.shoot) {
         if (d < 240) { tx = -tx; ty = -ty; sp *= 0.7; }
@@ -331,24 +343,34 @@
   }
 
   function bossStep(g, S) {
-    const B = S.boss, sh = S.ship;
+    const B = S.boss, sh = S.ship, H = B.H, now = S.frame / 60;
+    if (H) S.trShip.remember([sh.x, sh.y], now);
     B.ph += 0.05;
     if (B.hit > 0) B.hit--;
     const dx = sh.x - B.x, dy = sh.y - B.y, d = Math.hypot(dx, dy) || 1;
     if (B.enter > 0) { B.enter--; B.x += (sh.x - B.x) * 0.01; B.y += (sh.y - 240 - B.y) * 0.03; return; }
     const sp = (0.75 + (1 - B.hp / B.max) * 0.6) * (d > 560 ? 2.5 : 1);   // רחוק מדי? המלך ממהר לחזור
-    B.vx += (dx / d * sp - B.vx) * 0.03; B.vy += (dy / d * sp - B.vy) * 0.03;
+    let ux = dx / d, uy = dy / d;
+    if (H) {
+      // אדם: לאן שהוא רואה (ומנחש) את החללית, מתקן את הכיוון רק בלולאה שלו
+      const decide = now >= H.nextKeys;
+      if (decide) { const at = H.expects(S.trShip, now, SHIP_SEEN_MAX); B.want = [at[0] - B.x, at[1] - B.y]; }
+      const k = H.steer(B.want, now, decide); ux = k.x; uy = k.y;
+    }
+    B.vx += (ux * sp - B.vx) * 0.03; B.vy += (uy * sp - B.vy) * 0.03;
     B.x += B.vx; B.y += B.vy;
     if (d < B.r + 14) hurtShip(g, S, 18);
     if (--B.ring <= 0) {
       B.ring = Math.max(90, 170 - (1 - B.hp / B.max) * 80);
-      const n = 14, off = Math.random();
+      const n = 14;
+      let off = Math.random();
+      if (H) { const at = H.expects(S.trShip, now, SHIP_SEEN_MAX); off = H.aim(Math.atan2(at[1] - B.y, at[0] - B.x)) / TAU * n; }   // בועה אחת אל החללית, עם טעות של יד
       for (let i = 0; i < n; i++) { const a = (i + off) / n * TAU; S.bubbles.push({ x: B.x + Math.cos(a) * B.r, y: B.y + Math.sin(a) * B.r, vx: Math.cos(a) * 2.4, vy: Math.sin(a) * 2.4, life: 260, r: 10 }); }
       g.sfx('pop', { p: 0.5 });
     }
     if (--B.call <= 0) {
       B.call = 540;                       // איזון: עוזרים פחות תכופים, וקטנים (בלי חיזוק הזמן), כדי שהיריות יגיעו גם למלך
-      for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; spawn(S, i % 2 ? 'pink' : 'green', B.x + Math.cos(a) * 110, B.y + Math.sin(a) * 110); const m = S.foes[S.foes.length - 1]; m.hp = m.max = ENEMY[m.kind].hp * S.dm; }
+      for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; spawn(S, i % 2 ? 'pink' : 'green', B.x + Math.cos(a) * 110, B.y + Math.sin(a) * 110); const m = S.foes[S.foes.length - 1]; m.hp = m.max = ENEMY[m.kind].hp * S.dm; m.hb = 1; }
       g.sfx('laser', { p: 0.6 });
     }
   }
