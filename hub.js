@@ -235,7 +235,7 @@
     const cs = getComputedStyle(mount);
     const w = mount.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
     const h = mount.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
-    mount.style.setProperty('--frame-h', Math.round(h) + 'px');   // משחק שרוצה להתאים את עצמו לגובה (טטריס)
+    mount.style.setProperty('--frame-h', Math.round(h) + 'px');   // משחק שרוצה להתאים את עצמו לגובה (בלוקים נופלים)
     // הצדדים של המסגרת בצבע של המשחק עצמו (שחמט, כוכבים), כדי שלא יראו פס כחול
     const bg = getComputedStyle(kid).backgroundColor;
     mount.style.backgroundColor = (bg === 'transparent' || /,\s*0\)$/.test(bg)) ? '' : bg;
