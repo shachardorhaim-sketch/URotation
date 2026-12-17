@@ -15,34 +15,25 @@
   const CATS = [
     // subs: לשוניות בתוך הקטגוריה. משחק בלי dim הוא '2d' (platform.js)
     { id: 'games', icon: '🎮', color: '#4fd1c5', grid: 'grid', subs: ['2d', '3d'] },
-    { id: 'apps',  icon: '🧰', color: '#ffd166', grid: 'dlGrid' },
   ];
 
   const HT = {
     he: { side: 'קטגוריות', home: 'דף הבית', toggle: 'הצגה או הסתרה של הקטגוריות', close: 'סגירה', more: 'עוד משחקים', full: 'מסך מלא', sub_2d: 'משחקי 2D', sub_3d: 'משחקי 3D',
-          games: 'משחקים חינמיים', games_d: 'משחקים קטנים שבנינו, שחר ורובין. משחקים ישר בדפדפן, בלי הורדה.',
-          apps: 'התקנות חינמיות', apps_d: 'דברים שימושיים שבנינו: מסמכים ומצגות, ותרגום של כל אתר.' },
+          games: 'משחקים חינמיים', games_d: 'משחקים קטנים שבנינו, שחר ורובין. משחקים ישר בדפדפן, בלי הורדה.' },
     en: { side: 'Categories', home: 'Home', toggle: 'Show or hide categories', close: 'Close', more: 'More games', full: 'Full screen', sub_2d: '2D games', sub_3d: '3D games',
-          games: 'Free games', games_d: 'Small games built by Shachar and Robin. Play right in your browser, nothing to download.',
-          apps: 'Free installs', apps_d: 'Useful things we built: documents and presentations, and translation for any website.' },
+          games: 'Free games', games_d: 'Small games built by Shachar and Robin. Play right in your browser, nothing to download.' },
     ar: { side: 'الفئات', home: 'الرئيسية', toggle: 'إظهار الفئات أو إخفاؤها', close: 'إغلاق', more: 'ألعاب أخرى', full: 'ملء الشاشة', sub_2d: 'ألعاب 2D', sub_3d: 'ألعاب 3D',
-          games: 'ألعاب مجانية', games_d: 'ألعاب صغيرة بناها شاحار وروبين. العب مباشرة في المتصفح، بلا تحميل.',
-          apps: 'تثبيتات مجانية', apps_d: 'أشياء مفيدة بنيناها: مستندات وعروض تقديمية، وترجمة لأي موقع.' },
+          games: 'ألعاب مجانية', games_d: 'ألعاب صغيرة بناها شاحار وروبين. العب مباشرة في المتصفح، بلا تحميل.' },
     es: { side: 'Categorías', home: 'Inicio', toggle: 'Mostrar u ocultar categorías', close: 'Cerrar', more: 'Más juegos', full: 'Pantalla completa', sub_2d: 'Juegos 2D', sub_3d: 'Juegos 3D',
-          games: 'Juegos gratis', games_d: 'Juegos pequeños creados por Shachar y Robin. Se juegan en el navegador, sin descargar nada.',
-          apps: 'Instalaciones gratis', apps_d: 'Cosas útiles que creamos: documentos y presentaciones, y traducción de cualquier sitio web.' },
+          games: 'Juegos gratis', games_d: 'Juegos pequeños creados por Shachar y Robin. Se juegan en el navegador, sin descargar nada.' },
     fr: { side: 'Catégories', home: 'Accueil', toggle: 'Afficher ou masquer les catégories', close: 'Fermer', more: 'Plus de jeux', full: 'Plein écran', sub_2d: 'Jeux 2D', sub_3d: 'Jeux 3D',
-          games: 'Jeux gratuits', games_d: 'Des petits jeux créés par Shachar et Robin. On y joue dans le navigateur, sans rien télécharger.',
-          apps: 'Installations gratuites', apps_d: "Des outils utiles qu'on a créés : documents et présentations, et la traduction de n'importe quel site." },
+          games: 'Jeux gratuits', games_d: 'Des petits jeux créés par Shachar et Robin. On y joue dans le navigateur, sans rien télécharger.' },
     pt: { side: 'Categorias', home: 'Início', toggle: 'Mostrar ou ocultar categorias', close: 'Fechar', more: 'Mais jogos', full: 'Tela cheia', sub_2d: 'Jogos 2D', sub_3d: 'Jogos 3D',
-          games: 'Jogos grátis', games_d: 'Joguinhos criados por Shachar e Robin. Jogue direto no navegador, sem baixar nada.',
-          apps: 'Instalações grátis', apps_d: 'Coisas úteis que criamos: documentos e apresentações, e tradução de qualquer site.' },
+          games: 'Jogos grátis', games_d: 'Joguinhos criados por Shachar e Robin. Jogue direto no navegador, sem baixar nada.' },
     ru: { side: 'Категории', home: 'Главная', toggle: 'Показать или скрыть категории', close: 'Закрыть', more: 'Ещё игры', full: 'Во весь экран', sub_2d: '2D-игры', sub_3d: '3D-игры',
-          games: 'Бесплатные игры', games_d: 'Небольшие игры, которые сделали Шахар и Робин. Играй прямо в браузере, ничего не скачивая.',
-          apps: 'Бесплатные установки', apps_d: 'Полезные вещи, которые мы сделали: документы и презентации, а ещё перевод любого сайта.' },
+          games: 'Бесплатные игры', games_d: 'Небольшие игры, которые сделали Шахар и Робин. Играй прямо в браузере, ничего не скачивая.' },
     de: { side: 'Kategorien', home: 'Startseite', toggle: 'Kategorien ein- oder ausblenden', close: 'Schließen', more: 'Mehr Spiele', full: 'Vollbild', sub_2d: '2D-Spiele', sub_3d: '3D-Spiele',
-          games: 'Kostenlose Spiele', games_d: 'Kleine Spiele von Shachar und Robin. Direkt im Browser spielen, ohne Download.',
-          apps: 'Kostenlose Installationen', apps_d: 'Nützliche Dinge, die wir gebaut haben: Dokumente und Präsentationen und Übersetzung für jede Website.' },
+          games: 'Kostenlose Spiele', games_d: 'Kleine Spiele von Shachar und Robin. Direkt im Browser spielen, ohne Download.' },
   };
 
   const $ = id => document.getElementById(id);
