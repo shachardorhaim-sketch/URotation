@@ -1,0 +1,20 @@
+{
+  "id": "viking-chess",
+  "v": 1,
+  "order": 111,
+  "type": "STRATEGY",
+  "added": "2026-12-18",
+  "bg": "#123b5c",
+  "icon": "👑",
+  "names": { "he": "מלך הפיורד", "en": "Fjord King", "ar": "ملك المضيق", "es": "El Rey del Fiordo", "fr": "Le Roi du Fjord", "pt": "O Rei do Fiorde", "ru": "Король фьорда", "de": "Der Fjordkönig" },
+  "descs": {
+    "he": "משחק ויקינגי עתיק: לווה את המלך לנמל בפינה, או הקף אותו עם הפושטים. שחק בכל צד!",
+    "en": "An old Viking board game: escort the king to a corner harbour, or trap him as the raiders.",
+    "ar": "لعبة فايكنغ قديمة: رافق الملك إلى ميناء في الزاوية أو احصره مع المغيرين.",
+    "es": "Un antiguo juego vikingo: lleva al rey a un puerto de esquina o atrápalo con los asaltantes.",
+    "fr": "Un vieux jeu viking : escorte le roi vers un port d'angle, ou piège-le avec les pillards.",
+    "pt": "Um antigo jogo viking: leve o rei a um porto no canto ou cerque-o com os invasores.",
+    "ru": "Старинная игра викингов: проведи короля в угловую гавань или поймай его налётчиками.",
+    "de": "Ein altes Wikingerspiel: Bring den König in einen Eckhafen oder fang ihn als Räuber."
+  }
+}

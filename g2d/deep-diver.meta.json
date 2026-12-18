@@ -1,0 +1,20 @@
+{
+  "id": "deep-diver",
+  "v": 1,
+  "order": 127,
+  "type": "ARCADE",
+  "added": "2026-12-18",
+  "bg": "#0a3a6a",
+  "icon": "🤿",
+  "names": { "he": "הצוללת הקטנה", "en": "Deep Diver", "ar": "الغوّاصة الصغيرة", "es": "Pequeño Submarino", "fr": "Petit Sous-marin", "pt": "Submarino Pequeno", "ru": "Маленькая субмарина", "de": "Mini-U-Boot" },
+  "descs": {
+    "he": "צלול עמוק בנקיק חשוך, שמור על החמצן, אסוף פנינים והתחמק מיצורים זוהרים.",
+    "en": "Dive deep into a dark trench, watch your oxygen, grab pearls and dodge glowing creatures.",
+    "ar": "اغطس عميقاً في خندق مظلم، راقب الأكسجين، اجمع اللآلئ وتفادَ الكائنات المضيئة.",
+    "es": "Bucea en una fosa oscura, cuida el oxígeno, junta perlas y esquiva criaturas brillantes.",
+    "fr": "Plonge dans une fosse sombre, surveille l’oxygène, prends des perles, évite les créatures.",
+    "pt": "Mergulhe numa fossa escura, cuide do oxigênio, pegue pérolas e fuja de criaturas brilhantes.",
+    "ru": "Ныряй в тёмную впадину, следи за кислородом, собирай жемчуг и избегай светящихся существ.",
+    "de": "Tauch in einen dunklen Graben, achte auf Sauerstoff, sammle Perlen, meide Leuchttiere."
+  }
+}

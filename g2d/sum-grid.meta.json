@@ -1,0 +1,29 @@
+{
+  "id": "sum-grid",
+  "v": 1,
+  "order": 130,
+  "type": "PUZZLE",
+  "added": "2026-12-18",
+  "bg": "#1a7f86",
+  "icon": "➕",
+  "names": {
+    "he": "תשבץ סכומים",
+    "en": "Sum Cross",
+    "ar": "تقاطع المجاميع",
+    "es": "Sumas Cruzadas",
+    "fr": "Sommes Croisées",
+    "pt": "Somas Cruzadas",
+    "ru": "Сумма-кросс",
+    "de": "Summenrätsel"
+  },
+  "descs": {
+    "he": "מלא ספרות כך שכל רצף יסתכם במספר שלו. 36 לוחות בשלושה גדלים.",
+    "en": "Fill in digits so every run adds up to its clue. 36 boards in 3 sizes.",
+    "ar": "املأ الأرقام ليصبح مجموع كل سلسلة رقمها. 36 لوحة بثلاثة أحجام.",
+    "es": "Rellena dígitos para que cada tramo sume su pista. 36 tableros en 3 tamaños.",
+    "fr": "Place des chiffres pour que chaque suite fasse sa somme. 36 grilles, 3 tailles.",
+    "pt": "Preencha dígitos para cada sequência somar sua pista. 36 tabuleiros, 3 tamanhos.",
+    "ru": "Впиши цифры, чтобы каждый ряд давал свою сумму. 36 полей трёх размеров.",
+    "de": "Trage Ziffern ein, bis jede Reihe ihre Summe ergibt. 36 Rätsel in 3 Größen."
+  }
+}

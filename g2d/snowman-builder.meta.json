@@ -1,0 +1,29 @@
+{
+  "id": "snowman-builder",
+  "v": 1,
+  "order": 145,
+  "type": "CASUAL",
+  "added": "2026-12-18",
+  "bg": "#cfe6ff",
+  "icon": "⛄",
+  "names": {
+    "he": "בונים בובת שלג",
+    "en": "Snowman Builder",
+    "ar": "رجل الثلج",
+    "es": "Muñeco de Nieve",
+    "fr": "Le Bonhomme de Neige",
+    "pt": "Boneco de Neve",
+    "ru": "Снеговик",
+    "de": "Schneemann bauen"
+  },
+  "descs": {
+    "he": "גלגל כדורי שלג שגדלים, ערום אותם וקשט את בובת השלג לפני שהשמש ממיסה הכול!",
+    "en": "Roll growing snowballs, stack them and dress the snowman before the sun melts it!",
+    "ar": "دحرج كرات الثلج لتكبر، كدّسها وزيّن رجل الثلج قبل أن تذيبه الشمس!",
+    "es": "Rueda bolas de nieve, apílalas y decora al muñeco antes de que el sol lo derrita.",
+    "fr": "Roule des boules de neige, empile-les et habille le bonhomme avant qu’il fonde !",
+    "pt": "Role bolas de neve, empilhe e enfeite o boneco antes que o sol derreta tudo!",
+    "ru": "Катай снежки, ставь их друг на друга и наряжай снеговика, пока он не растаял!",
+    "de": "Roll Schneekugeln, stapel sie und schmück den Schneemann, bevor er schmilzt!"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "id": "capture-go",
+  "v": 1,
+  "order": 109,
+  "type": "STRATEGY",
+  "added": "2026-12-18",
+  "bg": "#1e2a3a",
+  "icon": "⚪",
+  "names": { "he": "לכידה ראשונה", "en": "First Capture", "ar": "الأسر الأول", "es": "Primera Captura", "fr": "Première Capture", "pt": "Primeira Captura", "ru": "Первый захват", "de": "Erster Fang" },
+  "descs": {
+    "he": "שים אבנים, ספור חירויות, ולכוד ראשון קבוצה של היריב! לוח 7×7 או 9×9.",
+    "en": "Place stones, count liberties and be first to capture an enemy group! 7×7 or 9×9.",
+    "ar": "ضع الأحجار، عُدّ الحريات، وكن أول من يأسر مجموعة للخصم! لوح 7×7 أو 9×9.",
+    "es": "Pon piedras, cuenta libertades y sé el primero en capturar un grupo rival. 7×7 o 9×9.",
+    "fr": "Pose des pierres, compte les libertés et capture le premier un groupe adverse ! 7×7 ou 9×9.",
+    "pt": "Coloque pedras, conte liberdades e seja o primeiro a capturar um grupo rival! 7×7 ou 9×9.",
+    "ru": "Ставь камни, считай свободы и первым захвати группу соперника! Доска 7×7 или 9×9.",
+    "de": "Setz Steine, zähl Freiheiten und fang als Erster eine gegnerische Gruppe! 7×7 oder 9×9."
+  }
+}

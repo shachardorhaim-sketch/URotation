@@ -1,0 +1,29 @@
+{
+  "id": "lights-out",
+  "v": 1,
+  "order": 131,
+  "type": "PUZZLE",
+  "added": "2026-12-18",
+  "bg": "#141a2e",
+  "icon": "💡",
+  "names": {
+    "he": "כיבוי החללית",
+    "en": "Power Down",
+    "ar": "إطفاء المركبة",
+    "es": "Apagado Total",
+    "fr": "Extinction",
+    "pt": "Desligar a Nave",
+    "ru": "Выключи корабль",
+    "de": "Licht aus im Raumschiff"
+  },
+  "descs": {
+    "he": "כל כפתור מדליק ומכבה גם את שכניו. כבה את כל אורות החללית! 40 שלבים.",
+    "en": "Each button flips its neighbours too. Switch off every light on the ship! 40 levels.",
+    "ar": "كل زر يقلب جيرانه أيضاً. أطفئ كل أضواء المركبة! 40 مرحلة.",
+    "es": "Cada botón cambia también a sus vecinos. ¡Apaga todas las luces de la nave! 40 niveles.",
+    "fr": "Chaque bouton bascule aussi ses voisins. Éteins toute la fusée ! 40 niveaux.",
+    "pt": "Cada botão vira os vizinhos também. Apague todas as luzes da nave! 40 fases.",
+    "ru": "Каждая кнопка переключает и соседей. Погаси весь корабль! 40 уровней.",
+    "de": "Jeder Knopf schaltet auch die Nachbarn. Mach alle Lichter aus! 40 Level."
+  }
+}

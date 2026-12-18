@@ -1,0 +1,20 @@
+{
+  "id": "tennis-duel",
+  "v": 1,
+  "order": 114,
+  "type": "SPORT",
+  "added": "2026-12-18",
+  "bg": "#1d4f7a",
+  "icon": "🎾",
+  "names": { "he": "טניס חיות", "en": "Animal Tennis", "ar": "تنس الحيوانات", "es": "Tenis Animal", "fr": "Tennis des Animaux", "pt": "Tênis dos Bichos", "ru": "Звериный теннис", "de": "Tier-Tennis" },
+  "descs": {
+    "he": "ארנבונה מול שועל: תזמנו את החבטה, הרימו לוב וחבטו סמאש. נגד המחשב או חבר.",
+    "en": "Bunny vs fox: time your swing, lob high and smash! Against the computer or a friend.",
+    "ar": "أرنبة ضد ثعلب: وقّت ضربتك، ارفع الكرة واضرب ساحقة! ضد الكمبيوتر أو صديق.",
+    "es": "Conejita contra zorro: calcula el golpe, haz globos y remata. Contra la compu o un amigo.",
+    "fr": "Lapine contre renard : frappe au bon moment, lobe et smashe ! Contre l'ordi ou un ami.",
+    "pt": "Coelhinha contra raposa: acerte o tempo, dê balões e smashes! Contra o PC ou um amigo.",
+    "ru": "Зайка против лиса: бей вовремя, подкручивай свечи и смэши! С компьютером или другом.",
+    "de": "Häschen gegen Fuchs: triff im richtigen Moment, lobbe und schmettere! Gegen PC oder Freund."
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "id": "water-jugs",
+  "v": 1,
+  "order": 133,
+  "type": "PUZZLE",
+  "added": "2026-12-18",
+  "bg": "#cfeaff",
+  "icon": "🫗",
+  "names": {
+    "he": "מזיגה מדויקת",
+    "en": "Perfect Pour",
+    "ar": "الصبّ الدقيق",
+    "es": "Vertido Perfecto",
+    "fr": "Versage Parfait",
+    "pt": "Despejo Perfeito",
+    "ru": "Точная заливка",
+    "de": "Genau Gegossen"
+  },
+  "descs": {
+    "he": "מלא, רוקן ומזוג בין כדים כדי למדוד בדיוק את הכמות. 30 שלבים.",
+    "en": "Fill, empty and pour between jugs to measure the exact amount. 30 levels.",
+    "ar": "املأ وأفرغ واسكب بين الأباريق لتقيس الكمية بالضبط. 30 مرحلة.",
+    "es": "Llena, vacía y vierte entre jarras para medir la cantidad exacta. 30 niveles.",
+    "fr": "Remplis, vide et verse entre les cruches pour mesurer pile la quantité. 30 niveaux.",
+    "pt": "Encha, esvazie e despeje entre jarras para medir a quantidade exata. 30 fases.",
+    "ru": "Наливай, выливай и переливай, чтобы отмерить точное количество. 30 уровней.",
+    "de": "Füllen, leeren, umgießen: Miss genau die richtige Menge ab. 30 Level."
+  }
+}

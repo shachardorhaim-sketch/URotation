@@ -1,0 +1,29 @@
+{
+  "id": "crazy-eights",
+  "v": 1,
+  "order": 108,
+  "type": "STRATEGY",
+  "added": "2026-12-18",
+  "bg": "#2a1a66",
+  "icon": "🃏",
+  "names": {
+    "he": "שמיניות משוגעות",
+    "en": "Crazy Eights",
+    "ar": "الثمانيات المجنونة",
+    "es": "Ochos Locos",
+    "fr": "Huit Fous",
+    "pt": "Oitos Malucos",
+    "ru": "Сумасшедшие восьмёрки",
+    "de": "Verrückte Achten"
+  },
+  "descs": {
+    "he": "משחק קלפים: אותה צורה או אותו מספר, וה-8 משנה הכול! נגד 1–3 מחשבים",
+    "en": "Card game: match the suit or the number, and the 8 changes everything! Vs 1–3 computers",
+    "ar": "لعبة ورق: طابق الشكل أو الرقم، والرقم 8 يغيّر كل شيء! ضد 1–3 أجهزة",
+    "es": "Juego de cartas: mismo palo o mismo número, ¡y el 8 lo cambia todo! Contra 1–3 compus",
+    "fr": "Jeu de cartes : même couleur ou même nombre, et le 8 change tout ! Contre 1 à 3 ordis",
+    "pt": "Jogo de cartas: mesmo naipe ou mesmo número, e o 8 muda tudo! Contra 1–3 computadores",
+    "ru": "Карточная игра: та же масть или число, а восьмёрка меняет всё! Против 1–3 компьютеров",
+    "de": "Kartenspiel: gleiche Farbe oder Zahl – und die 8 ändert alles! Gegen 1–3 Computer"
+  }
+}

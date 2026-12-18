@@ -1,0 +1,29 @@
+{
+  "id": "kite-flyer",
+  "v": 1,
+  "order": 123,
+  "type": "CASUAL",
+  "added": "2026-12-18",
+  "bg": "#4fb6ff",
+  "icon": "🪁",
+  "names": {
+    "he": "עפיפון בחוף",
+    "en": "Beach Kite Flyer",
+    "ar": "طائرة ورقية على الشاطئ",
+    "es": "Cometa en la Playa",
+    "fr": "Cerf-volant à la Plage",
+    "pt": "Pipa na Praia",
+    "ru": "Воздушный змей на пляже",
+    "de": "Drachen am Strand"
+  },
+  "descs": {
+    "he": "משוך ושחרר את החוט ורוץ על החול כדי להעיף את העפיפון אל הכוכבים, הרחק מדקלים ושחפים.",
+    "en": "Pull the string and run on the sand to fly your kite to the stars, away from palms and gulls.",
+    "ar": "اسحب الخيط وأرخِه واركض على الرمل لتطير طائرتك نحو النجوم بعيداً عن النخيل والنوارس.",
+    "es": "Tira del hilo y corre por la arena para llevar tu cometa a las estrellas sin chocar.",
+    "fr": "Tire le fil et cours sur le sable pour mener ton cerf-volant jusqu'aux étoiles.",
+    "pt": "Puxe a linha e corra na areia para levar a pipa até as estrelas sem bater.",
+    "ru": "Тяни и отпускай нитку, бегай по песку и веди змея к звёздам, мимо пальм и чаек.",
+    "de": "Schnur ziehen und über den Sand laufen, um den Drachen zu den Sternen zu lenken."
+  }
+}

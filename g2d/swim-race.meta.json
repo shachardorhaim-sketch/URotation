@@ -1,0 +1,20 @@
+{
+  "id": "swim-race",
+  "v": 1,
+  "order": 118,
+  "type": "SPORT",
+  "added": "2026-12-18",
+  "bg": "#1f8fd6",
+  "icon": "🏊",
+  "names": { "he": "מרוץ שחייה", "en": "Swim Race", "ar": "سباق السباحة", "es": "Carrera de Natación", "fr": "Course de Natation", "pt": "Corrida de Natação", "ru": "Заплыв", "de": "Schwimmrennen" },
+  "descs": {
+    "he": "חתרו בקצב, נשמו בזמן ועשו סלטה ליד הקיר. 3 מרוצים נגד שחייני מחשב או חבר.",
+    "en": "Stroke in rhythm, breathe on time and flip at the wall. 3 races vs computer swimmers or a friend.",
+    "ar": "جدّف بإيقاع، تنفّس في الوقت المناسب واقلب عند الجدار. 3 سباقات ضد الكمبيوتر أو صديق.",
+    "es": "Nada al ritmo, respira a tiempo y gira en la pared. 3 carreras contra la compu o un amigo.",
+    "fr": "Nage en rythme, respire au bon moment et culbute au mur. 3 courses contre l'ordi ou un ami.",
+    "pt": "Nade no ritmo, respire na hora e vire na parede. 3 provas contra o PC ou um amigo.",
+    "ru": "Греби в ритм, дыши вовремя и кувыркайся у стенки. 3 заплыва с компьютером или другом.",
+    "de": "Schwimm im Takt, atme rechtzeitig und wende an der Wand. 3 Rennen gegen PC oder Freund."
+  }
+}

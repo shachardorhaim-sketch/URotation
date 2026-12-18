@@ -1,0 +1,29 @@
+{
+  "id": "gear-works",
+  "v": 1,
+  "order": 139,
+  "type": "PUZZLE",
+  "added": "2026-12-18",
+  "bg": "#173d70",
+  "icon": "⚙️",
+  "names": {
+    "he": "סדנת הגלגלים",
+    "en": "Gear Workshop",
+    "ar": "ورشة التروس",
+    "es": "Taller de Engranajes",
+    "fr": "L'Atelier des Engrenages",
+    "pt": "Oficina de Engrenagens",
+    "ru": "Мастерская шестерёнок",
+    "de": "Zahnrad-Werkstatt"
+  },
+  "descs": {
+    "he": "הנח גלגלי שיניים כדי שהמנוע יסובב כל מכונה בכיוון ובמהירות הנכונים. 30 שלבים.",
+    "en": "Place gears so the motor spins each machine the right way and speed. 30 levels.",
+    "ar": "ضع التروس ليدير المحرك كل آلة بالاتجاه والسرعة الصحيحين. 30 مرحلة.",
+    "es": "Coloca engranajes para que el motor gire cada máquina en el sentido y velocidad justos.",
+    "fr": "Place des engrenages pour que le moteur fasse tourner chaque machine au bon sens et tempo.",
+    "pt": "Coloque engrenagens para o motor girar cada máquina na direção e velocidade certas.",
+    "ru": "Ставь шестерёнки, чтобы мотор крутил машины в нужную сторону и с нужной скоростью.",
+    "de": "Setz Zahnräder, damit der Motor jede Maschine richtig herum und schnell genug dreht."
+  }
+}

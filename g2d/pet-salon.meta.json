@@ -1,0 +1,29 @@
+{
+  "id": "pet-salon",
+  "v": 1,
+  "order": 142,
+  "type": "CASUAL",
+  "added": "2026-12-18",
+  "bg": "#ffd0de",
+  "icon": "🐩",
+  "names": {
+    "he": "מספרת חמודים",
+    "en": "Cuddle Salon",
+    "ar": "صالون الحيوانات اللطيفة",
+    "es": "Salón Mimoso",
+    "fr": "Le Salon Câlin",
+    "pt": "Salão Fofura",
+    "ru": "Салон для пушистиков",
+    "de": "Kuschel-Salon"
+  },
+  "descs": {
+    "he": "רחוץ, ייבש, הברש וקשט כלבים וחתולים לפי מה שהם רוצים. טיפים קונים קישוטים חדשים.",
+    "en": "Wash, dry, brush and style dogs and cats the way they wish. Tips buy new styles.",
+    "ar": "اغسل وجفف ومشّط وزيّن الكلاب والقطط كما تحب. البقشيش يشتري زينة جديدة.",
+    "es": "Lava, seca, cepilla y adorna perros y gatos como deseen. Las propinas compran adornos.",
+    "fr": "Lave, sèche, brosse et décore chiens et chats comme ils veulent. Les pourboires paient.",
+    "pt": "Lave, seque, escove e enfeite cães e gatos do jeito que querem. Gorjetas compram enfeites.",
+    "ru": "Мой, суши, расчёсывай и наряжай собак и кошек. На чаевые — новые украшения.",
+    "de": "Wasch, föhn, bürste und schmück Hunde und Katzen nach Wunsch. Trinkgeld kauft Neues."
+  }
+}

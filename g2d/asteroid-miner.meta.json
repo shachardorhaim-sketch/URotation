@@ -1,0 +1,20 @@
+{
+  "id": "asteroid-miner",
+  "v": 1,
+  "order": 126,
+  "type": "ARCADE",
+  "added": "2026-12-18",
+  "bg": "#0b0f2e",
+  "icon": "☄️",
+  "names": { "he": "כורה האסטרואידים", "en": "Asteroid Miner", "ar": "عامل مناجم الكويكبات", "es": "Minero de Asteroides", "fr": "Mineur d’Astéroïdes", "pt": "Minerador de Asteroides", "ru": "Шахтёр астероидов", "de": "Asteroiden-Kumpel" },
+  "descs": {
+    "he": "גרור גבישים בקרן משיכה לתחנת החלל, התחמק מסלעים ושדרג את הספינה בין אזורים.",
+    "en": "Tow crystals to the space station with a tractor beam, dodge rocks and upgrade your ship.",
+    "ar": "اسحب البلورات بشعاع الجذب إلى المحطة، تفادَ الصخور وطوّر سفينتك بين القطاعات.",
+    "es": "Lleva cristales a la estación con un rayo tractor, esquiva rocas y mejora tu nave.",
+    "fr": "Remorque des cristaux jusqu’à la station, évite les rochers et améliore ton vaisseau.",
+    "pt": "Reboque cristais até a estação com um raio trator, desvie de pedras e melhore a nave.",
+    "ru": "Тащи кристаллы лучом на станцию, уворачивайся от камней и улучшай корабль.",
+    "de": "Zieh Kristalle mit dem Traktorstrahl zur Station, weich Steinen aus, rüste dein Schiff auf."
+  }
+}

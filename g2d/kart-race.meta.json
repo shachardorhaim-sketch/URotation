@@ -1,0 +1,20 @@
+{
+  "id": "kart-race",
+  "v": 1,
+  "order": 117,
+  "type": "SPORT",
+  "added": "2026-12-18",
+  "bg": "#3c8c34",
+  "icon": "🏎️",
+  "names": { "he": "מרוץ קארטינג", "en": "Kart Race", "ar": "سباق الكارتينغ", "es": "Carrera de Karts", "fr": "Course de Karts", "pt": "Corrida de Kart", "ru": "Картинг", "de": "Kartrennen" },
+  "descs": {
+    "he": "3 הקפות ב-4 מסלולים צבעוניים נגד 3 נהגי מחשב. תפסו טורבו והאטו בפניות! גם לשניים.",
+    "en": "3 laps on 4 colorful tracks vs 3 computer drivers. Grab boosts, brake for turns! 2 players too.",
+    "ar": "3 لفات في 4 حلبات ملونة ضد 3 سائقين. التقط الدفعات وخفف في المنعطفات! وللاعبَين أيضاً.",
+    "es": "3 vueltas en 4 pistas de colores contra 3 pilotos. ¡Coge turbos y frena en las curvas! También a dos.",
+    "fr": "3 tours sur 4 circuits colorés contre 3 pilotes. Prends les turbos, freine aux virages ! Aussi à deux.",
+    "pt": "3 voltas em 4 pistas coloridas contra 3 pilotos. Pegue turbos e freie nas curvas! Também a dois.",
+    "ru": "3 круга на 4 ярких трассах против 3 гонщиков. Лови турбо и тормози в поворотах! Можно вдвоём.",
+    "de": "3 Runden auf 4 bunten Strecken gegen 3 Fahrer. Hol dir Turbo, brems vor Kurven! Auch zu zweit."
+  }
+}

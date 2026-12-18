@@ -1,0 +1,29 @@
+{
+  "id": "skate-park",
+  "v": 1,
+  "order": 122,
+  "type": "SPORT",
+  "added": "2026-12-18",
+  "bg": "#ffcf7a",
+  "icon": "🛹",
+  "names": {
+    "he": "סקייטפארק: קומבו!",
+    "en": "Skate Park Combo!",
+    "ar": "حديقة التزلج: كومبو!",
+    "es": "¡Skatepark Combo!",
+    "fr": "Skatepark Combo !",
+    "pt": "Skatepark Combo!",
+    "ru": "Скейт-парк: комбо!",
+    "de": "Skatepark-Combo!"
+  },
+  "descs": {
+    "he": "קפוץ, הסתובב וגלוש על מעקות — שרשר טריקים לקומבו ענק ב-90 שניות ופתח קרשים חדשים.",
+    "en": "Jump, flip and grind — chain tricks into huge combos in 90 seconds and unlock boards.",
+    "ar": "اقفز وتشقلب وانزلق على الحواجز — اصنع كومبو ضخماً في 90 ثانية وافتح ألواحاً جديدة.",
+    "es": "Salta, gira y haz grind: encadena trucos en 90 segundos y desbloquea tablas.",
+    "fr": "Sauts, flips et grinds : enchaîne les figures en 90 s et débloque des planches.",
+    "pt": "Pule, gire e deslize nos corrimãos: encadeie manobras em 90 segundos e libere skates novos.",
+    "ru": "Прыгай, крути сальто и скользи по перилам — собирай комбо за 90 секунд и открывай доски.",
+    "de": "Springen, Flips, Grinds — Tricks in 90 Sekunden verketten und Boards freischalten."
+  }
+}

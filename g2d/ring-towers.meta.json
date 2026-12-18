@@ -1,0 +1,29 @@
+{
+  "id": "ring-towers",
+  "v": 1,
+  "order": 132,
+  "type": "PUZZLE",
+  "added": "2026-12-18",
+  "bg": "#f3d2a6",
+  "icon": "🗼",
+  "names": {
+    "he": "מגדלי הטבעות",
+    "en": "Ring Towers",
+    "ar": "أبراج الحلقات",
+    "es": "Torres de Anillos",
+    "fr": "Tours d’anneaux",
+    "pt": "Torres de Argolas",
+    "ru": "Башни колец",
+    "de": "Ringtürme"
+  },
+  "descs": {
+    "he": "העבר את מגדל הטבעות לכוכב — אף פעם לא גדולה על קטנה. 3 עד 8 טבעות.",
+    "en": "Move the ring tower to the star — never big on small. 3 to 8 rings, 3 or 4 pegs.",
+    "ar": "انقل برج الحلقات إلى النجمة — لا كبيرة فوق صغيرة. من 3 إلى 8 حلقات.",
+    "es": "Lleva la torre de anillos a la estrella, nunca grande sobre pequeño. De 3 a 8 anillos.",
+    "fr": "Déplace la tour d’anneaux vers l’étoile, jamais un grand sur un petit. 3 à 8 anneaux.",
+    "pt": "Leve a torre de argolas até a estrela, nunca grande sobre pequena. De 3 a 8 argolas.",
+    "ru": "Перенеси башню колец к звезде — большое на малое нельзя. От 3 до 8 колец.",
+    "de": "Bring den Ringturm zum Stern – nie groß auf klein. 3 bis 8 Ringe."
+  }
+}

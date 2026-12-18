@@ -1,0 +1,29 @@
+{
+  "id": "marble-tilt",
+  "v": 1,
+  "order": 136,
+  "type": "PUZZLE",
+  "added": "2026-12-18",
+  "bg": "#1e1638",
+  "icon": "🟣",
+  "names": {
+    "he": "מגש הגולות",
+    "en": "Marble Tray",
+    "ar": "صينية الكرات",
+    "es": "La Bandeja de Canicas",
+    "fr": "Le Plateau à Billes",
+    "pt": "A Bandeja de Bolinhas",
+    "ru": "Поднос с шариками",
+    "de": "Das Murmeltablett"
+  },
+  "descs": {
+    "he": "הטה את המגש וגלגל כל גולה לחור בצבע שלה — בלי ליפול למערבולות! 30 שלבים.",
+    "en": "Tilt the tray to roll each marble into its own color hole — dodge the whirlpools! 30 levels.",
+    "ar": "أمِل الصينية لتدحرج كل كرة إلى حفرة بلونها — وتجنّب الدوامات! 30 مرحلة.",
+    "es": "Inclina la bandeja para llevar cada canica a su agujero de color. ¡Evita los remolinos!",
+    "fr": "Penche le plateau pour rouler chaque bille dans son trou de couleur. Évite les tourbillons !",
+    "pt": "Incline a bandeja e leve cada bolinha ao buraco da sua cor. Fuja dos redemoinhos!",
+    "ru": "Наклоняй поднос и закатывай шарики в лунки своего цвета, избегая воронок! 30 уровней.",
+    "de": "Kipp das Tablett und roll jede Murmel ins Loch ihrer Farbe — weich den Strudeln aus!"
+  }
+}
