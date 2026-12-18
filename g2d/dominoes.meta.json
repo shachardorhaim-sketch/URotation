@@ -1,0 +1,20 @@
+{
+  "id": "dominoes",
+  "v": 1,
+  "order": 107,
+  "type": "STRATEGY",
+  "added": "2026-12-18",
+  "bg": "#0d3b2c",
+  "icon": "🔢",
+  "names": { "he": "דומינו", "en": "Dominoes", "ar": "الدومينو", "es": "Dominó", "fr": "Dominos", "pt": "Dominó", "ru": "Домино", "de": "Domino" },
+  "descs": {
+    "he": "דומינו דאבל-שש קלאסי: מתאימים מספרים, חוסמים יריבים ומגיעים ראשונים ל-100.",
+    "en": "Classic double-six dominoes: match numbers, block rivals and be first to 100.",
+    "ar": "دومينو كلاسيكي حتى ستة: طابق الأرقام وأغلق على خصومك واصل أولاً إلى 100.",
+    "es": "Dominó clásico doble seis: empareja números, tranca rivales y llega primero a 100.",
+    "fr": "Dominos double-six : associe les chiffres, bloque tes rivaux, sois le premier à 100.",
+    "pt": "Dominó clássico duplo-seis: combine números, tranque rivais e chegue primeiro a 100.",
+    "ru": "Классическое домино дубль-шесть: подбирай числа, блокируй соперников, набери 100.",
+    "de": "Klassisches Domino Doppel-Sechs: Zahlen anlegen, Gegner blockieren, zuerst 100."
+  }
+}

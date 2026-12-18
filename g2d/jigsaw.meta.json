@@ -1,0 +1,29 @@
+{
+  "id": "jigsaw",
+  "v": 1,
+  "order": 134,
+  "type": "PUZZLE",
+  "added": "2026-12-18",
+  "bg": "#22473a",
+  "icon": "🧩",
+  "names": {
+    "he": "פאזל",
+    "en": "Jigsaw",
+    "ar": "أحجية الصور",
+    "es": "Rompecabezas",
+    "fr": "Puzzle",
+    "pt": "Quebra-Cabeça",
+    "ru": "Пазл",
+    "de": "Puzzle"
+  },
+  "descs": {
+    "he": "גרור חלקי פאזל אמיתיים למקום והרכב תמונות צבעוניות — מ-12 ועד 100 חלקים!",
+    "en": "Drag real jigsaw pieces into place and build colorful pictures — from 12 up to 100 pieces!",
+    "ar": "اسحب قطع الأحجية إلى مكانها وكوّن صورًا ملوّنة — من 12 إلى 100 قطعة!",
+    "es": "Arrastra piezas de verdad a su sitio y arma dibujos de colores, ¡de 12 a 100 piezas!",
+    "fr": "Glisse les pièces à leur place et reconstitue des images colorées, de 12 à 100 pièces !",
+    "pt": "Arraste as peças para o lugar e monte imagens coloridas — de 12 até 100 peças!",
+    "ru": "Перетаскивай детали на место и собирай яркие картинки — от 12 до 100 деталей!",
+    "de": "Zieh echte Puzzleteile an ihren Platz und bau bunte Bilder — von 12 bis 100 Teilen!"
+  }
+}

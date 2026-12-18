@@ -1,0 +1,29 @@
+{
+  "id": "shadow-match",
+  "v": 1,
+  "order": 140,
+  "type": "CASUAL",
+  "added": "2026-12-18",
+  "bg": "#1d1430",
+  "icon": "🎭",
+  "names": {
+    "he": "תיאטרון הצללים",
+    "en": "Shadow Theater",
+    "ar": "مسرح الظلال",
+    "es": "Teatro de Sombras",
+    "fr": "Théâtre d'Ombres",
+    "pt": "Teatro de Sombras",
+    "ru": "Театр теней",
+    "de": "Schattentheater"
+  },
+  "descs": {
+    "he": "סובב צורה תלת־ממדית עד שהצל שלה מתאים לקו על הקיר. שלושה מצבים.",
+    "en": "Turn a 3D shape until its shadow fits the outline on the wall. Three modes.",
+    "ar": "أدِر شكلاً ثلاثي الأبعاد حتى يطابق ظله الخط على الجدار. ثلاثة أوضاع.",
+    "es": "Gira una figura 3D hasta que su sombra encaje en el contorno de la pared. 3 modos.",
+    "fr": "Tourne une forme 3D jusqu'à ce que son ombre colle au contour du mur. 3 modes.",
+    "pt": "Gire uma forma 3D até a sombra encaixar no contorno da parede. Três modos.",
+    "ru": "Поворачивай объёмную фигуру, пока её тень не совпадёт с контуром. Три режима.",
+    "de": "Dreh eine 3D-Figur, bis ihr Schatten in den Umriss an der Wand passt. Drei Modi."
+  }
+}

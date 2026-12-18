@@ -1,0 +1,20 @@
+{
+  "id": "star-jumpers",
+  "v": 1,
+  "order": 110,
+  "type": "STRATEGY",
+  "added": "2026-12-18",
+  "bg": "#140f33",
+  "icon": "⭐",
+  "names": { "he": "קופצי הכוכב", "en": "Star Jumpers", "ar": "قافزو النجمة", "es": "Saltarines Estelares", "fr": "Les Sauteurs Étoilés", "pt": "Saltadores da Estrela", "ru": "Звёздные прыгуны", "de": "Sternhüpfer" },
+  "descs": {
+    "he": "קפוץ מעל כולם בשרשראות ארוכות והבא את 10 הקופצים שלך לקצה השני של הכוכב!",
+    "en": "Chain long jumps over everyone and bring your 10 jumpers to the far point of the star!",
+    "ar": "اقفز فوق الجميع بسلاسل طويلة وأوصل قافزيك العشرة إلى الطرف الآخر من النجمة!",
+    "es": "¡Encadena saltos sobre todos y lleva tus 10 saltarines a la otra punta de la estrella!",
+    "fr": "Enchaîne les sauts par-dessus tout le monde et mène tes 10 sauteurs à l'autre pointe !",
+    "pt": "Encadeie saltos sobre todos e leve seus 10 saltadores à outra ponta da estrela!",
+    "ru": "Прыгай цепочками через всех и приведи 10 прыгунов в дальний луч звезды!",
+    "de": "Spring in langen Ketten über alle und bring deine 10 Hüpfer zur anderen Sternspitze!"
+  }
+}

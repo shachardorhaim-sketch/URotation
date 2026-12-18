@@ -1,0 +1,29 @@
+{
+  "id": "quiet-library",
+  "v": 1,
+  "order": 146,
+  "type": "FUNNY",
+  "added": "2026-12-18",
+  "bg": "#3a2850",
+  "icon": "🤫",
+  "names": {
+    "he": "ששש! הספרייה",
+    "en": "Shhh! The Library",
+    "ar": "هسس! المكتبة",
+    "es": "¡Shhh! La Biblioteca",
+    "fr": "Chut ! La Bibliothèque",
+    "pt": "Shhh! A Biblioteca",
+    "ru": "Тсс! Библиотека",
+    "de": "Pssst! Die Bibliothek"
+  },
+  "descs": {
+    "he": "השתק ילדים פטפטנים, החזר ספרים ותפוס את התוכי הבורח לפני שמד הרעש מתמלא!",
+    "en": "Shush chatty kids, shelve books and catch the runaway parrot before the noise meter fills!",
+    "ar": "أسكِت الأطفال، أعِد الكتب وامسك الببغاء الهارب قبل أن يمتلئ مقياس الضجيج!",
+    "es": "Calla a los niños, guarda los libros y atrapa al loro antes de que suba el ruido.",
+    "fr": "Fais taire les bavards, range les livres et attrape le perroquet avant le vacarme !",
+    "pt": "Silencie as crianças, guarde os livros e pegue o papagaio antes que o barulho encha!",
+    "ru": "Успокой болтунов, расставь книги и поймай попугая, пока шум не зашкалил!",
+    "de": "Bring Quasselkinder zum Schweigen, räum Bücher ein und fang den Papagei!"
+  }
+}

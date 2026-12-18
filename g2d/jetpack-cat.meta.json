@@ -1,0 +1,20 @@
+{
+  "id": "jetpack-cat",
+  "v": 1,
+  "order": 124,
+  "type": "ARCADE",
+  "added": "2026-12-18",
+  "bg": "#1d2a55",
+  "icon": "🐱",
+  "names": { "he": "חתול סילון", "en": "Jetpack Cat", "ar": "القط النفّاث", "es": "Gato a reacción", "fr": "Chat à réaction", "pt": "Gato a Jato", "ru": "Кот на реактивном ранце", "de": "Düsenkatze" },
+  "descs": {
+    "he": "טוס עם חתול ותרמיל סילון מעל העיר, אסוף דגים לדלק והתחמק מיונים ורחפנים.",
+    "en": "Fly a jetpack cat over the city, grab fish for fuel and dodge pigeons and drones.",
+    "ar": "حلّق بقط ذي حقيبة نفاثة فوق المدينة، اجمع السمك للوقود وتفادَ الحمام والمسيّرات.",
+    "es": "Vuela con un gato a reacción sobre la ciudad, atrapa peces y esquiva palomas y drones.",
+    "fr": "Vole avec un chat à réaction au-dessus de la ville, attrape des poissons, évite les drones.",
+    "pt": "Voe com um gato a jato pela cidade, pegue peixes e desvie de pombos e drones.",
+    "ru": "Лети с котом на ранце над городом, лови рыбу для топлива и уворачивайся от дронов.",
+    "de": "Flieg mit der Düsenkatze über die Stadt, fang Fische und weiche Tauben und Drohnen aus."
+  }
+}

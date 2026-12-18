@@ -1,0 +1,29 @@
+{
+  "id": "snow-cabin",
+  "v": 1,
+  "order": 153,
+  "type": "SURVIVAL",
+  "added": "2026-12-18",
+  "bg": "#0c1640",
+  "icon": "🛖",
+  "names": {
+    "he": "בקתה בסופת שלג",
+    "en": "Snowstorm Cabin",
+    "ar": "كوخ العاصفة الثلجية",
+    "es": "Cabaña en la Nevada",
+    "fr": "Le Chalet sous la Neige",
+    "pt": "Cabana na Nevasca",
+    "ru": "Домик в метель",
+    "de": "Hütte im Schneesturm"
+  },
+  "descs": {
+    "he": "סופת שלג בחוץ! חטוב עצים לאח, סתום פרצות רוח, בשל מרק ושמור על החום עד הבוקר",
+    "en": "A snowstorm outside! Chop wood for the fire, seal drafts, cook soup and stay warm till morning",
+    "ar": "عاصفة ثلجية! اقطع الحطب للموقد، سدّ تيارات الهواء، اطهُ الحساء وابقَ دافئاً حتى الصباح",
+    "es": "¡Nevada afuera! Corta leña, tapa corrientes, cocina sopa y no pases frío hasta la mañana",
+    "fr": "Tempête de neige ! Coupe du bois, bouche les courants d’air, fais la soupe, tiens chaud jusqu’au matin",
+    "pt": "Nevasca lá fora! Corte lenha, tape correntes de ar, faça sopa e fique quentinho até de manhã",
+    "ru": "За окном метель! Руби дрова, заделывай щели, вари суп и грейся до самого утра",
+    "de": "Schneesturm draußen! Holz hacken, Luftzüge abdichten, Suppe kochen und bis morgens warm bleiben"
+  }
+}

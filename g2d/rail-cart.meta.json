@@ -1,0 +1,20 @@
+{
+  "id": "rail-cart",
+  "v": 1,
+  "order": 125,
+  "type": "ARCADE",
+  "added": "2026-12-18",
+  "bg": "#1a1022",
+  "icon": "⛏️",
+  "names": { "he": "עגלת המכרה", "en": "Mine Cart Rush", "ar": "عربة المنجم", "es": "Vagoneta Minera", "fr": "Wagonnet Express", "pt": "Vagonete da Mina", "ru": "Вагонетка в шахте", "de": "Lorenflitzer" },
+  "descs": {
+    "he": "סע בעגלת מכרה: קפוץ מעל בורות, התכופף, בחר מסילה בצמתים ואסוף יהלומים. 20 שלבים.",
+    "en": "Ride a mine cart: jump gaps, duck beams, pick tracks at junctions and grab gems. 20 levels.",
+    "ar": "اركب عربة المنجم: اقفز فوق الحفر وانحنِ واختر السكة واجمع الجواهر. 20 مرحلة.",
+    "es": "Viaja en vagoneta: salta huecos, agáchate, elige vía en los cruces y junta gemas. 20 niveles.",
+    "fr": "Roule en wagonnet : saute les trous, baisse-toi, choisis ta voie et prends les gemmes.",
+    "pt": "Ande de vagonete: pule buracos, abaixe-se, escolha o trilho e pegue joias. 20 fases.",
+    "ru": "Мчись на вагонетке: прыгай через ямы, пригибайся, выбирай путь и собирай кристаллы.",
+    "de": "Fahr mit der Lore: spring über Lücken, duck dich, wähl Gleise und sammle Edelsteine."
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "id": "island-bridges",
+  "v": 1,
+  "order": 138,
+  "type": "PUZZLE",
+  "added": "2026-12-18",
+  "bg": "#0d6f9e",
+  "icon": "🏝️",
+  "names": {
+    "he": "איי הגשרים",
+    "en": "Bridge Islands",
+    "ar": "جزر الجسور",
+    "es": "Islas y Puentes",
+    "fr": "Les Îles aux Ponts",
+    "pt": "Ilhas e Pontes",
+    "ru": "Острова и мосты",
+    "de": "Brückeninseln"
+  },
+  "descs": {
+    "he": "חבר את האיים בגשרים לפי המספרים, בלי הצלבות, עד שכולם מחוברים. 40 שלבים!",
+    "en": "Link the islands with bridges to match their numbers, with no crossings. 40 levels!",
+    "ar": "صِل الجزر بالجسور حسب الأرقام، دون تقاطع، حتى تتصل كلها. 40 مرحلة!",
+    "es": "Une las islas con puentes según sus números, sin cruces, hasta conectarlas todas.",
+    "fr": "Relie les îles par des ponts selon leurs nombres, sans croisement, jusqu'à tout connecter.",
+    "pt": "Ligue as ilhas com pontes conforme os números, sem cruzar, até todas se conectarem.",
+    "ru": "Соедини острова мостами по их числам без пересечений, чтобы связать все. 40 уровней!",
+    "de": "Verbinde die Inseln mit Brücken passend zu ihren Zahlen, ohne Kreuzungen. 40 Level!"
+  }
+}

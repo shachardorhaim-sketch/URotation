@@ -1,0 +1,29 @@
+{
+  "id": "knight-tour",
+  "v": 1,
+  "order": 137,
+  "type": "PUZZLE",
+  "added": "2026-12-18",
+  "bg": "#5aa84e",
+  "icon": "🐴",
+  "names": {
+    "he": "הסוס הקופץ",
+    "en": "Hop the Pony",
+    "ar": "المهر القافز",
+    "es": "El Poni Saltarín",
+    "fr": "Le Poney Sauteur",
+    "pt": "O Pônei Saltador",
+    "ru": "Прыгучий пони",
+    "de": "Das Springpony"
+  },
+  "descs": {
+    "he": "קפוץ עם הסוס בצורת ר' ובקר בכל משבצת בגן פעם אחת בדיוק. 25 שלבים!",
+    "en": "Hop the pony in L-shaped jumps and visit every garden square exactly once. 25 levels!",
+    "ar": "اقفز بالمهر قفزات على شكل L وزُر كل مربع في الحديقة مرة واحدة فقط. 25 مرحلة!",
+    "es": "Salta con el poni en forma de L y visita cada casilla del jardín una sola vez. ¡25 niveles!",
+    "fr": "Fais sauter le poney en L et visite chaque case du jardin une seule fois. 25 niveaux !",
+    "pt": "Pule com o pônei em L e visite cada casa do jardim só uma vez. 25 fases!",
+    "ru": "Прыгай пони буквой «Г» и побывай на каждой клетке сада ровно один раз. 25 уровней!",
+    "de": "Spring mit dem Pony im L und besuche jedes Gartenfeld genau einmal. 25 Level!"
+  }
+}

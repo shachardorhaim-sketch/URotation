@@ -1,0 +1,29 @@
+{
+  "id": "curling",
+  "v": 1,
+  "order": 119,
+  "type": "SPORT",
+  "added": "2026-12-18",
+  "bg": "#14264a",
+  "icon": "🥌",
+  "names": {
+    "he": "קרלינג: אבני הקרח",
+    "en": "Ice Stones Curling",
+    "ar": "كيرلنغ أحجار الجليد",
+    "es": "Curling de Piedras de Hielo",
+    "fr": "Curling des Pierres de Glace",
+    "pt": "Curling das Pedras de Gelo",
+    "ru": "Кёрлинг: ледяные камни",
+    "de": "Eisstein-Curling"
+  },
+  "descs": {
+    "he": "כוון, בחר כוח וסיבוב, וטאטא כדי שהאבן תעצור הכי קרוב למרכז. מול המחשב או חבר!",
+    "en": "Aim, set power and spin, and sweep your stone to the center. Vs the computer or a friend!",
+    "ar": "صوّب واختر القوة والدوران واكنس ليتوقف حجرك قرب المركز. ضد الكمبيوتر أو صديق!",
+    "es": "Apunta, elige fuerza y efecto y barre tu piedra al centro. ¡Contra la compu o un amigo!",
+    "fr": "Vise, dose force et effet, et balaie ta pierre vers le centre. Contre l'ordi ou un ami !",
+    "pt": "Mire, escolha força e efeito e varra a pedra até o centro. Contra o PC ou um amigo!",
+    "ru": "Целься, выбирай силу и вращение и три лёд до центра. Против компьютера или друга!",
+    "de": "Zielen, Kraft und Drall wählen und den Stein zur Mitte wischen. Gegen PC oder Freunde!"
+  }
+}

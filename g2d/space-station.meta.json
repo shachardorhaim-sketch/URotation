@@ -1,0 +1,20 @@
+{
+  "id": "space-station",
+  "v": 1,
+  "order": 150,
+  "type": "SIMULATION",
+  "added": "2026-12-18",
+  "bg": "#0a0f2e",
+  "icon": "🛰️",
+  "names": { "he": "תחנת נובה", "en": "Nova Station", "ar": "محطة نوفا", "es": "Estación Nova", "fr": "Station Nova", "pt": "Estação Nova", "ru": "Станция «Нова»", "de": "Station Nova" },
+  "descs": {
+    "he": "אזן חשמל, חמצן, אוכל ומצב רוח, תקן תקלות, עגון חלליות ושרוד 30 יום בחלל.",
+    "en": "Balance power, oxygen, food and mood, fix breakdowns, dock ships and last 30 days.",
+    "ar": "وازن الكهرباء والأكسجين والطعام والمزاج، أصلح الأعطال واصمد 30 يوماً في الفضاء.",
+    "es": "Equilibra energía, oxígeno, comida y ánimo, repara averías y aguanta 30 días.",
+    "fr": "Équilibre énergie, oxygène, nourriture et moral, répare et tiens 30 jours.",
+    "pt": "Equilibre energia, oxigênio, comida e humor, conserte falhas e aguente 30 dias.",
+    "ru": "Следи за энергией, кислородом, едой и настроением, чини поломки и продержись 30 дней.",
+    "de": "Halte Strom, Sauerstoff, Essen und Laune im Gleichgewicht und überlebe 30 Tage."
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "id": "ladders-slides",
+  "v": 1,
+  "order": 106,
+  "type": "CASUAL",
+  "added": "2026-12-18",
+  "bg": "#8fd8ff",
+  "icon": "🛝",
+  "names": { "he": "סולמות ומגלשות", "en": "Ladders & Slides", "ar": "سلالم وزحاليق", "es": "Escaleras y Toboganes", "fr": "Échelles et Toboggans", "pt": "Escadas e Escorregadores", "ru": "Лесенки и горки", "de": "Leitern und Rutschen" },
+  "descs": {
+    "he": "מרוץ קוביות בגן שעשועים: מטפסים בסולמות וגולשים במגלשות עד 100. משחק מזל ל-2–4.",
+    "en": "A dice race in the playground: climb ladders, zoom down slides, reach 100. Luck for 2–4.",
+    "ar": "سباق نرد في الملعب: اصعد السلالم وانزلق حتى 100. لعبة حظ لـ2–4.",
+    "es": "Carrera de dados en el parque: sube escaleras, baja toboganes y llega al 100. De 2 a 4.",
+    "fr": "Course de dés au parc : grimpe, glisse et atteins 100. Jeu de chance pour 2 à 4.",
+    "pt": "Corrida de dados no parquinho: suba escadas, desça escorregadores até 100. De 2 a 4.",
+    "ru": "Гонка на кубиках на площадке: лесенки вверх, горки вниз, до 100. Удача для 2–4.",
+    "de": "Würfelrennen auf dem Spielplatz: Leitern hoch, Rutschen runter bis 100. Für 2–4."
+  }
+}

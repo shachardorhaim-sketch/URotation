@@ -1,0 +1,29 @@
+{
+  "id": "field-day",
+  "v": 1,
+  "order": 121,
+  "type": "SPORT",
+  "added": "2026-12-18",
+  "bg": "#5ab4ff",
+  "icon": "🏅",
+  "names": {
+    "he": "יום ספורט",
+    "en": "Sunny Sports Day",
+    "ar": "يوم رياضي مشمس",
+    "es": "Día de Deportes",
+    "fr": "Journée Sportive",
+    "pt": "Dia de Esportes",
+    "ru": "Солнечный день спорта",
+    "de": "Sonniger Sporttag"
+  },
+  "descs": {
+    "he": "קפיצה לרוחק, כידון, משוכות וקפיצה לגובה מול 3 אתלטים — מי ייקח הכי הרבה מדליות?",
+    "en": "Long jump, javelin, hurdles and high jump vs 3 athletes — who wins the most medals?",
+    "ar": "وثب طويل ورمح وحواجز ووثب عالٍ ضد 3 رياضيين — من يجمع أكثر الميداليات؟",
+    "es": "Longitud, jabalina, vallas y altura contra 3 atletas: ¿quién gana más medallas?",
+    "fr": "Longueur, javelot, haies et hauteur contre 3 athlètes : qui aura le plus de médailles ?",
+    "pt": "Distância, dardo, barreiras e altura contra 3 atletas: quem leva mais medalhas?",
+    "ru": "Прыжки в длину и высоту, копьё и барьеры против 3 атлетов — кто соберёт больше медалей?",
+    "de": "Weitsprung, Speer, Hürden und Hochsprung gegen 3 Athleten — wer holt die meisten Medaillen?"
+  }
+}

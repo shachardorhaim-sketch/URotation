@@ -1,0 +1,29 @@
+{
+  "id": "pool-table",
+  "v": 1,
+  "order": 120,
+  "type": "SPORT",
+  "added": "2026-12-18",
+  "bg": "#1a1326",
+  "icon": "🎱",
+  "names": {
+    "he": "ביליארד: שמונה בכיס",
+    "en": "Pocket Eight Pool",
+    "ar": "بلياردو الثمانية",
+    "es": "Billar Ocho al Bolsillo",
+    "fr": "Billard Huit en Poche",
+    "pt": "Sinuca Oito na Caçapa",
+    "ru": "Бильярд: восьмёрка в лузу",
+    "de": "Acht-in-die-Tasche-Billard"
+  },
+  "descs": {
+    "he": "כוון עם קו העזר, בחר כוח והכנס את הכדורים שלך ואז את השמינייה. מול המחשב או חבר!",
+    "en": "Aim with the guide line, pot your group, then sink the 8. Vs the computer or a friend!",
+    "ar": "صوّب بخط المساعدة واختر القوة وأدخل كراتك ثم الكرة 8. ضد الكمبيوتر أو صديق!",
+    "es": "Apunta con la línea guía, mete tus bolas y luego la 8. ¡Contra la compu o un amigo!",
+    "fr": "Vise avec la ligne guide, rentre tes billes puis la 8. Contre l'ordi ou un ami !",
+    "pt": "Mire com a linha guia, encaçape suas bolas e depois a 8. Contra o PC ou um amigo!",
+    "ru": "Целься по линии, забей свои шары, а потом восьмёрку. Против компьютера или друга!",
+    "de": "Mit der Hilfslinie zielen, deine Kugeln versenken, dann die 8. Gegen PC oder Freunde!"
+  }
+}

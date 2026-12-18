@@ -1,0 +1,29 @@
+{
+  "id": "rps-arena",
+  "v": 1,
+  "order": 113,
+  "type": "FUNNY",
+  "added": "2026-12-18",
+  "bg": "#2a1450",
+  "icon": "✂️",
+  "names": {
+    "he": "זירת אבן נייר ומספריים",
+    "en": "Rock Paper Scissors Arena",
+    "ar": "ساحة حجر ورقة مقص",
+    "es": "Arena Piedra Papel Tijera",
+    "fr": "L'Arène Pierre Feuille Ciseaux",
+    "pt": "Arena Pedra Papel Tesoura",
+    "ru": "Арена Камень Ножницы Бумага",
+    "de": "Schere-Stein-Papier-Arena"
+  },
+  "descs": {
+    "he": "טורניר אבן-נייר-מספריים מול לאמה, טוסטר ומלך הגבינה. גלה את ההרגלים שלהם! גם לשניים.",
+    "en": "Rock-paper-scissors tournament vs a llama, a toaster and the Cheese King. Spot their habits!",
+    "ar": "بطولة حجر ورقة مقص ضد لاما وتوستر وملك الجبن. اكتشف عاداتهم! وللاعبَين أيضاً.",
+    "es": "Torneo de piedra, papel o tijera contra una llama, un tostador y el Rey Queso.",
+    "fr": "Tournoi pierre-feuille-ciseaux contre un lama, un grille-pain et le Roi Fromage !",
+    "pt": "Torneio de pedra, papel e tesoura contra uma lhama, uma torradeira e o Rei Queijo!",
+    "ru": "Турнир в камень-ножницы-бумагу против ламы, тостера и Сырного Короля. Разгадай их привычки!",
+    "de": "Schere-Stein-Papier-Turnier gegen Lama, Toaster und Käsekönig. Durchschau sie!"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "id": "monster-maker",
+  "v": 1,
+  "order": 144,
+  "type": "FUNNY",
+  "added": "2026-12-18",
+  "bg": "#2b1a4a",
+  "icon": "👾",
+  "names": {
+    "he": "מפעל המפלצונים",
+    "en": "Monster Maker",
+    "ar": "مصنع الوحوش",
+    "es": "Fábrica de Monstruos",
+    "fr": "L’Atelier des Monstres",
+    "pt": "Fábrica de Monstrinhos",
+    "ru": "Фабрика монстриков",
+    "de": "Monsterwerkstatt"
+  },
+  "descs": {
+    "he": "בנה מפלצונים מצחיקים מעיניים, קרניים ורגליים — והם קמים לחיים ורוקדים!",
+    "en": "Build silly monsters from eyes, horns and legs — then watch them come alive and dance!",
+    "ar": "اصنع وحوشاً مضحكة من العيون والقرون والأرجل، ثم شاهدها تحيا وترقص!",
+    "es": "Crea monstruos graciosos con ojos, cuernos y patas, ¡y míralos bailar!",
+    "fr": "Fabrique des monstres rigolos avec yeux, cornes et pattes, puis fais-les danser !",
+    "pt": "Monte monstrinhos engraçados com olhos, chifres e pernas e veja-os dançar!",
+    "ru": "Собери смешного монстрика из глаз, рогов и лап — и он оживёт и затанцует!",
+    "de": "Bau lustige Monster aus Augen, Hörnern und Beinen — dann erwachen sie und tanzen!"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "id": "ludo-race",
+  "v": 1,
+  "order": 105,
+  "type": "STRATEGY",
+  "added": "2026-12-18",
+  "bg": "#173a2a",
+  "icon": "🦆",
+  "names": { "he": "ברווזונים הביתה", "en": "Duckling Dash", "ar": "البطات إلى البيت", "es": "Patitos a Casa", "fr": "Canetons à la Maison", "pt": "Patinhos para Casa", "ru": "Утята, домой!", "de": "Entchen nach Hause" },
+  "descs": {
+    "he": "מטילים קובייה ומשיטים 4 ברווזונים סביב הבריכה הביתה. נגד מחשבים או חברים.",
+    "en": "Roll the die and paddle 4 ducklings around the pond to home. Vs computers or friends.",
+    "ar": "ارمِ النرد وقُد 4 بطات حول البركة إلى البيت. ضد الكمبيوتر أو الأصدقاء.",
+    "es": "Tira el dado y lleva 4 patitos por el estanque hasta casa. Contra la compu o amigos.",
+    "fr": "Lance le dé et ramène 4 canetons autour de la mare. Contre l'ordi ou des amis.",
+    "pt": "Role o dado e leve 4 patinhos pelo lago até em casa. Contra o computador ou amigos.",
+    "ru": "Бросай кубик и веди 4 утят вокруг пруда домой. Против компьютера или друзей.",
+    "de": "Würfle und bring 4 Entchen rund um den Teich heim. Gegen Computer oder Freunde."
+  }
+}

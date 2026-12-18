@@ -1,0 +1,29 @@
+{
+  "id": "pancake-flip",
+  "v": 1,
+  "order": 143,
+  "type": "FUNNY",
+  "added": "2026-12-18",
+  "bg": "#c98b5a",
+  "icon": "🥞",
+  "names": {
+    "he": "מגדל הפנקייקים",
+    "en": "Pancake Tower",
+    "ar": "برج الفطائر",
+    "es": "Torre de Panqueques",
+    "fr": "La Tour de Crêpes",
+    "pt": "Torre de Panquecas",
+    "ru": "Башня из блинчиков",
+    "de": "Pfannkuchen-Turm"
+  },
+  "descs": {
+    "he": "הקפץ פנקייקים ותפוס במחבת, בנה מגדל מתנדנד עם תוספות לפי ההזמנה. הכלב מחכה!",
+    "en": "Flip pancakes and catch them, then stack a wobbly tower with toppings. The dog waits!",
+    "ar": "اقلب الفطائر والتقطها، ثم ابنِ برجاً متمايلاً بالإضافات حسب الطلب. الكلب ينتظر!",
+    "es": "Voltea panqueques, atrápalos y arma una torre tambaleante con toppings. ¡El perro espera!",
+    "fr": "Fais sauter des crêpes, rattrape-les et monte une tour bancale garnie. Le chien attend !",
+    "pt": "Vire panquecas, pegue-as e monte uma torre bamba com coberturas. O cachorro espera!",
+    "ru": "Подбрасывай блинчики, лови и собирай шаткую башню с начинками. Собака ждёт!",
+    "de": "Wirf Pfannkuchen, fang sie und bau einen wackligen Turm mit Toppings. Der Hund wartet!"
+  }
+}

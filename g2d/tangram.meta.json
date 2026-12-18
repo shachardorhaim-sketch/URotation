@@ -1,0 +1,29 @@
+{
+  "id": "tangram",
+  "v": 1,
+  "order": 129,
+  "type": "PUZZLE",
+  "added": "2026-12-18",
+  "bg": "#3a3180",
+  "icon": "🧩",
+  "names": {
+    "he": "שבעת החלקים",
+    "en": "Seven Shapes",
+    "ar": "القطع السبع",
+    "es": "Siete Piezas",
+    "fr": "Sept Pièces",
+    "pt": "Sete Peças",
+    "ru": "Семь фигур",
+    "de": "Sieben Teile"
+  },
+  "descs": {
+    "he": "בנה 40 צלליות של חיות, סירות ובתים בעזרת 7 חלקי טנגרם.",
+    "en": "Build 40 silhouettes of animals, boats and houses with 7 tangram pieces.",
+    "ar": "ابنِ 40 شكلاً لحيوانات وقوارب وبيوت بقطع التانغرام السبع.",
+    "es": "Forma 40 siluetas de animales, barcos y casas con 7 piezas de tangram.",
+    "fr": "Construis 40 silhouettes d’animaux, bateaux et maisons avec 7 pièces de tangram.",
+    "pt": "Monte 40 silhuetas de bichos, barcos e casas com 7 peças de tangram.",
+    "ru": "Собери 40 силуэтов зверей, лодок и домиков из 7 фигур танграма.",
+    "de": "Lege 40 Figuren – Tiere, Boote, Häuser – aus 7 Tangram-Teilen."
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "id": "firefly-catch",
+  "v": 1,
+  "order": 141,
+  "type": "CASUAL",
+  "added": "2026-12-18",
+  "bg": "#0d1533",
+  "icon": "🏮",
+  "names": {
+    "he": "פנס הגחליליות",
+    "en": "Firefly Lantern",
+    "ar": "فانوس اليراعات",
+    "es": "Farol de Luciérnagas",
+    "fr": "La Lanterne des Lucioles",
+    "pt": "Lanterna de Vaga-lumes",
+    "ru": "Фонарь светлячков",
+    "de": "Glühwürmchen-Laterne"
+  },
+  "descs": {
+    "he": "לילה רגוע באחו: תפוס גחליליות לצנצנות לפי צבע לפני שהירח שוקע. היזהר מדבורות!",
+    "en": "A calm night: catch fireflies into jars by colour before the moon sets. Mind the bees!",
+    "ar": "ليلة هادئة: اصطد اليراعات إلى البرطمانات حسب اللون قبل غروب القمر. احذر النحل!",
+    "es": "Noche tranquila: atrapa luciérnagas en frascos por color antes de que se ponga la luna.",
+    "fr": "Nuit calme : attrape les lucioles dans les bocaux par couleur avant que la lune se couche.",
+    "pt": "Noite calma: pegue vaga-lumes nos potes por cor antes de a lua se pôr. Cuidado, abelhas!",
+    "ru": "Тихая ночь: лови светлячков в банки по цвету, пока не зашла луна. Осторожно, пчёлы!",
+    "de": "Ruhige Nacht: Fang Glühwürmchen farblich in Gläser, bevor der Mond untergeht."
+  }
+}

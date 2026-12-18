@@ -1,0 +1,29 @@
+{
+  "id": "zoo-keeper",
+  "v": 1,
+  "order": 148,
+  "type": "SIMULATION",
+  "added": "2026-12-18",
+  "bg": "#7cc46a",
+  "icon": "🦒",
+  "names": {
+    "he": "שומר גן החיות",
+    "en": "Zoo Keeper",
+    "ar": "حارس حديقة الحيوان",
+    "es": "Cuidador del Zoo",
+    "fr": "Gardien de Zoo",
+    "pt": "Tratador do Zoo",
+    "ru": "Смотритель зоопарка",
+    "de": "Zoowärter"
+  },
+  "descs": {
+    "he": "האכל, נקה ושחק עם החיות, בנה מתחמים חדשים ושמח את המבקרים בגן החיות שלך!",
+    "en": "Feed, clean and play with the animals, build new pens and keep your visitors happy!",
+    "ar": "أطعم الحيوانات ونظّفها والعب معها، ابنِ حظائر جديدة وأسعد الزوار!",
+    "es": "Alimenta, limpia y juega con los animales, construye recintos y alegra al público.",
+    "fr": "Nourris, nettoie et amuse les animaux, construis des enclos et ravis tes visiteurs !",
+    "pt": "Alimente, limpe e brinque com os animais, construa recintos e alegre os visitantes!",
+    "ru": "Корми, убирай и играй со зверями, строй вольеры и радуй посетителей!",
+    "de": "Füttere, putz und spiel mit den Tieren, bau Gehege und mach Besucher glücklich!"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "id": "backgammon",
+  "v": 1,
+  "order": 104,
+  "type": "STRATEGY",
+  "added": "2026-12-18",
+  "bg": "#0e231f",
+  "icon": "🎲",
+  "names": { "he": "שש-בש", "en": "Backgammon", "ar": "طاولة الزهر", "es": "Backgammon", "fr": "Backgammon", "pt": "Gamão", "ru": "Нарды", "de": "Backgammon" },
+  "descs": {
+    "he": "המשחק הקלאסי עם שתי קוביות: אוכלים, בורחים ומוציאים הביתה. נגד המחשב או חבר.",
+    "en": "The classic two-dice race: hit, escape and bear off home. Vs the computer or a friend.",
+    "ar": "اللعبة الكلاسيكية بنردين: اضرب واهرب وأخرج قطعك. ضد الكمبيوتر أو صديق.",
+    "es": "El clásico de dos dados: come, escapa y saca tus fichas. Contra la computadora o un amigo.",
+    "fr": "Le classique à deux dés : frappe, échappe-toi et sors tes pions. Contre l'ordi ou un ami.",
+    "pt": "O clássico de dois dados: capture, fuja e retire as peças. Contra o computador ou um amigo.",
+    "ru": "Классика с двумя кубиками: бей, убегай и выводи шашки. Против компьютера или друга.",
+    "de": "Der Klassiker mit zwei Würfeln: schlagen, flüchten, rauswürfeln. Gegen Computer oder Freund."
+  }
+}

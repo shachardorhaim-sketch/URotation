@@ -1,0 +1,20 @@
+{
+  "id": "tiny-town",
+  "v": 1,
+  "order": 149,
+  "type": "SIMULATION",
+  "added": "2026-12-18",
+  "bg": "#2a5a3a",
+  "icon": "🏘️",
+  "names": { "he": "העיירה הקטנה", "en": "Tiny Town", "ar": "البلدة الصغيرة", "es": "Pueblito", "fr": "Petite Ville", "pt": "Cidadezinha", "ru": "Городок", "de": "Kleinstadt" },
+  "descs": {
+    "he": "בנה עיירה עם כבישים, בתים, מים וחשמל, ושמח את התושבים כדי לעמוד ביעדי הפרקים.",
+    "en": "Build a town with roads, houses, water and power, and keep residents happy to hit goals.",
+    "ar": "ابنِ بلدة بطرق وبيوت وماء وكهرباء، وأسعد السكان لتحقق أهداف الفصول.",
+    "es": "Construye un pueblo con calles, casas, agua y luz, y alegra a los vecinos para cumplir metas.",
+    "fr": "Bâtis une ville avec routes, maisons, eau et électricité, et rends les habitants heureux.",
+    "pt": "Construa uma cidade com ruas, casas, água e luz, e alegre os moradores para bater as metas.",
+    "ru": "Строй городок с дорогами, домами, водой и светом и радуй жителей, чтобы выполнить цели.",
+    "de": "Bau eine Stadt mit Straßen, Häusern, Wasser und Strom und mach die Bewohner glücklich."
+  }
+}

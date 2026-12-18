@@ -1,0 +1,29 @@
+{
+  "id": "ice-cream-truck",
+  "v": 1,
+  "order": 147,
+  "type": "SIMULATION",
+  "added": "2026-12-18",
+  "bg": "#ffd6e5",
+  "icon": "🍦",
+  "names": {
+    "he": "משאית הגלידה",
+    "en": "Ice Cream Truck",
+    "ar": "شاحنة الآيس كريم",
+    "es": "El Camión de Helados",
+    "fr": "Le Camion de Glaces",
+    "pt": "O Caminhão de Sorvete",
+    "ru": "Фургон мороженого",
+    "de": "Der Eiswagen"
+  },
+  "descs": {
+    "he": "קנה טעמים, בחר איפה לחנות בעיר, הגש גלידות לפי ההזמנה והרווח כסף בכל יום קיץ!",
+    "en": "Buy flavours, pick where to park, scoop the right cones and earn money every summer day!",
+    "ar": "اشترِ النكهات، اختر مكان الوقوف، قدّم الطلبات الصحيحة واربح كل يوم صيفي!",
+    "es": "Compra sabores, elige dónde aparcar, sirve los conos pedidos y gana dinero en verano.",
+    "fr": "Achète des parfums, choisis où te garer, sers les bons cornets et gagne des sous !",
+    "pt": "Compre sabores, escolha onde estacionar, sirva as casquinhas certas e lucre no verão!",
+    "ru": "Закупай вкусы, выбирай место в городе, собирай заказы и зарабатывай летом!",
+    "de": "Kauf Eissorten, wähl deinen Platz, servier die richtigen Waffeln und verdien Geld!"
+  }
+}

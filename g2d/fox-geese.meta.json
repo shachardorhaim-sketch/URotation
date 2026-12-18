@@ -1,0 +1,20 @@
+{
+  "id": "fox-geese",
+  "v": 1,
+  "order": 112,
+  "type": "STRATEGY",
+  "added": "2026-12-18",
+  "bg": "#3f8f3f",
+  "icon": "🦊",
+  "names": { "he": "שועל בחווה", "en": "Farmyard Fox", "ar": "ثعلب المزرعة", "es": "El Zorro de la Granja", "fr": "Le Renard de la Ferme", "pt": "A Raposa da Fazenda", "ru": "Лис на ферме", "de": "Der Hoffuchs" },
+  "descs": {
+    "he": "שועל אחד נגד 13 אווזים: תפוס אווזים בקפיצות או כלא את השועל. שחק בכל צד!",
+    "en": "One fox vs 13 geese: jump to catch geese, or trap the fox. Play either side!",
+    "ar": "ثعلب واحد ضد 13 إوزة: اقفز لتصطاد الإوز أو حاصر الثعلب. العب بأي جانب!",
+    "es": "Un zorro contra 13 gansos: salta para atraparlos o encierra al zorro. ¡Juega con cualquiera!",
+    "fr": "Un renard contre 13 oies : saute pour les prendre ou coince le renard. Joue les deux camps !",
+    "pt": "Uma raposa contra 13 gansos: salte para pegá-los ou prenda a raposa. Jogue com qualquer lado!",
+    "ru": "Один лис против 13 гусей: лови гусей прыжками или запри лиса. Играй за любую сторону!",
+    "de": "Ein Fuchs gegen 13 Gänse: Fang Gänse per Sprung oder sperr den Fuchs ein. Spiel jede Seite!"
+  }
+}

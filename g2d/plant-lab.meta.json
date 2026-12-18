@@ -1,0 +1,20 @@
+{
+  "id": "plant-lab",
+  "v": 1,
+  "order": 151,
+  "type": "SIMULATION",
+  "added": "2026-12-18",
+  "bg": "#24452f",
+  "icon": "🌸",
+  "names": { "he": "מעבדת הפרחים", "en": "Bloom Lab", "ar": "مختبر الأزهار", "es": "Laboratorio de Flores", "fr": "Labo des Fleurs", "pt": "Laboratório de Flores", "ru": "Цветочная лаборатория", "de": "Blumenlabor" },
+  "descs": {
+    "he": "גדל פרחים, ערבב ביניהם במברשת וגלה צבעים וצורות חדשים — עד פרח הקשת!",
+    "en": "Grow flowers, cross them with a brush and discover new colours and shapes — up to rainbow!",
+    "ar": "ازرع الأزهار، هجّنها بالفرشاة واكتشف ألواناً وأشكالاً جديدة حتى زهرة قوس قزح!",
+    "es": "Cultiva flores, crúzalas con un pincel y descubre colores y formas nuevas hasta el arcoíris.",
+    "fr": "Fais pousser des fleurs, croise-les au pinceau et découvre couleurs et formes jusqu'à l'arc-en-ciel !",
+    "pt": "Cultive flores, cruze-as com um pincel e descubra cores e formas novas até o arco-íris!",
+    "ru": "Выращивай цветы, скрещивай их кисточкой и открывай новые цвета и формы до радужного!",
+    "de": "Züchte Blumen, kreuze sie mit dem Pinsel und entdecke neue Farben und Formen bis zum Regenbogen!"
+  }
+}

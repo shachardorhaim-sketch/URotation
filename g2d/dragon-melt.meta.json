@@ -1,0 +1,29 @@
+{
+  "id": "dragon-melt",
+  "v": 1,
+  "order": 128,
+  "type": "ARCADE",
+  "added": "2026-12-18",
+  "bg": "#2a2f6a",
+  "icon": "🐉",
+  "names": {
+    "he": "הדרקון הקטן",
+    "en": "Dragon Melt",
+    "ar": "التنين الصغير",
+    "es": "Dragón Derretidor",
+    "fr": "Petit Dragon Fondant",
+    "pt": "Dragãozinho do Gelo",
+    "ru": "Дракончик и лёд",
+    "de": "Drachenschmelze"
+  },
+  "descs": {
+    "he": "דרקון תינוק יורק כדורי אש, ממיס קרח ומשחרר חברים קפואים ב-25 שלבי פאזל",
+    "en": "A baby dragon breathes little fireballs to melt ice and free frozen friends in 25 puzzles",
+    "ar": "تنين صغير يطلق كرات نار صغيرة ليذيب الجليد ويحرّر أصدقاءه في 25 لغزاً",
+    "es": "Un dragoncito lanza bolitas de fuego para derretir hielo y liberar amigos en 25 puzles",
+    "fr": "Un bébé dragon crache du feu pour faire fondre la glace et libérer ses amis en 25 énigmes",
+    "pt": "Um dragãozinho cospe fogo para derreter gelo e libertar amigos em 25 quebra-cabeças",
+    "ru": "Дракончик плавит лёд огненными шариками и спасает замёрзших друзей в 25 головоломках",
+    "de": "Ein Babydrache schmilzt mit Feuerbällchen Eis und befreit eingefrorene Freunde in 25 Rätseln"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "id": "word-hunt",
+  "v": 1,
+  "order": 135,
+  "type": "PUZZLE",
+  "added": "2026-12-18",
+  "bg": "#1d4660",
+  "icon": "🔎",
+  "names": {
+    "he": "ציד מילים",
+    "en": "Word Hunt",
+    "ar": "صيد الكلمات",
+    "es": "Sopa de Letras",
+    "fr": "La Chasse aux Mots",
+    "pt": "Caça-Palavras",
+    "ru": "Охота за словами",
+    "de": "Wörterjagd"
+  },
+  "descs": {
+    "he": "מצא את כל המילים המוסתרות בתפזורת האותיות — בכל כיוון, כמה שיותר מהר!",
+    "en": "Find every word hidden in the letter grid — in any direction, as fast as you can!",
+    "ar": "اعثر على كل الكلمات المخفية في شبكة الحروف — في أي اتجاه وبأسرع ما يمكن!",
+    "es": "Encuentra todas las palabras escondidas en la sopa de letras, ¡lo más rápido posible!",
+    "fr": "Trouve tous les mots cachés dans la grille de lettres, le plus vite possible !",
+    "pt": "Encontre todas as palavras escondidas na grade de letras, o mais rápido possível!",
+    "ru": "Найди все слова, спрятанные в сетке букв, — в любом направлении и как можно быстрее!",
+    "de": "Finde alle versteckten Wörter im Buchstabengitter — in jeder Richtung, so schnell du kannst!"
+  }
+}

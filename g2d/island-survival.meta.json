@@ -1,0 +1,29 @@
+{
+  "id": "island-survival",
+  "v": 1,
+  "order": 152,
+  "type": "SURVIVAL",
+  "added": "2026-12-18",
+  "bg": "#1f7fbf",
+  "icon": "🥥",
+  "names": {
+    "he": "אי המזל",
+    "en": "Lucky Island",
+    "ar": "جزيرة الحظ",
+    "es": "Isla Suerte",
+    "fr": "L’Île de la Chance",
+    "pt": "Ilha da Sorte",
+    "ru": "Остров Удачи",
+    "de": "Glücksinsel"
+  },
+  "descs": {
+    "he": "נתקעת על אי עם תוכי: אסוף עצים וקוקוסים, דוג, בנה מחסה ומדורה — ורפסודה הביתה!",
+    "en": "Stranded with a parrot: gather wood and coconuts, fish, build a shelter, a fire and a raft home!",
+    "ar": "عالق على جزيرة مع ببغاء: اجمع الخشب وجوز الهند، اصطد، وابنِ ملجأً وناراً وطوفاً للعودة!",
+    "es": "Varado con un loro: junta madera y cocos, pesca, construye refugio, fuego ¡y una balsa a casa!",
+    "fr": "Échoué avec un perroquet : bois, noix de coco, pêche, abri, feu — et un radeau pour rentrer !",
+    "pt": "Preso numa ilha com um papagaio: junte madeira e cocos, pesque, faça abrigo, fogo e uma jangada!",
+    "ru": "Ты на острове с попугаем: дрова, кокосы, рыбалка, шалаш, костёр — и плот домой!",
+    "de": "Gestrandet mit einem Papagei: Holz und Kokosnüsse sammeln, angeln, Hütte, Feuer und Floß bauen!"
+  }
+}
